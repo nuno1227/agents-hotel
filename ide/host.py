@@ -1,5 +1,7 @@
 """Serve bundled artwork and workspace-scoped events while the IDE panel is open."""
 import hmac
+import hashlib
+import os
 import json
 import secrets
 import sqlite3
@@ -17,6 +19,29 @@ token = secrets.token_urlsafe(28)
 cache, since = {}, 0
 lock = threading.Lock()
 AG_DIR = Path.home()/".gemini/antigravity-ide/conversations"
+
+def file_sessions(now, home=None):
+    home = home or Path.home()
+    specs = [
+        ("Claude Code",Path(os.getenv("CLAUDE_CONFIG_DIR",home/".claude"))/"projects","*/*.jsonl"),
+        ("Codex CLI",Path(os.getenv("CODEX_HOME",home/".codex"))/"sessions","*/*/*/rollout-*.jsonl"),
+        ("Gemini CLI",home/".gemini/tmp","*/chats/session-*.json"),
+    ]
+    result = []
+    for source, root, pattern in specs:
+        found = []
+        for path in root.glob(pattern):
+            try:
+                at = int(path.stat().st_mtime*1000)
+            except OSError:
+                continue
+            if now-at < 86400000:
+                found.append((at,path))
+        for at,path in sorted(found,reverse=True)[:8]:
+            sid = source+":"+hashlib.sha256(str(path).encode()).hexdigest()[:16]
+            phase = "inicio" if now-at < 12000 else "repouso"
+            result.append(dict(session=sid,source=source,id=f"{sid}:{at}:{phase}",activity=phase,tool="Atividade local",at=at))
+    return result
 
 def antigravity(now):
     # IDE-wide presence: only filenames and write timestamps, never chat content.
@@ -52,7 +77,7 @@ def snapshot():
                             if isinstance(at,(int,float)) and at >= cache.get(sid,{}).get("at",0):
                                 cache[sid] = dict(session=sid, tool=tool, activity=phase, at=at, id=f"{mid}:{idx}:{phase}")
             since = now
-        return json.dumps(antigravity(now)+list(cache.values())).encode()
+        return json.dumps(antigravity(now)+file_sessions(now)+list(cache.values())).encode()
 
 
 class Host(SimpleHTTPRequestHandler):

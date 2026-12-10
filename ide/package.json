@@ -1,11 +1,11 @@
 {
-  "name":"gambiarra-agent","displayName":"Gambiarra Agent","publisher":"nuno1227","version":"0.2.1",
+  "name":"gambiarra-agent","displayName":"Agents Hotel","publisher":"nuno1227","version":"0.3.0",
   "description":"Escritório animado no painel inferior da IDE.",
-  "repository":{"type":"git","url":"https://github.com/nuno1227/gambiarra-agent.git"},
+  "repository":{"type":"git","url":"https://github.com/nuno1227/agents-hotel.git"},
   "engines":{"vscode":"^1.85.0"},"main":"./extension.js","activationEvents":["onView:gambiarra.office"],
   "contributes":{
-    "viewsContainers":{"panel":[{"id":"gambiarra","title":"Gambiarra Agent","icon":"office.svg"}]},
+    "viewsContainers":{"panel":[{"id":"gambiarra","title":"Agents Hotel","icon":"office.svg"}]},
     "views":{"gambiarra":[{"id":"gambiarra.office","name":"Escritório","type":"webview"}]},
-    "commands":[{"command":"gambiarra.open","title":"Gambiarra Agent: Abrir escritório"}]
+    "commands":[{"command":"gambiarra.open","title":"Agents Hotel: Abrir hotel"}]
   }
 }

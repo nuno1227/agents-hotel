@@ -11,4 +11,4 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copytree(root/"escritorio-web",stage/"art")
     for src in ["monitor.py","README.md","fonte/LICENSE"]:
         shutil.copy(root/src,stage)
-    subprocess.run(["npx.cmd","--yes","@vscode/vsce","package","--no-dependencies","--allow-missing-repository","--out",str(root/"gambiarra-agent.vsix")],cwd=stage,check=True)
+    subprocess.run(["npx.cmd","--yes","@vscode/vsce","package","--no-dependencies","--out",str(root/"agents-hotel.vsix")],cwd=stage,check=True)

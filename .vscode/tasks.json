@@ -1,7 +1,0 @@
-{
-  "version": "2.0.0",
-  "tasks": [
-    {"label":"Gambiarra Agent: terminal","type":"process","command":"py","args":["-3","${workspaceFolder}/gambiarra.py","terminal"],"problemMatcher":[],"presentation":{"panel":"dedicated"}},
-    {"label":"Gambiarra Agent: janela","type":"process","command":"py","args":["-3","${workspaceFolder}/gambiarra.py","janela"],"problemMatcher":[]}
-  ]
-}
