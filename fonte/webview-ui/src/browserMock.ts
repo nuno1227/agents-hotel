@@ -267,8 +267,18 @@ function startGambiarra(send: (msg: unknown) => void) {
       window.dispatchEvent(new CustomEvent('ga-status',{detail:rows.length?'':'Aguardando conversa'}));
       const present = new Set(rows.map(row => row.session));
       for (const [key,agent] of sessions) {
-        if (!present.has(key)) {
-          send({type:'agentClosed',id:agent.id});
+         if (!present.has(key)) {
+          if (!key.startsWith('desktop:')) {
+            // Silence means idle, not checkout. Keep the character and its seat.
+            if (agent.last !== 'absent:idle') {
+              if (agent.tool) send({type:'agentToolDone',id:agent.id,toolId:agent.tool});
+              send({type:'agentStatus',id:agent.id,status:'waiting'});
+              agent.tool = undefined;
+              agent.last = 'absent:idle';
+            }
+            continue;
+          }
+           send({type:'agentClosed',id:agent.id});
           sessions.delete(key);
         }
       }

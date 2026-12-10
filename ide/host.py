@@ -90,7 +90,7 @@ def snapshot():
         apps = open_apps()
         events = list(cache.values())
         sessions = [e for e in events if live_write(e["at"],now)]
-        if sessions:
+        if events:
             apps.discard("GambiarraInfinite")
         return json.dumps(guests(apps,events,now)+antigravity(now)+file_sessions(now)+sessions).encode()
 

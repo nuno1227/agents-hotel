@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.7.3 — Hóspedes em repouso
+
+- Enquanto o painel estiver aberto, cada conversa detectada mantém seu personagem mesmo depois de ficar inativa. Novos prompts reativam o mesmo hóspede.
+
 ## 0.7.2 — Nuvens de pensamento
 
 - Os balões de atividade viraram nuvenzinhas de 20 × 18 pixels com um desenho próprio para cada ação.
