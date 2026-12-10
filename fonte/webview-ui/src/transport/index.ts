@@ -23,6 +23,19 @@ function createTransport(): MessageTransport {
     serverToken ? `?token=${encodeURIComponent(serverToken)}` : ''
   }`;
   const ws = new WebSocketTransport(wsUrl);
+  if (import.meta.env.MODE === 'gambiarra') {
+    const send = ws.send.bind(ws);
+    let writes = Promise.resolve();
+    ws.send = msg => {
+      if (msg.type !== 'saveLayout') return send(msg);
+      const body = JSON.stringify(msg.layout);
+      const token = new URLSearchParams(location.hash.slice(1)).get('ga');
+      writes = writes.then(async () => {
+        const r = await fetch('/layout',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body});
+        if (!r.ok) throw Error(String(r.status));
+      }).catch(() => window.alert('Não foi possível salvar o escritório. Use Settings → Export Layout antes de fechar.'));
+    };
+  }
   // Vite dev only: there is no server to connect to, so `browserMock` injects
   // ServerMessages as `window` 'message' events. Bridge them into the transport
   // and DON'T open a real socket — there is no /ws on the Vite dev server, so

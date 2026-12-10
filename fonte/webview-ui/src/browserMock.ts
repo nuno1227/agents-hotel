@@ -184,9 +184,14 @@ export async function initBrowserMock(): Promise<void> {
         decodeFurnitureFromPng(base, catalog),
       ]);
 
-  const layout = assetIndex.defaultLayout
+  const hotelToken = new URLSearchParams(location.hash.slice(1)).get('ga');
+  const saved = hotelToken ? await fetch('/layout', {headers:{Authorization:'Bearer '+hotelToken},cache:'no-store'}).then(r => {
+    if (!r.ok) throw Error('Falha ao carregar o layout salvo');
+    return r.json();
+  }) : null;
+  const layout = saved ?? (assetIndex.defaultLayout
     ? await fetch(`${base}assets/${assetIndex.defaultLayout}`).then((r) => r.json())
-    : null;
+    : null);
 
   // Carpets only have a decoded-JSON endpoint (no PNG fallback / asset-index
   // entry); empty array is fine — the carpet tab just won't render variants.

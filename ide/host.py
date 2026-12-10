@@ -7,6 +7,7 @@ import secrets
 import sqlite3
 import sys
 import threading
+import tempfile
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +21,11 @@ token = secrets.token_urlsafe(28)
 cache, since = {}, 0
 lock = threading.Lock()
 AG_DIR = Path.home()/".gemini/antigravity-ide/conversations"
+STARTED = int(time.time()*1000)
+LAYOUT = Path(os.getenv("LOCALAPPDATA", Path.home()))/"Agents Hotel"/"layout.json"
+
+def live_write(at, now):
+    return at >= STARTED and 0 <= now-at < 30000
 
 def file_sessions(now, home=None):
     home = home or Path.home()
@@ -36,7 +42,7 @@ def file_sessions(now, home=None):
                 at = int(path.stat().st_mtime*1000)
             except OSError:
                 continue
-            if now-at < 86400000:
+            if live_write(at, now):
                 found.append((at,path))
         for at,path in sorted(found,reverse=True)[:8]:
             sid = source+":"+hashlib.sha256(str(path).encode()).hexdigest()[:16]
@@ -58,8 +64,8 @@ def antigravity(now):
         recent.append((int(stamp*1000),db.stem))
     rows = []
     for at, sid in sorted(recent,reverse=True)[:8]:
-        if rows and now-at > 86400000:
-            break
+        if not live_write(at, now):
+            continue
         activity = "inicio" if now-at < 12000 else "repouso"
         rows.append(dict(session="ag:"+sid,source="Antigravity",id=f"{sid}:{at}:{activity}",at=at,tool="Atividade no chat",activity=activity))
     return rows
@@ -80,7 +86,7 @@ def snapshot():
             since = now
         apps = open_apps()
         events = list(cache.values())
-        sessions = [] if "GambiarraInfinite" in apps else events
+        sessions = [] if "GambiarraInfinite" in apps else [e for e in events if live_write(e["at"],now)]
         return json.dumps(guests(apps,events,now)+antigravity(now)+file_sessions(now)+sessions).encode()
 
 
@@ -95,12 +101,16 @@ class Host(SimpleHTTPRequestHandler):
             self.send_header("Set-Cookie",f"ga_{self.server.server_port}={token}; Path=/; HttpOnly; SameSite=None; Secure; Partitioned")
             self.send_header("Location","/#ga="+token)
             self.end_headers()
-        elif path == "/sessoes":
+        elif path in ("/sessoes","/layout"):
             expected = f"ga_{self.server.server_port}={token}"
             if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token) and not any(hmac.compare_digest(s.strip(),expected) for s in self.headers.get("Cookie","").split(";")):
                 return self.send_error(403)
             try:
-                data = snapshot()
+                data = snapshot() if path == "/sessoes" else LAYOUT.read_bytes()
+            except FileNotFoundError:
+                data = b"null"
+            except OSError:
+                return self.send_error(500)
             except sqlite3.Error:
                 return self.send_error(503)
             self.send_response(200)
@@ -110,6 +120,34 @@ class Host(SimpleHTTPRequestHandler):
             self.wfile.write(data)
         else:
             super().do_GET()
+
+    def do_POST(self):
+        if self.path != "/layout":
+            return self.send_error(404)
+        if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token):
+            return self.send_error(403)
+        try:
+            size = int(self.headers.get("Content-Length","0"))
+            if not 0 < size <= 4*1024*1024:
+                return self.send_error(413)
+            body = self.rfile.read(size)
+            layout = json.loads(body)
+            if not isinstance(layout,dict) or not isinstance(layout.get("tiles"),list) or not isinstance(layout.get("furniture"),list):
+                return self.send_error(400)
+            LAYOUT.parent.mkdir(parents=True,exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=LAYOUT.parent,delete=False) as f:
+                tmp = Path(f.name)
+                f.write(body)
+            try:
+                os.replace(tmp,LAYOUT)
+            finally:
+                tmp.unlink(missing_ok=True)
+        except (ValueError, RecursionError):
+            return self.send_error(400)
+        except OSError:
+            return self.send_error(500)
+        self.send_response(204)
+        self.end_headers()
 
     def list_directory(self,path):
         return self.send_error(404)
