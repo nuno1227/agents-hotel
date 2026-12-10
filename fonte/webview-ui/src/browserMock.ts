@@ -244,13 +244,12 @@ export function dispatchMockMessages(): void {
   dispatch({
     type: 'settingsLoaded',
     soundEnabled: false,
-    extensionVersion: '0.1.0',
+    extensionVersion: hotelVersion,
     lastSeenVersion: localStorage.getItem('gambiarra-agent:seen') ?? '0.0',
   });
 
   console.log('[BrowserMock] Messages dispatched');
   startGambiarra(dispatch);
-  localStorage.setItem('gambiarra-agent:seen', '0.1');
 }
 
 let connected = false;
@@ -304,3 +303,4 @@ function startGambiarra(send: (msg: unknown) => void) {
   }
   void sync();
 }
+import { version as hotelVersion } from '../../../ide/package.json';

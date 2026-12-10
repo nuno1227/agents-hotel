@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
-import { toMajorMinor } from './changelogData.js';
 import { CharactersView } from './characters/ui/CharactersView.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
@@ -218,7 +217,7 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastLaunched]);
 
-  const currentMajorMinor = toMajorMinor(extensionVersion);
+  const currentMajorMinor = extensionVersion;
 
   const handleWhatsNewDismiss = useCallback(() => {
     transport.send({ type: 'setLastSeenVersion', version: currentMajorMinor });

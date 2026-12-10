@@ -1,5 +1,10 @@
 # Novidades do Agents Hotel
 
+## 0.3.4 — Novidades dentro do hotel
+
+- Clique na versão no canto inferior direito para consultar o histórico incluído no aplicativo.
+- Export Layout agora baixa `agents-hotel-layout.json`. Os arquivos exportados anteriormente continuam compatíveis.
+
 ## 0.3.3 — Layout salvo e correção de hóspedes extras
 
 - O escritório personalizado é salvo automaticamente em `%LOCALAPPDATA%\Agents Hotel\layout.json`. A IDE e o navegador restauram o mesmo cenário para o usuário do Windows.

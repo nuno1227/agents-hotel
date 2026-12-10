@@ -21,7 +21,7 @@ export function toMajorMinor(version: string): string {
   return parts.length >= 2 ? `${parts[0]}.${parts[1]}` : version;
 }
 
-export const CHANGELOG_REPO_URL = 'https://github.com/nuno1227/gambiarra-agent';
+export const CHANGELOG_REPO_URL = 'https://github.com/nuno1227/agents-hotel';
 
 export const DISCORD_INVITE_URL = 'https://discord.gg/Yk7jXebv9H';
 

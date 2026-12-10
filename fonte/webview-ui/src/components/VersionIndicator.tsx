@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { toMajorMinor } from '../changelogData.ts';
 import {
   VERSION_LABEL_BOTTOM_PX,
   VERSION_NOTICE_ABOVE_PX,
@@ -36,7 +35,7 @@ export function VersionIndicator({
   const [fading, setFading] = useState(false);
   const [labelHovered, setLabelHovered] = useState(false);
 
-  const currentMajorMinor = toMajorMinor(currentVersion);
+  const currentMajorMinor = currentVersion;
   const isUnseen = currentMajorMinor !== lastSeenVersion;
   const showUpdateNotice = isUnseen && !dismissed && !hideUpdateNotice;
 

@@ -27,6 +27,10 @@ function createTransport(): MessageTransport {
     const send = ws.send.bind(ws);
     let writes = Promise.resolve();
     ws.send = msg => {
+      if (msg.type === 'setLastSeenVersion') {
+        localStorage.setItem('gambiarra-agent:seen', msg.version);
+        return;
+      }
       if (msg.type !== 'saveLayout') return send(msg);
       const body = JSON.stringify(msg.layout);
       const token = new URLSearchParams(location.hash.slice(1)).get('ga');

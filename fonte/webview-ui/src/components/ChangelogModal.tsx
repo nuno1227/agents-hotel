@@ -1,8 +1,5 @@
-import {
-  CHANGELOG_REPO_URL,
-  changelogEntries,
-  toMajorMinor,
-} from '../changelogData.ts';
+import { CHANGELOG_REPO_URL } from '../changelogData.ts';
+import notes from '../../../../CHANGELOG.md?raw';
 import { Modal } from './ui/Modal.js';
 
 function GitHubIcon() {
@@ -38,16 +35,16 @@ interface ChangelogModalProps {
 }
 
 export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogModalProps) {
-  const majorMinor = toMajorMinor(currentVersion);
-  const entry = changelogEntries.find((e) => e.version === majorMinor) ?? changelogEntries[0];
-
-  if (!entry) return null;
+  const sections = notes.split(/^## /m).slice(1).map(block => {
+    const [title, ...lines] = block.trim().split(/\r?\n/);
+    return { title, items: lines.filter(s => s.startsWith('- ')).map(s => s.slice(2).replace(/`|\*\*/g, '')) };
+  });
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={<span className="text-4xl">Gambiarra Agent · Novidades da v{entry.version}</span>}
+      title={<span className="text-4xl">Agents Hotel · Novidades da v{currentVersion}</span>}
       zIndex={51}
       // Wider minimum than Modal's, still yielding to narrow screens (100% =
       // Modal's sizing wrapper minus its margin padding).
@@ -55,7 +52,7 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
     >
       {/* Body */}
       <div className="py-4 px-10 max-h-[60vh] overflow-y-auto">
-        {entry.sections.map((section) => (
+        {sections.map((section) => (
           <div key={section.title} className="mb-12">
             <div className="text-lg text-accent-bright mb-4">{section.title}</div>
             <ul className="m-0 pl-18 list-disc">
@@ -68,28 +65,6 @@ export function ChangelogModal({ isOpen, onClose, currentVersion }: ChangelogMod
           </div>
         ))}
 
-        {/* Contributors */}
-        {entry.contributors.length > 0 && (
-          <div className="mb-8">
-            <div className="text-lg text-accent-bright mb-4">Contributors</div>
-            <ul className="m-0 pl-18 list-disc">
-              {entry.contributors.map((c) => (
-                <li key={c.name} className="text-sm mb-2">
-                  <a
-                    href={c.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-accent-bright hover:text-accent no-underline"
-                  >
-                    {c.name}
-                  </a>
-                  {' — '}
-                  {c.description}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
 
       {/* Footer */}
