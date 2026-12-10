@@ -178,12 +178,18 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
 
   const { song } = radio;
   if (radio.hidden) return null;
+  if (youtube) return (
+    <div ref={rootRef} className="absolute right-10 z-30 pointer-events-auto"
+      style={{bottom: MUSIC_PLAYER_BOTTOM_PX, width:'min(440px, calc(100% - 20px))',
+        maxHeight:`calc(100% - ${MUSIC_PLAYER_BOTTOM_PX + 10}px)`, display:'flex'}}>
+      <YouTubeRadio close={() => setYoutube(false)} />
+    </div>
+  );
 
   const body = (
     <>
-      {youtube ? <YouTubeRadio close={() => setYoutube(false)} /> : <>
       {open && (
-        <div className="self-stretch pointer-events-auto">
+        <div className="self-stretch pointer-events-auto" style={{maxHeight:'45dvh', overflowY:'auto'}}>
           <button className="pixel-panel w-full p-6" onClick={() => {
             if (radio.playing) void officeRadio.toggle();
             setOpen(false);
@@ -245,7 +251,6 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           <div className="h-full bg-accent" style={{ width: `${radio.progress * 100}%` }} />
         </div>
       </div>
-      </>}
     </>
   );
 

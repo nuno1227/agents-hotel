@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './youtube-radio.css';
 
 function embedLink(input: string) {
   try {
@@ -21,8 +22,9 @@ export function YouTubeRadio({ close }: { close: () => void }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<{id:string; title:string}[]>([]);
-  return <section className="pixel-panel pointer-events-auto p-8 flex flex-col gap-6" style={{width:'min(360px, 90vw)'}}>
-    <div className="flex justify-between items-center"><strong>Rádio do Lobby · YouTube</strong>
+  const [selected, setSelected] = useState('');
+  return <section className="pixel-panel pointer-events-auto lobby-radio" aria-label="Rádio do Lobby">
+    <div className="flex justify-between items-center"><strong><small>YOUTUBE</small>Rádio do Lobby</strong>
       <button onClick={close} aria-label="Fechar YouTube">✕</button></div>
     <form className="flex gap-4" onSubmit={async e=>{
       e.preventDefault();
@@ -30,7 +32,7 @@ export function YouTubeRadio({ close }: { close: () => void }) {
       setResults([]);
       setMessage('');
       const url = embedLink(input);
-      if (url) { setSrc(url); return; }
+      if (url) { setSelected(''); setSrc(url); return; }
       const query = input.trim();
       if (!query || /^(?:\w+:\/\/|www\.)/i.test(query) || query.length > 200) {
         setMessage('Digite o nome da música ou cole um link válido do YouTube.');
@@ -52,10 +54,10 @@ export function YouTubeRadio({ close }: { close: () => void }) {
       <button disabled={busy} type="submit">{busy ? 'Buscando…' : embedLink(input) ? 'Carregar' : 'Buscar'}</button>
     </form>
     {message && <span role="status">{message}</span>}
-    {results.length > 0 && <ul className="max-h-36 overflow-y-auto">{results.map(row=><li key={row.id}><button className="text-left" onClick={()=>{
+    {results.length > 0 && <><small>{results.length} {results.length === 1 ? 'RESULTADO' : 'RESULTADOS'} · ESCOLHA UMA FAIXA</small><ul aria-label="Resultados da busca">{results.map((row,i)=><li key={row.id}><button aria-pressed={selected === row.id} onClick={()=>{
       const link = embedLink(`https://youtu.be/${row.id}`);
-      if (link) {setSrc(link); setResults([]);}
-    }}>{row.title}</button></li>)}</ul>}
-    {src && <iframe title="Player do YouTube" src={src} referrerPolicy="origin" allow="encrypted-media; fullscreen" style={{width:'100%',height:200,border:0}} />}
+      if (link) {setSrc(link); setSelected(row.id);}
+    }}><b aria-hidden="true">{selected === row.id ? '▶' : `0${i+1}`}</b><span>{row.title}</span></button></li>)}</ul></>}
+    {src && <iframe title="Player do YouTube" src={src} referrerPolicy="origin" allow="encrypted-media; fullscreen" />}
   </section>;
 }

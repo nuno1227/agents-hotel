@@ -1,0 +1,20 @@
+.lobby-radio {
+  width: 100%; min-height: 0; max-height: calc(100dvh - 84px); overflow: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: #222134; color: #efecff;
+}
+.lobby-radio strong { font-size: 17px; }
+.lobby-radio small { display: block; color: #bdb4ee; font: bold 10px/1.4 system-ui; letter-spacing: .11em; }
+.lobby-radio form, .lobby-radio ul { font: 14px/1.4 system-ui; }
+.lobby-radio input, .lobby-radio button { padding: 7px 9px; border-radius: 4px; }
+.lobby-radio input { border: 1px solid #57516f; min-width: 0; }
+.lobby-radio button { cursor: pointer; }
+.lobby-radio form button { background: #c6b7ff; color: #221c35; font-weight: bold; }
+.lobby-radio :is(input,button):focus-visible { outline: 2px solid #cdbdff; outline-offset: -2px; }
+.lobby-radio ul { list-style: none; margin: 0; padding: 0; max-height: min(235px, 29dvh); overflow-y: auto; overscroll-behavior: contain; }
+.lobby-radio li + li { margin-top: 4px; }
+.lobby-radio li button { display: grid; grid-template-columns: 26px minmax(0,1fr); align-items: center; gap: 6px; width: 100%; min-height: 44px; text-align: left; overflow-wrap: anywhere; background: #302e43; }
+.lobby-radio li b { color: #bdb4ee; font: bold 12px monospace; }
+.lobby-radio li button:hover, .lobby-radio li button[aria-pressed=true] { background: #48415e; box-shadow: inset 3px 0 #c6b7ff; }
+.lobby-radio iframe { display: block; width: 100%; aspect-ratio: 16/9; min-height: 200px; border: 0; }
+.lobby-radio > * { flex: none; }

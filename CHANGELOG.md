@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.4.2 — Resultados do rádio
+
+- Painel adaptável, com lista numerada e rolável. A seleção fica destacada e os outros vídeos continuam disponíveis para trocar de versão sem repetir a busca.
+
 ## 0.4.1 — Busca de música por nome
 
 - Digite o nome no rádio e escolha entre até cinco vídeos do YouTube. Links de vídeo e playlist continuam funcionando.
