@@ -22,7 +22,7 @@ exports.activate = function (ctx) {
       child.once("exit",fail);
       readline.createInterface({input:child.stdout}).once("line", url => {
         if (disposed || !/^http:\/\/127\.0\.0\.1:\d+\/enter\/[\w-]+$/.test(url)) return;
-        w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:#171624}</style><iframe title="Agents Hotel" src="${url}"></iframe>`;
+        w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:#171624}</style><iframe title="Agents Hotel" allow="autoplay; encrypted-media" src="${url}"></iframe>`;
       });
     }
   },{webviewOptions:{retainContextWhenHidden:true}}));

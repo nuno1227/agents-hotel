@@ -20,6 +20,8 @@ folders = [Path(s).resolve().as_posix() for s in sys.argv[1:]]
 token = secrets.token_urlsafe(28)
 cache, since = {}, 0
 lock = threading.Lock()
+spotify_login = {}
+spotify_lock = threading.Lock()
 AG_DIR = Path.home()/".gemini/antigravity-ide/conversations"
 STARTED = int(time.time()*1000)
 LAYOUT = Path(os.getenv("LOCALAPPDATA", Path.home()))/"Agents Hotel"/"layout.json"
@@ -96,6 +98,21 @@ class Host(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/spotify.html" and urlsplit(self.path).query:
+            from urllib.parse import parse_qs
+            callback = parse_qs(urlsplit(self.path).query)
+            if "code" in callback or "error" in callback:
+                with spotify_lock:
+                    if (not spotify_login or spotify_login["expires"] < time.monotonic()
+                            or not hmac.compare_digest(callback.get("state", [""])[0].encode(), spotify_login["state"].encode())
+                            or spotify_login.get("result")):
+                        return self.send_error(400, "Login expired")
+                    spotify_login["result"] = {k: callback[k][0] for k in ("code","error") if k in callback}
+                self.send_response(303)
+                self.send_header("Location", "/spotify.html#concluido")
+                self.send_header("Cache-Control","no-store")
+                self.end_headers()
+                return
         if path == "/enter/"+token:
             self.send_response(302)
             self.send_header("Set-Cookie",f"ga_{self.server.server_port}={token}; Path=/; HttpOnly; SameSite=None; Secure; Partitioned")
@@ -133,6 +150,40 @@ class Host(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        if self.path in ("/spotify/login","/spotify/result"):
+            from urllib.parse import urlencode
+            import re, webbrowser
+            if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token):
+                return self.send_error(403)
+            if self.path == "/spotify/login":
+                try:
+                    size = int(self.headers.get("Content-Length","0"))
+                    if not 0 < size < 1024: return self.send_error(400)
+                    p = json.loads(self.rfile.read(size))
+                    if not all(re.fullmatch(regex,p[k]) for k,regex in (
+                        ("client","[a-fA-F0-9]{32}"),("challenge","[A-Za-z0-9_-]{43}"),("state","[A-Za-z0-9_-]{64}"))): return self.send_error(400)
+                except (ValueError,TypeError,KeyError):
+                    return self.send_error(400)
+                with spotify_lock:
+                    spotify_login.clear()
+                    spotify_login.update(state=p["state"],expires=time.monotonic()+300)
+                url = "https://accounts.spotify.com/authorize?" + urlencode(dict(client_id=p["client"],
+                    response_type="code", redirect_uri=f"http://127.0.0.1:{self.server.server_port}/spotify.html",
+                    state=p["state"],code_challenge_method="S256",code_challenge=p["challenge"],
+                    scope="streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state"))
+                if not webbrowser.open(url): return self.send_error(503)
+                result = {}
+            else:
+                with spotify_lock:
+                    if spotify_login.get("expires",0) < time.monotonic(): return self.send_error(410)
+                    result = spotify_login.pop("result",{})
+                    if result: spotify_login.clear()
+            self.send_response(200)
+            self.send_header("Content-Type","application/json")
+            self.send_header("Cache-Control","no-store")
+            self.end_headers()
+            self.wfile.write(json.dumps(result).encode())
+            return
         if urlsplit(self.path).path == "/spotify/open":
             if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token):
                 return self.send_error(403)

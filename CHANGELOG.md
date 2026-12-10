@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.6.0 — Estação do lobby
+
+- Busca, seleção e pausa do Spotify ficam no painel pixel do hotel. A autorização usa o navegador. Quando a IDE não oferece áudio protegido, escolha uma saída Spotify Connect nos controles da estação.
+
 ## 0.5.0 — Spotify Premium
 
 - Busque pelo nome no hotel e escolha a faixa completa no player do navegador. A conexão usa o SDK oficial e login Spotify com PKCE.
