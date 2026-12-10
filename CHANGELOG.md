@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.4.1 — Busca de música por nome
+
+- Digite o nome no rádio e escolha entre até cinco vídeos do YouTube. Links de vídeo e playlist continuam funcionando.
+
 ## 0.4.0 — Rádio do Lobby
 
 - Na engrenagem do rádio, escolha YouTube, cole o link de um vídeo ou playlist, clique em Carregar e dê play dentro do hotel. Requer internet e conteúdo que permita reprodução incorporada.

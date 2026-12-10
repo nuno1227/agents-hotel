@@ -18,20 +18,44 @@ function embedLink(input: string) {
 export function YouTubeRadio({ close }: { close: () => void }) {
   const [input, setInput] = useState('');
   const [src, setSrc] = useState('');
-  const [error, setError] = useState(false);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<{id:string; title:string}[]>([]);
   return <section className="pixel-panel pointer-events-auto p-8 flex flex-col gap-6" style={{width:'min(360px, 90vw)'}}>
     <div className="flex justify-between items-center"><strong>Rádio do Lobby · YouTube</strong>
       <button onClick={close} aria-label="Fechar YouTube">✕</button></div>
-    <form className="flex gap-4" onSubmit={e=>{
+    <form className="flex gap-4" onSubmit={async e=>{
       e.preventDefault();
+      if (busy) return;
+      setResults([]);
+      setMessage('');
       const url = embedLink(input);
-      setError(!url);
-      if (url) setSrc(url);
+      if (url) { setSrc(url); return; }
+      const query = input.trim();
+      if (!query || /^(?:\w+:\/\/|www\.)/i.test(query) || query.length > 200) {
+        setMessage('Digite o nome da música ou cole um link válido do YouTube.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const token = new URLSearchParams(location.hash.slice(1)).get('ga');
+        const response = await fetch(`/musicas?q=${encodeURIComponent(query)}`, {headers: token ? {Authorization:`Bearer ${token}`} : {}});
+        if (!response.ok) throw Error();
+        const rows = await response.json();
+        setResults(rows);
+        if (!rows.length) setMessage('Nenhum vídeo encontrado. Tente incluir o artista.');
+      } catch {
+        setMessage('Busca indisponível. Tente novamente ou cole um link do YouTube.');
+      } finally { setBusy(false); }
     }}>
-      <input className="min-w-0 flex-1 bg-bg-dark text-text" aria-label="Link do YouTube" placeholder="Link da música ou playlist" value={input} onChange={e=>setInput(e.target.value)} />
-      <button type="submit">Carregar</button>
+      <input disabled={busy} className="min-w-0 flex-1 bg-bg-dark text-text" aria-label="Nome da música ou link do YouTube" placeholder="Nome da música ou link" value={input} onChange={e=>{setInput(e.target.value); setResults([]); setMessage('');}} />
+      <button disabled={busy} type="submit">{busy ? 'Buscando…' : embedLink(input) ? 'Carregar' : 'Buscar'}</button>
     </form>
-    {error && <span role="alert">Cole um link de vídeo ou playlist do YouTube.</span>}
+    {message && <span role="status">{message}</span>}
+    {results.length > 0 && <ul className="max-h-36 overflow-y-auto">{results.map(row=><li key={row.id}><button className="text-left" onClick={()=>{
+      const link = embedLink(`https://youtu.be/${row.id}`);
+      if (link) {setSrc(link); setResults([]);}
+    }}>{row.title}</button></li>)}</ul>}
     {src && <iframe title="Player do YouTube" src={src} referrerPolicy="origin" allow="encrypted-media; fullscreen" style={{width:'100%',height:200,border:0}} />}
   </section>;
 }

@@ -101,12 +101,23 @@ class Host(SimpleHTTPRequestHandler):
             self.send_header("Set-Cookie",f"ga_{self.server.server_port}={token}; Path=/; HttpOnly; SameSite=None; Secure; Partitioned")
             self.send_header("Location","/#ga="+token)
             self.end_headers()
-        elif path in ("/sessoes","/layout"):
+        elif path in ("/sessoes","/layout","/musicas"):
             expected = f"ga_{self.server.server_port}={token}"
             if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token) and not any(hmac.compare_digest(s.strip(),expected) for s in self.headers.get("Cookie","").split(";")):
                 return self.send_error(403)
             try:
-                data = snapshot() if path == "/sessoes" else LAYOUT.read_bytes()
+                if path == "/musicas":
+                    from urllib.parse import parse_qs
+                    from music_search import search_videos
+                    query = parse_qs(urlsplit(self.path).query).get("q", [""])[0].strip()
+                    if not 1 <= len(query) <= 200:
+                        return self.send_error(400)
+                    try:
+                        data = json.dumps(search_videos(query)).encode()
+                    except (OSError, ValueError, KeyError):
+                        return self.send_error(503)
+                else:
+                    data = snapshot() if path == "/sessoes" else LAYOUT.read_bytes()
             except FileNotFoundError:
                 data = b"null"
             except OSError:
