@@ -144,6 +144,30 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
   const radio = useOfficeRadio();
   const [open, setOpen] = useState(false);
   const [youtube, setYoutube] = useState(false);
+  const [mounted,setMounted]=useState(false);
+  const [track,setTrack]=useState<{name:string;artist:string;playing:boolean}|null>(null);
+  const picker=useRef<HTMLDivElement>(null);
+  const station=()=>picker.current?.querySelector<HTMLIFrameElement>('iframe[title="Estação Spotify"]')?.contentWindow;
+  const command=(cmd:string,value?:number)=>station()?.postMessage({hotelControl:cmd,value},location.origin);
+  useEffect(()=>{
+    const receive=(e:MessageEvent)=>{
+      if(e.origin!==location.origin || !e.source || e.source!==station())return;
+      const m=e.data;
+      if(m?.hotelEvent==='clear'){setTrack(null);return;}
+      if(m?.hotelEvent==='error'){setYoutube(true);return;}
+      if(!['selected','state'].includes(m?.hotelEvent)||typeof m.name!=='string')return;
+      setTrack({name:m.name,artist:m.artist,playing:m.playing});
+      if(m.hotelEvent==='selected'){setYoutube(false);setShown(true);}
+    };
+    window.addEventListener('message',receive);
+    return ()=>window.removeEventListener('message',receive);
+  },[]);
+  const activeTrack=!!track;
+  useEffect(()=>{
+    if(!activeTrack)return;
+    const timer=setTimeout(()=>command('volume',radio.volume),160);
+    return ()=>clearTimeout(timer);
+  },[activeTrack,radio.volume]);
   // Phone only: whether the player is out (it starts tucked away each load).
   const [shown, setShown] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -178,10 +202,10 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
 
   const { song } = radio;
   if (radio.hidden) return null;
-  if (youtube) return (
-    <div ref={rootRef} className="absolute right-10 z-30 pointer-events-auto"
+  const chooser = mounted && (
+    <div ref={picker} className="absolute right-10 z-30 pointer-events-auto"
       style={{bottom: MUSIC_PLAYER_BOTTOM_PX, width:'min(440px, calc(100% - 20px))',
-        maxHeight:`calc(100% - ${MUSIC_PLAYER_BOTTOM_PX + 10}px)`, display:'flex'}}>
+        maxHeight:`calc(100% - ${MUSIC_PLAYER_BOTTOM_PX + 10}px)`, display:youtube?'flex':'none'}}>
       <YouTubeRadio close={() => setYoutube(false)} />
     </div>
   );
@@ -193,6 +217,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           <button className="pixel-panel w-full p-6" onClick={() => {
             if (radio.playing) void officeRadio.toggle();
             setOpen(false);
+            setMounted(true);
             setYoutube(true);
           }}>Escolher música</button>
           <RadioSettingsPanel mood={radio.mood} code={songCode(song)} />
@@ -206,18 +231,18 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
       >
         <Button
           size="icon_lg"
-          variant={radio.playing ? 'active' : 'default'}
+          variant={(track?.playing ?? radio.playing) ? 'active' : 'default'}
           className="w-32! h-32! shrink-0"
-          onClick={() => void officeRadio.toggle()}
-          aria-label={radio.playing ? 'Pause music' : 'Play music'}
-          title={radio.playing ? 'Pause music' : 'Play music'}
+          onClick={() => track ? command('toggle') : void officeRadio.toggle()}
+          aria-label={(track?.playing ?? radio.playing) ? 'Pause music' : 'Play music'}
+          title={(track?.playing ?? radio.playing) ? 'Pausar' : 'Reproduzir'}
         >
-          <PixelIcon name={radio.playing ? 'pause' : 'next'} />
+          <PixelIcon name={(track?.playing ?? radio.playing) ? 'pause' : 'next'} />
         </Button>
         <Button
           size="icon_lg"
           className="w-32! h-32! shrink-0"
-          onClick={() => officeRadio.skip()}
+          onClick={() => track ? command('next') : officeRadio.skip()}
           aria-label="Next tune"
           title="Next tune"
         >
@@ -225,11 +250,11 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
         </Button>
         {fit.title && (
           <div className="flex-1 min-w-0 flex flex-col gap-2 leading-none ml-2">
-            <span className="text-xs text-text truncate" title={song.name}>
-              {song.name}
+            <span className="text-xs text-text truncate" title={track?.name ?? song.name}>
+              {track?.name ?? song.name}
             </span>
             <span className="text-2xs text-text-muted truncate">
-              {MOODS[song.moodKey].label} · {keyLabel(song)}
+              {track ? track.artist+' · Spotify' : MOODS[song.moodKey].label+' · '+keyLabel(song)}
             </span>
           </div>
         )}
@@ -247,7 +272,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           <PixelIcon name="settings" />
         </Button>
         {/* The tune's progress, along the panel's foot. */}
-        <div className="absolute left-0 right-0 bottom-0 h-2 bg-bg-dark" aria-hidden="true">
+        <div hidden={!!track} className="absolute left-0 right-0 bottom-0 h-2 bg-bg-dark" aria-hidden="true">
           <div className="h-full bg-accent" style={{ width: `${radio.progress * 100}%` }} />
         </div>
       </div>
@@ -256,7 +281,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
 
   if (!mobile) {
     return (
-      <div
+      <>{chooser}<div hidden={youtube}
         ref={rootRef}
         // The box keeps the full width for the settings panel; only the panel
         // and the bar take clicks, so the room a narrower bar leaves is the
@@ -265,7 +290,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
         style={FRAME}
       >
         {body}
-      </div>
+      </div></>
     );
   }
 
@@ -274,7 +299,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
   const hidden = 1 - reveal;
   const ease = `${MUSIC_SHEET_SETTLE_MS}ms ${MUSIC_SHEET_EASE}`;
   return (
-    <div className="absolute inset-0 z-30 overflow-hidden pointer-events-none">
+    <>{chooser}<div hidden={youtube} className="absolute inset-0 z-30 overflow-hidden pointer-events-none">
       <button
         type="button"
         {...sheet.handlers}
@@ -306,7 +331,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
       >
         {body}
       </div>
-    </div>
+    </div></>
   );
 }
 import { YouTubeRadio } from './YouTubeRadio';

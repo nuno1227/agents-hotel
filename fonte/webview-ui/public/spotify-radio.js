@@ -68,13 +68,15 @@
   async function search() {
     el('rows').replaceChildren(); msg('Buscando…');
     const data=await (await api('search?'+new URLSearchParams({type:'track',limit:'5',q:el('query').value.trim()}))).json();
-    for (const t of data.tracks.items.filter(Boolean)) {
+    const tracks=data.tracks.items.filter(Boolean);
+    for (const t of tracks) {
       const b=document.createElement('button');
       b.textContent=t.name+' — '+t.artists.map(a=>a.name).join(', ');
       b.onclick=async()=>{try{
         if (!device) throw Error('Player ainda não conectado.');
         if(player && !remote) await player.activateElement();
-        await api('me/player/play?device_id='+encodeURIComponent(device),{method:'PUT',body:JSON.stringify({uris:[t.uri]})});
+        await playTrack(tracks,tracks.indexOf(t));
+        el('rows').replaceChildren();notify('selected');
         msg('Tocando: '+b.textContent);paused=false;
       }catch(e){msg(e.message);}};
       el('rows').append(b);
@@ -83,6 +85,32 @@
   }
   el('search').onsubmit=e=>{e.preventDefault();search().catch(e=>msg(e.message));};
   let remote=false,paused=false;
+  let queue=[],index=0,current=null;
+  function notify(event){if(embedded)parent.postMessage({hotelEvent:event,name:current?.name,artist:current?.artists.map(a=>a.name).join(', '),playing:!paused},location.origin);}
+  async function playTrack(list,i){
+    await api('me/player/play?device_id='+encodeURIComponent(device),{method:'PUT',body:JSON.stringify({uris:[list[i].uri]})});
+    queue=list;index=i;current=list[i];paused=false;
+  }
+  window.addEventListener('message',async e=>{
+    if(!embedded||e.source!==parent||e.origin!==location.origin||!current)return;
+    try{
+      switch(e.data?.hotelControl){
+        case 'toggle':
+          if(remote){await api('me/player/'+(paused?'play':'pause')+'?device_id='+encodeURIComponent(device),{method:'PUT'});paused=!paused;}
+          else {await player.togglePlay();const s=await player.getCurrentState();if(s)paused=s.paused;}
+          break;
+        case 'next':await playTrack(queue,(index+1)%queue.length);break;
+        case 'volume':{
+          const v=e.data.value;if(!Number.isFinite(v)||v<0||v>1)return;
+          if(remote)await api('me/player/volume?device_id='+encodeURIComponent(device)+'&volume_percent='+Math.round(v*100),{method:'PUT'});
+          else await player.setVolume(v);return;
+        }
+        default:return;
+      }
+      notify('state');
+    }catch(err){msg(err.message);notify('error');}
+  });
+  window.addEventListener('pagehide',()=>notify('clear'));
   el('pause').onclick=async()=>{try{if(remote){await api('me/player/'+(paused?'play':'pause')+'?device_id='+encodeURIComponent(device),{method:'PUT'});paused=!paused;msg(paused?'Pausada.':'Tocando.');}else await player?.togglePlay();}catch(e){msg(e.message);}};
   el('devices').onclick=async()=>{try{
     const {devices}=await (await api('me/player/devices')).json();el('outputs').replaceChildren();
@@ -113,7 +141,7 @@
       for(const event of ['initialization_error','authentication_error','account_error','playback_error']) player.addListener(event,({message})=>msg(event==='initialization_error'?'A IDE não oferece áudio protegido. Escolha uma saída Spotify abaixo.':message));
       player.addListener('not_ready',()=>{device=null;msg('Player desconectado.');});
       player.addListener('ready',({device_id})=>{device=device_id;msg('Player pronto.');if(el('query').value)search().catch(e=>msg(e.message));});
-      player.addListener('player_state_changed',s=>{if(s)msg(`${s.paused?'Pausada':'Tocando'}: ${s.track_window.current_track.name}`);});
+      player.addListener('player_state_changed',s=>{if(s&&!remote){msg(`${s.paused?'Pausada':'Tocando'}: ${s.track_window.current_track.name}`);if(current){paused=s.paused;current=s.track_window.current_track;notify('state');}}});
       player.connect().then(ok=>{if(!ok)msg('Player indisponível. Abra no Edge ou Chrome com conteúdo protegido ativado.');}).catch(e=>msg(e.message));
     };
     const script=document.createElement('script');script.src='https://sdk.scdn.co/spotify-player.js';script.onerror=()=>msg('Não foi possível carregar o player Spotify.');document.head.append(script);

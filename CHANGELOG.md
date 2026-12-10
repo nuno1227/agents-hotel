@@ -1,5 +1,10 @@
 # Novidades do Agents Hotel
 
+## 0.7.0 — Música na barra e balões de atividade
+
+- Ao escolher uma faixa Spotify, a busca se recolhe. A barra do hotel mostra a faixa e controla pausa, próxima música, volume e mudo.
+- Agentes ativos ganham balões pixel com sua atividade atual.
+
 ## 0.6.1 — Conexão do rádio
 
 - O login reconhece a sessão local do hotel e oferece o link do Spotify para copiar quando o navegador não abre automaticamente.
