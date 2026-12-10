@@ -12,7 +12,7 @@
   const auth=embedded ? new URLSearchParams(parent.location.hash.slice(1)).get('ga') : '';
   async function host(path,body={}) {
     const r=await fetch('/spotify/'+path,{method:'POST',headers:{Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!r.ok)throw Error('Conexão expirada. Tente conectar de novo.');
+    if(!r.ok)throw Error(({403:'Sessão local não reconhecida. Reabra o painel Agents Hotel pela IDE.',410:'O prazo de 5 minutos terminou. Clique em Conectar para gerar outro link.',400:'O hotel recusou os dados de login. Confira se colou o Client ID completo.'})[r.status] || `O serviço local do hotel não iniciou o login (HTTP ${r.status}).`);
     return r.json();
   }
   el('query').value = params.get('q') || store.getItem('radioQuery') || '';
@@ -26,7 +26,11 @@
     if(embedded){
       const button=el('setup').querySelector('button');button.disabled=true;
       try{
-        await host('login',{client,challenge,state});msg('Autorize no navegador e volte ao hotel.');
+        const login=await host('login',{client,challenge,state});
+        const url=new URL(login.url);
+        if(url.origin!=='https://accounts.spotify.com'||url.pathname!=='/authorize')throw Error('O hotel não recebeu um link válido do Spotify.');
+        const manual=el('manual');manual.hidden=false;el('loginUrl').value=url.href;
+        msg(login.opened?'Autorize no navegador. Se a aba não abriu, use o link abaixo.':'Copie o link abaixo e abra no navegador para autorizar.');
         for(;;){
           await new Promise(done=>setTimeout(done,1100));
           const result=await host('result');
@@ -36,7 +40,7 @@
             launch(); break;
           }
         }
-      }catch(err){msg(err.message);}finally{button.disabled=false;}
+      }catch(err){msg(err.message);}finally{button.disabled=false;el('manual').hidden=true;el('loginUrl').value='';}
       return;
     }
     location.assign('https://accounts.spotify.com/authorize?' + new URLSearchParams({

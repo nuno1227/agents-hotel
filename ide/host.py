@@ -153,7 +153,11 @@ class Host(SimpleHTTPRequestHandler):
         if self.path in ("/spotify/login","/spotify/result"):
             from urllib.parse import urlencode
             import re, webbrowser
-            if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token):
+            origin = f"http://127.0.0.1:{self.server.server_port}"
+            session_cookie = f"ga_{self.server.server_port}={token}"
+            cookie_ok = (self.headers.get("Origin") == origin and
+                         any(hmac.compare_digest(c.strip(),session_cookie) for c in self.headers.get("Cookie","").split(";")))
+            if not cookie_ok and not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token):
                 return self.send_error(403)
             if self.path == "/spotify/login":
                 try:
@@ -171,8 +175,11 @@ class Host(SimpleHTTPRequestHandler):
                     response_type="code", redirect_uri=f"http://127.0.0.1:{self.server.server_port}/spotify.html",
                     state=p["state"],code_challenge_method="S256",code_challenge=p["challenge"],
                     scope="streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state"))
-                if not webbrowser.open(url): return self.send_error(503)
-                result = {}
+                try:
+                    opened = webbrowser.open(url)
+                except (OSError,webbrowser.Error):
+                    opened = False
+                result = {"url":url,"opened":opened}
             else:
                 with spotify_lock:
                     if spotify_login.get("expires",0) < time.monotonic(): return self.send_error(410)

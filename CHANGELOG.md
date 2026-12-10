@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.6.1 — Conexão do rádio
+
+- O login reconhece a sessão local do hotel e oferece o link do Spotify para copiar quando o navegador não abre automaticamente.
+
 ## 0.6.0 — Estação do lobby
 
 - Busca, seleção e pausa do Spotify ficam no painel pixel do hotel. A autorização usa o navegador. Quando a IDE não oferece áudio protegido, escolha uma saída Spotify Connect nos controles da estação.
