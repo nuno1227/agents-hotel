@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.7.1 — Uma conversa, um hóspede
+
+- Um prompt em uma conversa nova ou retomada do GambiarraInfinite já conta como atividade, mesmo antes da primeira ferramenta. Conversas simultâneas do workspace aparecem separadamente.
+
 ## 0.7.0 — Música na barra e balões de atividade
 
 - Ao escolher uma faixa Spotify, a busca se recolhe. A barra do hotel mostra a faixa e controla pausa, próxima música, volume e mudo.

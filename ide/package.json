@@ -1,5 +1,5 @@
 {
-  "name":"gambiarra-agent","displayName":"Agents Hotel","publisher":"nuno1227","version":"0.7.0",
+  "name":"gambiarra-agent","displayName":"Agents Hotel","publisher":"nuno1227","version":"0.7.1",
   "description":"Escritório animado no painel inferior da IDE.",
   "repository":{"type":"git","url":"https://github.com/nuno1227/agents-hotel.git"},
   "engines":{"vscode":"^1.85.0"},"main":"./extension.js","activationEvents":["onView:gambiarra.office"],

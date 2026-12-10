@@ -5,6 +5,7 @@ import os
 import json
 import secrets
 import sqlite3
+from contextlib import closing
 import sys
 import threading
 import tempfile
@@ -78,17 +79,19 @@ def snapshot():
     with lock:
         now = int(time.time()*1000)
         if DB.exists() and now - since >= 800:
-            with sqlite3.connect(DB.as_uri()+"?mode=ro", uri=True, timeout=1) as con:
+            with closing(sqlite3.connect(DB.as_uri()+"?mode=ro", uri=True, timeout=1)) as con:
                 for folder in folders:
-                    for mid, sid, idx, tool, start, end, updated, kind in con.execute(SQL,(folder,max(0,since-5000))):
+                    for mid, sid, idx, tool, start, end, updated, kind in con.execute(SQL,(folder,max(STARTED,since-5000))):
                         phases = [("repouso",updated)] if kind=="idle" else [("inicio",start),("fim",end)]
                         for phase, at in phases:
                             if isinstance(at,(int,float)) and at >= cache.get(sid,{}).get("at",0):
-                                cache[sid] = dict(session=sid, tool=tool, activity=phase, at=at, id=f"{mid}:{idx}:{phase}")
+                                cache[sid] = dict(session=sid, source="GambiarraInfinite", tool=tool, activity=phase, at=at, id=f"{mid}:{idx}:{phase}")
             since = now
         apps = open_apps()
         events = list(cache.values())
-        sessions = [] if "GambiarraInfinite" in apps else [e for e in events if live_write(e["at"],now)]
+        sessions = [e for e in events if live_write(e["at"],now)]
+        if sessions:
+            apps.discard("GambiarraInfinite")
         return json.dumps(guests(apps,events,now)+antigravity(now)+file_sessions(now)+sessions).encode()
 
 
