@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.4.0 — Rádio do Lobby
+
+- Na engrenagem do rádio, escolha YouTube, cole o link de um vídeo ou playlist, clique em Carregar e dê play dentro do hotel. Requer internet e conteúdo que permita reprodução incorporada.
+
 ## 0.3.4 — Novidades dentro do hotel
 
 - Clique na versão no canto inferior direito para consultar o histórico incluído no aplicativo.

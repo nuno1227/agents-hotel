@@ -49,6 +49,7 @@ function createTransport(): MessageTransport {
   // socket whose handlers keep delivering every broadcast a second time.
   if (import.meta.env.DEV || import.meta.env.MODE === 'gambiarra') {
     window.addEventListener('message', (e: MessageEvent) => {
+      if (e.source !== window || e.origin !== window.location.origin) return;
       const data = e.data as unknown;
       if (
         data &&

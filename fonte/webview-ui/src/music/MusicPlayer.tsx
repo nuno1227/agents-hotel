@@ -143,6 +143,7 @@ const FRAME = {
 export function MusicPlayer({ mobile }: { mobile: boolean }) {
   const radio = useOfficeRadio();
   const [open, setOpen] = useState(false);
+  const [youtube, setYoutube] = useState(false);
   // Phone only: whether the player is out (it starts tucked away each load).
   const [shown, setShown] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -180,8 +181,14 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
 
   const body = (
     <>
+      {youtube ? <YouTubeRadio close={() => setYoutube(false)} /> : <>
       {open && (
         <div className="self-stretch pointer-events-auto">
+          <button className="pixel-panel w-full p-6" onClick={() => {
+            if (radio.playing) void officeRadio.toggle();
+            setOpen(false);
+            setYoutube(true);
+          }}>Escolher música no YouTube</button>
           <RadioSettingsPanel mood={radio.mood} code={songCode(song)} />
         </div>
       )}
@@ -229,7 +236,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label="Music settings"
-          title="Mood and song code"
+          title="Escolher música ou ajustar o rádio"
         >
           <PixelIcon name="settings" />
         </Button>
@@ -238,6 +245,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
           <div className="h-full bg-accent" style={{ width: `${radio.progress * 100}%` }} />
         </div>
       </div>
+      </>}
     </>
   );
 
@@ -296,3 +304,4 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
     </div>
   );
 }
+import { YouTubeRadio } from './YouTubeRadio';

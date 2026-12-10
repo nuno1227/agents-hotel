@@ -228,7 +228,7 @@ export function dispatchMockMessages(): void {
     mockPayload;
 
   function dispatch(data: unknown): void {
-    window.dispatchEvent(new MessageEvent('message', { data }));
+    window.dispatchEvent(new MessageEvent('message', { data, source: window, origin: location.origin }));
   }
 
   // Must match the load order defined in CLAUDE.md:
