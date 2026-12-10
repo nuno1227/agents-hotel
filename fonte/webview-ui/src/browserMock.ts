@@ -255,15 +255,17 @@ function startGambiarra(send: (msg: unknown) => void) {
   const sessions = new Map<string, { id: number; last: string; tool?: string }>();
   async function sync() {
     try {
-      const response = await fetch('/sessoes', { cache: 'no-store' });
+      const token = new URLSearchParams(location.hash.slice(1)).get('ga');
+      const response = await fetch('/sessoes', { cache: 'no-store', headers: token ? {Authorization:'Bearer '+token} : {} });
       if (!response.ok) throw Error(String(response.status));
-      const rows = await response.json() as Array<{session:string; id:string; tool:string|null; activity:string}>;
+      const rows = await response.json() as Array<{session:string; id:string; tool:string|null; activity:string; source?:string}>;
+      window.dispatchEvent(new CustomEvent('ga-status',{detail:rows.length?'':'Aguardando conversa'}));
       for (const row of rows) {
         let agent = sessions.get(row.session);
         if (!agent) {
           agent = {id:sessions.size+1, last:''};
           sessions.set(row.session, agent);
-          send({type:'agentCreated', id:agent.id, directoryName:'Gambiarra · '+row.session.slice(-6)});
+          send({type:'agentCreated', id:agent.id, directoryName:(row.source || 'Gambiarra')+' · '+row.session.slice(-6)});
         }
         if (agent.last === row.id) continue;
         agent.last = row.id;
@@ -284,7 +286,7 @@ function startGambiarra(send: (msg: unknown) => void) {
           }
         }
       }
-    } catch (error) { console.warn('Gambiarra: monitor indisponível', error); }
+    } catch (error) { window.dispatchEvent(new CustomEvent('ga-status',{detail:'Monitor indisponível'})); console.warn('Gambiarra: monitor indisponível', error); }
     window.setTimeout(sync, 1000);
   }
   void sync();

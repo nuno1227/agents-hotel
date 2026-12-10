@@ -17,6 +17,12 @@ const STATE_LABELS: Partial<Record<TransportState, string>> = {
  */
 export function ConnectionIndicator() {
   const [state, setState] = useState<TransportState>(transport.state);
+  const [local, setLocal] = useState('Consultando sessões…');
+  useEffect(() => {
+    const receive = (event: Event) => setLocal((event as CustomEvent<string>).detail);
+    window.addEventListener('ga-status', receive);
+    return () => window.removeEventListener('ga-status', receive);
+  }, []);
 
   useEffect(() => {
     // Re-read on mount in case the state changed before this subscribed.
@@ -24,6 +30,7 @@ export function ConnectionIndicator() {
     return transport.onStateChange(setState);
   }, []);
 
+  if (import.meta.env.MODE === 'gambiarra') return local ? <div className="absolute mobile-safe-top left-1/2 -translate-x-1/2 z-20 pixel-panel py-6 px-12 text-sm">{local}</div> : null;
   if (state === 'connected') return null;
 
   const label = STATE_LABELS[state] ?? 'Disconnected';
