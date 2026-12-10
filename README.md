@@ -6,6 +6,8 @@ Um hotel em pixel art para acompanhar seus agentes locais. Cada sessão aparece 
 
 ## Check-in com uma frase
 
+No Windows, o hotel reconhece a janela do GambiarraInfinite, Antigravity App ou Codex App, mesmo minimizada. Um personagem representa cada app aberto. Serviços auxiliares sem janela não contam. A presença indica apenas que o app está aberto; atividade depende de eventos da sessão.
+
 > Instale o Agents Hotel: https://github.com/nuno1227/agents-hotel. Pergunte onde quero abrir o hotel e qual agente quero acompanhar.
 
 A [skill de instalação](skills/agents-hotel/SKILL.md) orienta a IA no seu computador. O projeto requer Windows e Python 3 (`py -3`). Enquanto o repositório for privado, use uma conta com acesso ou uma cópia local.

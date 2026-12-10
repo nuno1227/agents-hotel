@@ -12,6 +12,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from monitor import DB, SQL
+from presence import open_apps, guests
 
 ART = Path(__file__).resolve().parent / "art"
 folders = [Path(s).resolve().as_posix() for s in sys.argv[1:]]
@@ -77,7 +78,10 @@ def snapshot():
                             if isinstance(at,(int,float)) and at >= cache.get(sid,{}).get("at",0):
                                 cache[sid] = dict(session=sid, tool=tool, activity=phase, at=at, id=f"{mid}:{idx}:{phase}")
             since = now
-        return json.dumps(antigravity(now)+file_sessions(now)+list(cache.values())).encode()
+        apps = open_apps()
+        events = list(cache.values())
+        sessions = [] if "GambiarraInfinite" in apps else events
+        return json.dumps(guests(apps,events,now)+antigravity(now)+file_sessions(now)+sessions).encode()
 
 
 class Host(SimpleHTTPRequestHandler):

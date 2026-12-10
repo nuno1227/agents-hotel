@@ -253,6 +253,7 @@ function startGambiarra(send: (msg: unknown) => void) {
   if (connected) return;
   connected = true;
   const sessions = new Map<string, { id: number; last: string; tool?: string }>();
+  let nextId = 1;
   async function sync() {
     try {
       const token = new URLSearchParams(location.hash.slice(1)).get('ga');
@@ -260,12 +261,19 @@ function startGambiarra(send: (msg: unknown) => void) {
       if (!response.ok) throw Error(String(response.status));
       const rows = await response.json() as Array<{session:string; id:string; tool:string|null; activity:string; source?:string}>;
       window.dispatchEvent(new CustomEvent('ga-status',{detail:rows.length?'':'Aguardando conversa'}));
+      const present = new Set(rows.map(row => row.session));
+      for (const [key,agent] of sessions) {
+        if (!present.has(key)) {
+          send({type:'agentClosed',id:agent.id});
+          sessions.delete(key);
+        }
+      }
       for (const row of rows) {
         let agent = sessions.get(row.session);
         if (!agent) {
-          agent = {id:sessions.size+1, last:''};
+          agent = {id:nextId++, last:''};
           sessions.set(row.session, agent);
-          send({type:'agentCreated', id:agent.id, directoryName:(row.source || 'Gambiarra')+' · '+row.session.slice(-6)});
+          send({type:'agentCreated', id:agent.id, directoryName:row.session.startsWith('desktop:') ? row.source : (row.source || 'Gambiarra')+' · '+row.session.slice(-6)});
         }
         if (agent.last === row.id) continue;
         agent.last = row.id;
