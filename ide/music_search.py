@@ -35,3 +35,9 @@ def search_videos(query):
 
     walk(data["contents"])
     return results
+def search_audio(query):
+    url = "https://api.deezer.com/search?" + urlencode({"q": query, "limit": 12})
+    with urlopen(url, timeout=8) as response:
+        rows = json.load(response)["data"]
+    return [{"id": str(t["id"]), "title": t["artist"]["name"] + " — " + t["title"],
+             "preview": t["preview"]} for t in rows if t.get("preview", "").startswith("https://")][:5]

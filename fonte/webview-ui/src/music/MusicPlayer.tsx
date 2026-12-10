@@ -194,7 +194,7 @@ export function MusicPlayer({ mobile }: { mobile: boolean }) {
             if (radio.playing) void officeRadio.toggle();
             setOpen(false);
             setYoutube(true);
-          }}>Escolher música no YouTube</button>
+          }}>Escolher música</button>
           <RadioSettingsPanel mood={radio.mood} code={songCode(song)} />
         </div>
       )}

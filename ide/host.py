@@ -108,12 +108,12 @@ class Host(SimpleHTTPRequestHandler):
             try:
                 if path == "/musicas":
                     from urllib.parse import parse_qs
-                    from music_search import search_videos
+                    from music_search import search_audio
                     query = parse_qs(urlsplit(self.path).query).get("q", [""])[0].strip()
                     if not 1 <= len(query) <= 200:
                         return self.send_error(400)
                     try:
-                        data = json.dumps(search_videos(query)).encode()
+                        data = json.dumps(search_audio(query)).encode()
                     except (OSError, ValueError, KeyError):
                         return self.send_error(503)
                 else:

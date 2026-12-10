@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.4.3 — Rádio só com áudio
+
+- A busca por título toca prévias do Deezer sem abrir vídeo. Para ouvir a faixa inteira, abra um arquivo de áudio do PC no mesmo player.
+
 ## 0.4.2 — Resultados do rádio
 
 - Painel adaptável, com lista numerada e rolável. A seleção fica destacada e os outros vídeos continuam disponíveis para trocar de versão sem repetir a busca.
