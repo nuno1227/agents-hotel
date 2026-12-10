@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.7.2 — Nuvens de pensamento
+
+- Os balões de atividade viraram nuvenzinhas de 20 × 18 pixels com um desenho próprio para cada ação.
+
 ## 0.7.1 — Uma conversa, um hóspede
 
 - Um prompt em uma conversa nova ou retomada do GambiarraInfinite já conta como atividade, mesmo antes da primeira ferramenta. Conversas simultâneas do workspace aparecem separadamente.

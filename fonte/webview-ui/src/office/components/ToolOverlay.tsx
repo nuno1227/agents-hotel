@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { ThoughtPuff } from './ThoughtPuff.js';
 
 import { Button } from '../../components/ui/Button.js';
 import { PixelIcon } from '../../components/ui/PixelIcon.js';
@@ -198,9 +199,10 @@ export function ToolOverlay({
         if (!ch.bubbleType && ch.isActive) {
           const tool=(ch.currentTool || '').toLowerCase();
           const label=/edit|patch|write/.test(tool)?'Editando':/read/.test(tool)?'Lendo':/grep|glob|search/.test(tool)?'Buscando':/bash|shell/.test(tool)?'Executando':!tool||/think|pens/.test(tool)?'Pensando':'Trabalhando';
-          bubbleTop=project.toScreenY(ch.y+(ch.state===CharacterState.TYPE?BUBBLE_SITTING_OFFSET_PX:0)-BUBBLE_VERTICAL_OFFSET_PX)-24;
-          bubbleNode=<div className="absolute -translate-x-1/2 pointer-events-none pixel-panel whitespace-nowrap" style={{left:project.toScreenX(ch.x),top:bubbleTop,zIndex:OVERLAY_BUBBLE_Z_INDEX,padding:'1px 6px',fontSize:14,lineHeight:'16px',color:'#e2dbff'}}>
-            {label}<i aria-hidden="true" style={{position:'absolute',bottom:-5,left:'35%',width:4,height:4,background:'#bcb0e3',boxShadow:'-3px 4px #9184b6'}}/>
+          const unit=Math.min(3,Math.max(1,Math.round(zoom/dpr)));
+          bubbleTop=Math.round(project.toScreenY(ch.y+(ch.state===CharacterState.TYPE?BUBBLE_SITTING_OFFSET_PX:0)-BUBBLE_VERTICAL_OFFSET_PX))-18*unit;
+          bubbleNode=<div className="absolute pointer-events-none" style={{left:Math.round(project.toScreenX(ch.x))-4*unit,top:bubbleTop,zIndex:OVERLAY_BUBBLE_Z_INDEX}}>
+            <ThoughtPuff label={label} unit={unit}/>
           </div>;
         }
         // Only show the label for hovered or selected agents (unless
