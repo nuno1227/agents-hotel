@@ -263,7 +263,7 @@ function startGambiarra(send: (msg: unknown) => void) {
       const token = new URLSearchParams(location.hash.slice(1)).get('ga');
       const response = await fetch('/sessoes', { cache: 'no-store', headers: token ? {Authorization:'Bearer '+token} : {} });
       if (!response.ok) throw Error(String(response.status));
-      const rows = await response.json() as Array<{session:string; id:string; tool:string|null; activity:string; source?:string}>;
+      const rows = await response.json() as Array<{session:string; id:string; tool:string|null; activity:string; source?:string; errorAt?:number}>;
       window.dispatchEvent(new CustomEvent('ga-status',{detail:rows.length?'':'Aguardando conversa'}));
       const present = new Set(rows.map(row => row.session));
       for (const [key,agent] of sessions) {
@@ -289,6 +289,7 @@ function startGambiarra(send: (msg: unknown) => void) {
           sessions.set(row.session, agent);
           send({type:'agentCreated', id:agent.id, directoryName:row.session.startsWith('desktop:') ? row.source : (row.source || 'Gambiarra')+' · '+row.session.slice(-6)});
         }
+        if (row.errorAt) angryUntil.set(agent.id,row.errorAt+4000);
         if (agent.last === row.id) continue;
         agent.last = row.id;
         const id = agent.id;
@@ -314,3 +315,4 @@ function startGambiarra(send: (msg: unknown) => void) {
   void sync();
 }
 import { version as hotelVersion } from '../../../ide/package.json';
+import { angryUntil } from './office/anger.js';

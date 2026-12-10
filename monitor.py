@@ -15,7 +15,8 @@ WITH scoped AS (
   WHERE replace(s.directory,char(92),'/')=? COLLATE NOCASE AND m.time_updated>=?
 )
 SELECT m.id, m.session_id, j.key, json_extract(j.value,'$.name'),
- coalesce(json_extract(j.value,'$.time.ran'),json_extract(j.value,'$.time.created')),json_extract(j.value,'$.time.completed'),m.time_updated,m.type
+  coalesce(json_extract(j.value,'$.time.ran'),json_extract(j.value,'$.time.created')),json_extract(j.value,'$.time.completed'),m.time_updated,
+  CASE WHEN json_extract(j.value,'$.state.status')='error' THEN 'error' ELSE m.type END
  FROM scoped m,json_each(m.data,'$.content') j
  WHERE m.type='assistant' AND json_extract(j.value,'$.type')='tool'
  UNION ALL SELECT id,session_id,0,NULL,NULL,NULL,time_updated,type FROM scoped WHERE type='idle'

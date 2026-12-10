@@ -20,6 +20,7 @@ ART = Path(__file__).resolve().parent / "art"
 folders = [Path(s).resolve().as_posix() for s in sys.argv[1:]]
 token = secrets.token_urlsafe(28)
 cache, since = {}, 0
+last_error = {}
 lock = threading.Lock()
 spotify_login = {}
 spotify_lock = threading.Lock()
@@ -83,13 +84,17 @@ def snapshot():
                 for folder in folders:
                     for mid, sid, idx, tool, start, end, updated, kind in con.execute(SQL,(folder,max(STARTED,since-5000))):
                         phases = [("repouso",updated)] if kind=="idle" else [("inicio",start),("fim",end)]
+                        if kind=="error":
+                            failed = end or updated
+                            last_error[sid] = max(last_error.get(sid,0),failed)
+                            phases = [("inicio",start),("fim",failed)]
                         for phase, at in phases:
                             if isinstance(at,(int,float)) and at >= cache.get(sid,{}).get("at",0):
                                 cache[sid] = dict(session=sid, source="GambiarraInfinite", tool=tool, activity=phase, at=at, id=f"{mid}:{idx}:{phase}")
             since = now
         apps = open_apps()
         events = list(cache.values())
-        sessions = [e for e in events if live_write(e["at"],now)]
+        sessions = [dict(e,errorAt=last_error.get(e["session"],0)) for e in events if live_write(e["at"],now)]
         if events:
             apps.discard("GambiarraInfinite")
         return json.dumps(guests(apps,events,now)+antigravity(now)+file_sessions(now)+sessions).encode()

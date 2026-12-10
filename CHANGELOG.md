@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.7.4 — Bravinho
+
+- Quando uma ferramenta do Gambiarra retorna erro, aparece uma marquinha vermelha de mangá junto à cabeça do agente por quatro segundos.
+
 ## 0.7.3 — Hóspedes em repouso
 
 - Enquanto o painel estiver aberto, cada conversa detectada mantém seu personagem mesmo depois de ficar inativa. Novos prompts reativam o mesmo hóspede.
