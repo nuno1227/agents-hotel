@@ -1,0 +1,8 @@
+.pixel-events.jsonl
+upstream/
+__pycache__/
+node_modules/
+.opencode/
+*.db
+*.log
+.env
