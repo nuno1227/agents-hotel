@@ -8,11 +8,13 @@ Um hotel em pixel art para acompanhar seus agentes locais. Cada sessão aparece 
 
 ## Check-in com uma frase
 
+Veja as [novidades por versão](CHANGELOG.md). O hotel restaura o cenário salvo em `%LOCALAPPDATA%\Agents Hotel\layout.json`; para fazer uma cópia, use **Settings → Export Layout**.
+
 No Windows, o hotel reconhece a janela do GambiarraInfinite, Antigravity App ou Codex App, mesmo minimizada. Um personagem representa cada app aberto. Serviços auxiliares sem janela não contam. A presença indica apenas que o app está aberto; atividade depende de eventos da sessão.
 
 > Instale o Agents Hotel: https://github.com/nuno1227/agents-hotel. Pergunte onde quero abrir o hotel e qual agente quero acompanhar.
 
-A [skill de instalação](skills/agents-hotel/SKILL.md) orienta a IA no seu computador. O projeto requer Windows e Python 3 (`py -3`). Enquanto o repositório for privado, use uma conta com acesso ou uma cópia local.
+A [skill de instalação](skills/agents-hotel/SKILL.md) orienta a IA no seu computador. O projeto é público e requer Windows e Python 3 (`py -3`).
 
 ## Onde abrir
 
@@ -29,7 +31,7 @@ A [skill de instalação](skills/agents-hotel/SKILL.md) orienta a IA no seu comp
 | Gemini CLI | Históricos `session-*.json` em `~/.gemini/tmp/*/chats` |
 | GambiarraInfinite | Eventos de ferramentas das sessões vinculadas à pasta aberta |
 
-Nos adaptadores por arquivo, atividade significa **gravação recente**, não necessariamente execução de uma ferramenta. Os três novos adaptadores mostram até oito sessões por fonte modificadas nas últimas 24 horas. Use uma sessão local com histórico habilitado; chats hospedados apenas na nuvem não aparecem. Abrir o hotel no Cursor, por exemplo, permite ver seu Codex local, mas não habilita automaticamente a leitura do chat do Cursor.
+Nos adaptadores por arquivo, atividade significa **gravação recente**, não necessariamente execução de uma ferramenta. Cada fonte mostra até oito sessões atualizadas após a abertura do monitor. Sem nova gravação, o personagem entra em repouso após 12 segundos e sai após 30 segundos. Use uma sessão local com histórico habilitado; chats hospedados apenas na nuvem não aparecem.
 
 ![Ajustes do hotel](docs/ajustes.png)
 

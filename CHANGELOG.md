@@ -1,4 +1,29 @@
-# Novidades do Gambiarra Agent
+# Novidades do Agents Hotel
+
+## 0.3.3 — Layout salvo e correção de hóspedes extras
+
+- O escritório personalizado é salvo automaticamente em `%LOCALAPPDATA%\Agents Hotel\layout.json`. A IDE e o navegador restauram o mesmo cenário para o usuário do Windows.
+- Para trazer um layout ainda aberto na versão anterior, use **Settings → Export Layout** antes de fechar e **Import Layout** depois de atualizar.
+- Históricos anteriores à abertura do monitor não criam personagens. Nas fontes por arquivo, uma nova gravação indica atividade durante 12 segundos; após 30 segundos sem atualização, a sessão sai do hotel.
+
+## 0.3.2 — Navegação com o mouse
+
+- Segure o botão esquerdo e arraste para mover a câmera. Um clique simples continua selecionando o personagem. No editor de layout, o botão do meio move a câmera e o esquerdo continua editando o cenário.
+
+## 0.3.1 — Presença de aplicativos no Windows
+
+- O hotel passa a identificar janelas do GambiarraInfinite, Antigravity App e Codex App, inclusive minimizadas. Cada aplicativo recebe um personagem; serviços sem janela não contam. A janela indica que o app está aberto, enquanto a atividade depende de eventos da sessão.
+- A detecção foi confirmada com o GambiarraInfinite. Codex App e Antigravity App ainda aguardam validação com as respectivas janelas abertas.
+
+## 0.3.0 — Agents Hotel
+
+- O Gambiarra Agent passou a se chamar **Agents Hotel**. A interface textual foi removida. Fora da IDE, `Agents Hotel.pyw` abre o escritório no navegador sem terminal.
+- Claude Code, Codex CLI e Gemini CLI passaram a aparecer a partir das gravações de seus históricos locais. A skill de instalação e o pacote VSIX receberam o novo nome.
+
+## Série 0.2 — Painel na IDE e instalação guiada
+
+- Escritório gráfico no painel inferior da IDE. A versão 0.2.1 acrescentou detecção das conversas locais do Antigravity IDE, pacote VSIX, guia ilustrado e skill de instalação.
+- Antes da migração para o Agents Hotel, também havia janela Tk, painel textual e lançador de processos.
 
 ## 0.1.0
 
