@@ -133,6 +133,18 @@ class Host(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        if urlsplit(self.path).path == "/spotify/open":
+            if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token):
+                return self.send_error(403)
+            from urllib.parse import parse_qs, urlencode
+            import webbrowser
+            q = parse_qs(urlsplit(self.path).query).get("q", [""])[0][:200]
+            url = f"http://127.0.0.1:{self.server.server_port}/spotify.html?" + urlencode({"q": q})
+            if not webbrowser.open(url):
+                return self.send_error(503)
+            self.send_response(204)
+            self.end_headers()
+            return
         if self.path != "/layout":
             return self.send_error(404)
         if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+token):

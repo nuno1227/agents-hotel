@@ -40,7 +40,7 @@ export function YouTubeRadio({ close }: { close: () => void }) {
   }
   const [selected, setSelected] = useState('');
   return <section className="pixel-panel pointer-events-auto lobby-radio" aria-label="Rádio do Lobby">
-    <div className="flex justify-between items-center"><strong><small>ÁUDIO · PRÉVIAS DEEZER</small>Rádio do Lobby</strong>
+    <div className="flex justify-between items-center"><strong><small>SPOTIFY PREMIUM · FAIXAS COMPLETAS</small>Rádio do Lobby</strong>
       <button onClick={close} aria-label="Fechar rádio">✕</button></div>
     <form className="flex gap-4" onSubmit={async e=>{
       e.preventDefault();
@@ -57,11 +57,10 @@ export function YouTubeRadio({ close }: { close: () => void }) {
       setBusy(true);
       try {
         const token = new URLSearchParams(location.hash.slice(1)).get('ga');
-        const response = await fetch(`/musicas?q=${encodeURIComponent(query)}`, {headers: token ? {Authorization:`Bearer ${token}`} : {}});
+        const response = await fetch(`/spotify/open?q=${encodeURIComponent(query)}`, {method:'POST', headers: token ? {Authorization:`Bearer ${token}`} : {}});
         if (!response.ok) throw Error();
-        const rows = await response.json();
-        setResults(rows);
-        if (!rows.length) setMessage('Nenhuma prévia disponível. Tente incluir o artista.');
+        audio.current?.pause(); setSrc('');
+        setMessage('Continue na aba Rádio do Lobby. Deixe a aba aberta para ouvir.');
       } catch {
         setMessage('Busca indisponível. Tente novamente ou abra um arquivo do PC.');
       } finally { setBusy(false); }

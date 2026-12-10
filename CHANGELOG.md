@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.5.0 — Spotify Premium
+
+- Busque pelo nome no hotel e escolha a faixa completa no player do navegador. A conexão usa o SDK oficial e login Spotify com PKCE.
+
 ## 0.4.3 — Rádio só com áudio
 
 - A busca por título toca prévias do Deezer sem abrir vídeo. Para ouvir a faixa inteira, abra um arquivo de áudio do PC no mesmo player.

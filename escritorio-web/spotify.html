@@ -1,0 +1,7 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Rádio do Lobby · Spotify</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#171624;color:#f3f0ff}main{max-width:32rem;margin:5vh auto;padding:1rem}section,form{display:grid;gap:.7rem;margin:1rem 0}input,button{font:inherit;padding:.7rem;border:1px solid #625978;border-radius:.5rem}button{cursor:pointer}a{color:#c9baff}#rows button{text-align:left;width:100%;margin:.2rem 0}small{color:#c8b9ef}[hidden]{display:none!important}
+</style><main><small>AGENTS HOTEL · SPOTIFY PREMIUM</small><h1>Rádio do Lobby</h1>
+<form id="setup"><p>Na primeira conexão, crie um app no <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">Spotify for Developers</a> com Web API e Web Playback SDK. Cadastre esta Redirect URI sem porta (o hotel escolhe a porta ao abrir): <code>http://127.0.0.1/spotify.html</code>.</p><label>Client ID <input id="client" pattern="[a-fA-F0-9]{32}" required></label><button>Conectar ao Spotify</button></form>
+<section id="radio" hidden><form id="search"><label>Nome da faixa ou artista <input id="query" required maxlength="200"></label><button>Buscar</button></form><div id="rows"></div><button id="pause">Pausar / continuar</button><button id="exit">Desconectar</button></section>
+<p id="msg" role="status"></p></main><script src="spotify-radio.js" defer></script></html>
