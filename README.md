@@ -4,6 +4,8 @@ Um hotel em pixel art para acompanhar seus agentes locais. Cada sessão aparece 
 
 ![Hotel com três sessões de demonstração](docs/escritorio.png)
 
+**Navegação:** segure o botão esquerdo e arraste o cenário para mover a câmera. Um clique simples seleciona o personagem. No editor de layout, use o botão do meio para arrastar a câmera.
+
 ## Check-in com uma frase
 
 No Windows, o hotel reconhece a janela do GambiarraInfinite, Antigravity App ou Codex App, mesmo minimizada. Um personagem representa cada app aberto. Serviços auxiliares sem janela não contam. A presença indica apenas que o app está aberto; atividade depende de eventos da sessão.

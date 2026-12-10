@@ -86,6 +86,8 @@ export function OfficeCanvas({
   const offsetRef = useRef({ x: 0, y: 0 });
   // Middle-mouse pan state (imperative, no re-renders)
   const isPanningRef = useRef(false);
+  const leftPanPending = useRef(false);
+  const dragged = useRef(false);
   const panStartRef = useRef({ mouseX: 0, mouseY: 0, panX: 0, panY: 0 });
   // Delete/rotate button bounds (updated each frame by renderer)
   const deleteButtonBoundsRef = useRef<ButtonBounds | null>(null);
@@ -302,6 +304,15 @@ export function OfficeCanvas({
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
       // Handle middle-mouse panning
+      if (leftPanPending.current && (e.buttons & 1)) {
+        const start = panStartRef.current;
+        if (Math.hypot(e.clientX - start.mouseX, e.clientY - start.mouseY) < 5) return;
+        leftPanPending.current = false;
+        dragged.current = true;
+        officeState.breakCameraFollow();
+        isPanningRef.current = true;
+        if (canvasRef.current) canvasRef.current.style.cursor = 'grabbing';
+      }
       if (isPanningRef.current) {
         const dpr = window.devicePixelRatio || 1;
         const dx = (e.clientX - panStartRef.current.mouseX) * dpr;
@@ -447,6 +458,12 @@ export function OfficeCanvas({
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       unlockAudio();
+      if (e.button === 0 && !isEditMode) {
+        leftPanPending.current = true;
+        dragged.current = false;
+        panStartRef.current = {mouseX:e.clientX, mouseY:e.clientY, panX:panRef.current.x, panY:panRef.current.y};
+        return;
+      }
       // Middle mouse button (button 1) starts panning
       if (e.button === 1) {
         e.preventDefault();
@@ -544,6 +561,12 @@ export function OfficeCanvas({
 
   const handleMouseUp = useCallback(
     (e: React.MouseEvent) => {
+      if (e.button === 0 && !isEditMode) {
+        leftPanPending.current = false;
+        isPanningRef.current = false;
+        if (canvasRef.current) canvasRef.current.style.cursor = 'grab';
+        return;
+      }
       if (e.button === 1) {
         isPanningRef.current = false;
         const canvas = canvasRef.current;
@@ -702,12 +725,14 @@ export function OfficeCanvas({
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       if (isEditMode) return; // handled by mouseDown/mouseUp
+      if (dragged.current) { dragged.current = false; return; }
       performTap(e.clientX, e.clientY);
     },
     [isEditMode, performTap],
   );
 
   const handleMouseLeave = useCallback(() => {
+    leftPanPending.current = false;
     isPanningRef.current = false;
     editorState.selectionButtonHover = null;
     editorState.selectionButtonPressed = null;
