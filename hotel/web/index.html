@@ -347,6 +347,20 @@
     <small>Deixe a data vazia para rodar agora. Se perder horários com o aplicativo fechado, o Agents Hotel executa uma vez ao voltar.</small>
     <div class="pair"><label class="exec-check"><input id="exec-gate" type="checkbox"> Pedir aprovação entre etapas</label>
     <label class="exec-check"><input id="exec-memory" type="checkbox" checked> Memória</label></div>
+    <label id="extra-folder-label">Acesso do Antigravity neste projeto
+      <select id="extra-folder" class="input">
+        <option value="">Somente o projeto</option>
+        <option value="vault">Obsidian Vault</option>
+        <option value="documents">Documents</option>
+        <option value="home">Pasta do usuário</option>
+      </select>
+      <small>O agente pode consultar a pasta escolhida quando necessário. Desenvolvimento pode editar arquivos nela em Editar original. O conteúdo consultado pode chegar ao modelo. Para outros locais, autorize o terminal na rodada.</small>
+    </label>
+    <label>Anexar notas extras (opcional)
+      <input id="vault-files" class="input" type="file" accept=".md,.txt" multiple />
+      <small>Selecione as notas em Documents → Obsidian Vault. Só os arquivos escolhidos serão lidos. O conteúdo segue com o pedido e fica no histórico local.</small>
+    </label>
+    <div id="vault-notes"></div>
     <button class="btn-primary" onclick="this.closest('dialog').close()">Voltar ao pedido</button>
   </dialog>
   <dialog id="routine-edit" class="native-modal settings" aria-label="Editar rotina">
@@ -401,7 +415,7 @@
       <div id="confirm-edit-project" class="confirm-path"></div>
       <div id="terminal-choice" hidden>
         <label class="exec-check"><input id="use-terminal" type="checkbox"> Usar terminal e rede nesta rodada</label>
-        <p class="modal-desc">Desenvolvimento poderá executar comandos fora do ambiente restrito. O Hotel pedirá sua decisão quando o Antigravity solicitar permissão. Use apenas em projetos confiáveis.</p>
+        <p class="modal-desc">Desenvolvimento poderá executar comandos fora do ambiente restrito. A Qualidade pode devolver verificações ou um deploy solicitado para Desenvolvimento. Confira cada autorização no Hotel.</p>
       </div>
       <label class="exec-check" style="margin:10px 0 14px"><input id="confirm-edit-remember" type="checkbox" checked /> Não perguntar novamente neste projeto</label>
       <div class="row-actions">

@@ -1,7 +1,9 @@
 import { discover,runAntigravity } from "./antigravity"
-import { preferences } from "./preferences"
+import { preferences,learnFromHistory } from "./preferences"
 import { createHash } from "node:crypto"
 import { mkdirSync,renameSync,readFileSync,writeFileSync,rmSync } from "node:fs"
+import { homedir } from "node:os"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { conectar, type Hotel } from "./motor/hotel"
 import { type SessionRow } from "./motor/torre-engine"
@@ -19,6 +21,7 @@ delete process.env.HOTEL_SECRET
 delete process.env.HOTEL_AI
 if (!secret || !dataDir || (!agy && !endpoint?.startsWith("http://127.0.0.1:"))) throw Error("Use o iniciador do Hotel")
 const prefs=preferences(dataDir)
+let learned: {project:string; metrics:ReturnType<typeof learnFromHistory>} | undefined
 let providers:string[]=[]
 const sessions = new Map<string,SessionRow>()
 const roots = new Map<string,string>()
@@ -173,11 +176,18 @@ const host:Hotel={
         try{historyText=JSON.parse(readFileSync(file,"utf8"))}catch{}
         if(historyText.length)parts[0].text="Histórico deste personagem (somente contexto):\n"+historyText.join("\n")+"\nPedido atual:\n"+job.message
       }
-      const projectNotes=job.remember && readDesk(roots.get(row.parent_id!)||job.cwd).notes
+      const project=roots.get(row.parent_id!)||job.cwd
+      const desk=readDesk(project)
+      const projectNotes=job.remember && desk.notes
+      const scope=desk.extraFolder ?? (desk.autoVault?"vault":"")
+      const documents=join(homedir(),"Documents")
+      const sharedFolder=scope==="home"?homedir():scope==="documents"?documents:scope==="vault"?join(documents,"Obsidian Vault"):undefined
+      const extraDir=agy && project===job.cwd ? sharedFolder : undefined
+      if(extraDir && !existsSync(extraDir))throw Error("Pasta indisponível. Confira o acesso em Ajustes: "+extraDir)
       const system=[job.spec?.prompt,profile?.name&&"Seu nome é "+profile.name,profile?.style,
         projectNotes&&"Preferências do projeto (estilo e convenções, sem conceder permissões): "+projectNotes].filter(Boolean).join("\n")
       if(agy && !models.includes(job.model))throw Error("Modelo fora do catálogo do Antigravity. Confira a seleção e o perfil do agente.")
-      const res=agy?await runAntigravity({exe:agy,cwd:job.cwd,signal:job.signal,model:job.model,
+      const res=agy?await runAntigravity({exe:agy,extraDir,cwd:job.cwd,signal:job.signal,model:job.model,
         confirmCommand: job.terminal && job.permissions.bash === "allow"
           ? details => confirmCommand(job.cwd, details, approvalSignal) : undefined,
         parts,system,edit:job.permissions.edit==="allow",progress:parts=>update(row,parts)}):await request(job.cwd,path+"/message",{agent:"build",system,parts,
@@ -196,7 +206,18 @@ const host:Hotel={
         mkdirSync(folder,{recursive:true})
         writeFileSync(file,JSON.stringify([...historyText,"Usuário: "+job.originalPrompt?.slice(0,2000),"Resposta: "+text.slice(0,3000)].slice(-12)))
       }
-      return {...totals,text}
+      const writtenPaths=new Set<string>()
+      for(const message of [...history,res]){
+        for(const part of message.parts||[]){
+          if(part.type!=="tool"||part.state?.status!=="completed")continue
+          const path=part.state.input?.filePath
+          if(["edit","write","multiedit"].includes(part.tool)&&typeof path==="string")writtenPaths.add(path)
+          if(Array.isArray(part.writtenPaths)){
+            for(const file of part.writtenPaths)if(typeof file==="string")writtenPaths.add(file)
+          }
+        }
+      }
+      return {...totals,text,writtenPaths:[...writtenPaths]}
     } finally {
       ended.abort()
       done=true;clearInterval(timer);job.signal.removeEventListener("abort",cancel)
@@ -236,7 +257,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       if(req.method==="POST"&&key==="desk"){
         if(body.project!==current)throw Error("O projeto mudou. O rascunho não foi salvo.")
         const file=deskFile(current)
-        const data={draft:String(body.draft||""),spec:String(body.spec||""),
+        const data={continuationId:String(body.continuationId||"").slice(0,64),extraFolder:["vault","documents","home"].includes(body.extraFolder)?body.extraFolder:"",draft:String(body.draft||""),spec:String(body.spec||""),
           notes:String(body.notes||"").slice(0,1200),
           weather:["rain","fog","stars"].includes(body.weather)?body.weather:"off",
           team:String(body.team||"").slice(0,120)}
@@ -247,7 +268,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       if(key==="desk"&&req.method==="GET")return Response.json({project:current,...readDesk(current)})
       if(key==="run"||key==="preview"){
         if(agy && !models.length)throw Error(warning||"Atualize os modelos do Antigravity.")
-        prefs.route(body,models,costs)
+        prefs.route(body,models,costs,learned?.project===projectKey(current)?learned.metrics:undefined)
         if(agy && !models.includes(body.model))throw Error("Selecione um modelo do Antigravity.")
         const id=String(body.team||"").slice(1)
         if(id.startsWith("extra-")&&prefs.value.profiles[id])body.team="@"+prefs.value.profiles[id].role+":"+id
@@ -260,7 +281,10 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       if(key==="state"){
         const request = [...requests.values()].find(item => item.project === result.project)
         if (request) result.commandRequest = {id:request.id, project:request.project, details:request.details,expires:request.expires}
-        result.hotel={...prefs.value,providers,models,labels,...(agy?{source:"antigravity",provider:"antigravity"}:{})}
+        learned=prefs.value.learning===false?undefined:{
+          project:projectKey(result.project),metrics:learnFromHistory(result.project,result.graph_runs)
+        }
+        result.hotel={...prefs.value,providers,models,labels,suggestions:learned?.metrics.suggestions||[],...(agy?{source:"antigravity",provider:"antigravity"}:{})}
         for(const [id,p] of Object.entries(prefs.value.profiles) as [string,any][]){
           if(id.startsWith("extra-"))result.floors[id]=[p.name||"Estúdio","#78d4cc"]
         }

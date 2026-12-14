@@ -22,6 +22,8 @@ export function configureHotel(api,state,poll){
  </div>
  <div class="hotel-group">
  <label class="hotel-switch">Escolha automática por dificuldade<input type="checkbox" role="switch" id="smart"></label>
+ <label class="hotel-switch">Aprender com o histórico local<input type="checkbox" role="switch" id="learning"></label>
+ <p>Usa o tempo e as falhas das etapas com Memória ligada neste projeto. Preferências recorrentes aparecem em Ajustes para você aceitar.</p>
  <div class="pairs" id="tiers"></div></div>
  <p>Com Automático na barra, usamos seus modelos por dificuldade ou estimamos pelo perfil e pelo preço informado. Escolher um modelo na barra substitui o automático. Perfis fixos têm prioridade.</p>
  </section>
@@ -98,7 +100,7 @@ export function configureHotel(api,state,poll){
    remember()
    const tiersData=Object.fromEntries(Object.keys(tiers).map(id=>[id,el(id).value]))
    try{
-     await api("/api/settings",{method:"POST",body:JSON.stringify({profiles:cfg.profiles,provider:el("source").value,smart:el("smart").checked,tiers:tiersData})})
+     await api("/api/settings",{method:"POST",body:JSON.stringify({profiles:cfg.profiles,provider:el("source").value,smart:el("smart").checked,learning:el("learning").checked,tiers:tiersData})})
      await poll();dialog.close()
    }catch(e){msg(e.message)}
  }
@@ -112,6 +114,7 @@ export function configureHotel(api,state,poll){
    el("agy-info").hidden=!native
    el("source").disabled=native
    if(native)el("source").replaceChildren(new Option("Antigravity","antigravity"))
+   el("learning").checked=cfg.learning!==false
    el("source").value=cfg.provider;el("smart").checked=cfg.smart;options()
    const floors=Object.entries(state().floors)
    el("floor").replaceChildren(...floors.map(([id,[name]])=>new Option(name,id)))

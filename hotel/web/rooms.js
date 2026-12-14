@@ -5,7 +5,10 @@ export function setupRooms(office,getState,send,select){
     const state=getState(),name=state.floors[role]?.[0]||role;
     const members=office.sessions.filter(s=>office.groupOf(s)===role);
     const active=members.filter(s=>s.status==="trabalhando");
-    return (active.length?active:[members[0]||{}]).map((s,i)=>{
+    // Use existing guests only. More recent sessions keep their place while teammates work.
+    const guests=[...active,...members.filter(s=>s.status!=="trabalhando")].slice(0,Math.max(4,active.length));
+    if(!guests.length)guests.push({});
+    return guests.map((s,i)=>{
       const mood=office.activity(s,role);
       return {
         target:s.id,source:state.hotel?.profiles[role]?.name||name,session:"desktop:"+role+":"+i,id:[s.id,s.status,s.tool,mood].join(":"),

@@ -37,12 +37,24 @@ O aplicativo independente e as extensões usam a mesma vila, o elevador e as ani
 - **Veja o plano antes de gastar tokens.** Escreva o pedido, use **Shift + Enter** para quebrar linha e clique em **Plano**. A estimativa local mostra setores e modelo base. Uma revisão pode ser acrescentada conforme o risco ou o resultado das verificações.
 - **Ajuste o ambiente.** Em **Ajustes**, escolha o clima e salve convenções do projeto. Com **Memória** ligada, os agentes recebem essas convenções. Sugestões de preferências recorrentes só são salvas quando você as aceita.
 - **Acompanhe a equipe.** O painel se adapta à altura da janela. Use o botão de expandir para entrar no modo imersivo e Esc para sair. Os números do elevador correspondem aos andares. O desembarque acontece em sequência mesmo quando os setores trabalham juntos.
-- **Confira a entrega.** Em **Tarefas → Resumo e alterações**, veja os resultados, pendências e diferenças das etapas de escrita. A comparação inclui alterações externas feitas no mesmo intervalo. Ela pode omitir arquivos grandes, ocultos ou binários e se limita a 20 arquivos e 24 mil caracteres de diferenças. Use **Continuar com contexto** para preparar o próximo pedido.
-- **Recupere após uma interrupção.** Em **Tarefas**, revise os pedidos pendentes. Confirmar reinicia o pedido completo. Confira alterações parciais antes de repetir. A recuperação não restaura autorização de terminal nem integração automática. Rotinas agendadas seguem a programação.
+- **Confira a entrega.** Em **Tarefas → Resumo e alterações**, veja os resultados, pendências e diferenças das etapas de escrita. Busque arquivos por nome e filtre por autoria. Uma escrita confirmada indica que a ferramenta registrou a edição. Alterações externas simultâneas também podem aparecer. Diferenças longas são abertas sob demanda. Arquivos binários e textos que ultrapassem 500 KB por arquivo ou 32 MB no total têm comparação por tamanho e data. Pastas geradas, arquivos ocultos e alguns formatos sensíveis ficam fora da comparação. Use **Continuar com contexto** para vincular o próximo pedido a um resumo da rodada anterior. O histórico mostra um atalho para voltar à origem.
+- **Recupere após uma interrupção.** Em **Tarefas**, revise os pedidos pendentes. Quando há etapas concluídas, a tela indica quais serão preservadas e quais voltarão à fila. Confira efeitos parciais antes de confirmar, pois a etapa interrompida recomeça. Sem etapas salvas, a recuperação inicia o pedido completo. A recuperação não restaura autorização de terminal nem integração automática. Rotinas agendadas seguem a programação.
+
+No Antigravity, para pedir um deploy, use **Editar original**, peça a publicação no texto e marque **Usar terminal e rede nesta rodada**. Aprove o comando quando o Hotel perguntar. Se a Qualidade identificar um comando pendente dentro do pedido, ela pode devolvê-lo a Desenvolvimento uma vez na mesma rodada.
+
+Em **Ajustes → Acesso do Antigravity neste projeto**, escolha Obsidian Vault, Documents ou a pasta do usuário para disponibilizar arquivos sob demanda. Em Editar original, Desenvolvimento pode modificar arquivos nessa pasta. Os arquivos lidos pelo agente podem consumir tokens. Anexos manuais entram no pedido e ficam registrados no histórico.
 
 A extensão avisa quando uma tarefa termina ou exige aprovação. O Hotel guarda rascunhos de texto, critérios, preferências e histórico localmente. Evite incluir segredos. Anexos e a seleção em preparação não fazem parte do rascunho.
 
 Para delegar a escolha de modelo, ative **Escolha automática por dificuldade** em **Hotel e IA** e selecione **Automático** na barra. O Hotel prioriza as opções configuradas por dificuldade. Se faltarem, estima a categoria pelo nome do modelo e usa o preço informado pelo provedor para desempatar. O catálogo do Antigravity pode não informar preços. Modelos fixos de um perfil têm prioridade.
+
+## Como o Hotel aprende e coordena o trabalho
+
+Em **Hotel e IA**, o aprendizado local considera o histórico do projeto com Memória ligada. O modo automático combina a dificuldade com falhas, tempo e preços disponíveis. Você pode desativar o aprendizado. Em **Ajustes**, revise as sugestões baseadas nas suas preferências recorrentes antes de salvá-las.
+
+O Hotel compara pedidos em andamento ou na fila por intenção, opções e conteúdo dos anexos. Reconhece variações comuns em português. A edição direta reserva a pasta e os arquivos inventariados para evitar duas escritas simultâneas do Hotel. Aplicativos externos continuam podendo editar arquivos.
+
+Durante as pausas, os personagens conversam, leem, descansam e procuram itens da sala. A rotina depende da mobília, dos caminhos livres e das preferências de movimento.
 
 ## Primeiro pedido
 

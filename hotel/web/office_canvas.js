@@ -804,6 +804,54 @@ export class OfficeCanvas {
     this.ctx.drawImage(atlas, sx, sy, 16, 32, Math.round(x - dw / 2), Math.round(y - dh), dw, dh);
   }
 
+  // The façade is a narrow strip. Keep the actors inside their own bays and
+  // use the same moving anchor for the sprite, held objects and hit testing.
+  _drawBreak(ctx,idx,x,y,sp,scale,floorIndex,slot,paired) {
+    const time = this.still ? 0 : (this.elapsed+floorIndex*5+Math.floor(slot/2)*7)%30;
+    const side=slot%2 ? -1 : 1;
+    const chatting=paired && time>=3 && time<11;
+    const coffee=time>=13 && time<18;
+    const resting=time>=22 && time<27;
+    const offset=paired ? 2.5 : 4;
+    const distance=Math.max(0,Math.min(1,(time-1)/2,(13-time)/2));
+    const walking=distance>0 && distance<1;
+    const dir=walking || chatting ? ((time<11?side:-side)>0 ? RIGHT : LEFT) : DOWN;
+    const frame=walking ? [0,1,2,1][Math.floor(time*6)%4] : 1;
+    x+=distance*side*offset*scale;
+    this._drawActorFrame(idx,dir,frame,x,y+(resting?sp:0),sp);
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    ctx.scale(sp,sp);
+    if(chatting && slot%2===Math.floor(time/1.6)%2){
+      ctx.fillStyle="#49322e";
+      ctx.fillRect(-6,-28,12,6);
+      ctx.fillStyle="#fff3d0";
+      ctx.fillRect(-5,-27,10,4);
+      ctx.fillRect(-2,-23,2,2);
+      ctx.fillStyle="#5c3526";
+      for(let k=0;k<3;k++)ctx.fillRect(-3+3*k,-25-(k===Math.floor(time*4)%3?1:0),1,1);
+    } else if(coffee){
+      const cupY=Math.sin(time*3)>0?-10:-8;
+      ctx.fillStyle="#7c4336";
+      ctx.fillRect(1,cupY,6,4);
+      ctx.fillStyle="#ffdf9d";
+      ctx.fillRect(1,cupY+1,5,3);
+      ctx.fillRect(6,cupY+1,2,2);
+      ctx.fillStyle="#fff3d0";
+      for(let k=0;k<3;k++)ctx.fillRect(3+Math.round(Math.sin(time*3+k)),cupY-1-k,1,1);
+    } else if(resting){
+      ctx.fillStyle="#ffecbe";
+      for(let k=0;k<2;k++){
+        const h=-21-5*k-Math.round(Math.sin(time*2));
+        ctx.fillRect(5+3*k,h,3,1);
+        ctx.fillRect(6+3*k,h+1,1,1);
+        ctx.fillRect(5+3*k,h+2,3,1);
+      }
+    }
+    ctx.restore();
+    return x;
+  }
+
   _drawGuest(ctx, idx, mood, x, y, scale, idleDir = DOWN, idleFrame = 1) {
     const beat = Math.floor(this.elapsed * 3.5 + idx) % 2;
     const jump = mood === "done" && !this.still ? Math.round(3 * Math.abs(Math.sin(this.elapsed * 7))) : 0;
@@ -1098,35 +1146,11 @@ export class OfficeCanvas {
           if (this.hoveredHit?.id === s.id && (s.status === "trabalhando" || mood === "error")) {
             hoveredTool=[px,Math.max(28,py-25*sp),s,mood==="error"];
           }
-        } else if (role === "maestro") {
-          const p = (this.elapsed * 4 + idx * 3) % 48;
-          let dir = DOWN, f = 1, dx = 0;
-          if (!this.still && p >= 28) {
-            const step = p - 28;
-            dir = step < 10 ? RIGHT : LEFT;
-            f = [0, 1, 2, 1][Math.floor(step * 0.9) % 4];
-            dx = Math.min(step, 20 - step) * 0.8 * baseScale;
-          }
-          drawX = px + dx;
-          this._drawActorFrame(idx, dir, f, drawX, py, sp);
         } else {
-          const p = (this.elapsed * 6 + idx * 3) % 64;
-          let dir = DOWN, f = 1, dx = 0;
-          const chatting = !this.still && occ.length > 1 && this.elapsed%10 < 3;
-          if (chatting) {
-            dir = j%2 ? LEFT : RIGHT;
-            if ((j%2) === Math.floor(this.elapsed*2)%2) {
-              ctx.fillStyle="#ffe1a6";
-              for (let k=0;k<3;k++) ctx.fillRect(px+(k-1)*3*sp,py-26*sp,2*sp,sp);
-            }
-          } else if (!this.still && p >= 8 && p < 32) {
-            const step = p - 8;
-            dir = step < 12 ? RIGHT : LEFT;
-            f = [0, 1, 2, 1][Math.floor(step * 1.4) % 4];
-            dx = Math.min(step, 24 - step) * 0.25 * baseScale;
-          }
-          drawX = px + dx;
-          this._drawActorFrame(idx, dir, f, drawX, py, sp);
+          const partner = j%2 ? occ[j-1] : occ[j+1];
+          const paired = role!=="maestro" &&
+            partner && this.activity(partner,role)==="idle" && !busyCount;
+          drawX=this._drawBreak(ctx,idx,px,py,sp,baseScale,i,j,paired);
         }
         this.hitboxes.push({
           kind: "facade-agent",

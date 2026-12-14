@@ -74,7 +74,7 @@ const desk = setupDesk({
   api, office, state:()=>state, roleName:role=>roleName(role), poll, selectTask,
   toBuilding:()=>switchTab("predio"),
   compose:()=>({
-    project:state.project, prompt:requestText(), mode:$("exec-mode").value,
+    project:state.project, memory:$("exec-memory").checked, prompt:requestText(), mode:$("exec-mode").value,
     model:$("exec-model").value, team:$("exec-team").value, gate:$("exec-gate").checked,
     bestOf:$("exec-mode").value==="propose"?Number($("exec-best").value):1,
     integration:$("integration").value, attachments:pendingAttachments.map(()=>true)
@@ -89,11 +89,12 @@ const desk = setupDesk({
     updateAlternatives();
   }
 });
-function prepareRequest(text,mode){
-  if($("exec-prompt").value.trim()||pendingAttachments.length||desk.context()||$("exec-at").value||$("exec-spec").value){
+function prepareRequest(text,mode,source){
+  if(desk.continuationId||$("exec-prompt").value.trim()||pendingAttachments.length||desk.context()||$("exec-at").value||$("exec-spec").value){
     $("exec-error").textContent="Guarde ou limpe o pedido atual antes de continuar.";
     return;
   }
+  desk.linkRun(source);
   $("exec-prompt").value=text;
   $("exec-mode").value=mode;
   $("exec-team").value="__chefe__";
@@ -319,7 +320,7 @@ function summarizeRun(section, run, info) {
     if (state.hotel?.source === "antigravity" && run.mode === "edit") {
       const resume = node("button","btn-ghost","Preparar verificação das pendências");
       resume.onclick = () => {
-        if ($("exec-prompt").value.trim() || pendingAttachments.length || $("exec-at").value || $("exec-spec").value) {
+        if (desk.continuationId || $("exec-prompt").value.trim() || pendingAttachments.length || $("exec-at").value || $("exec-spec").value) {
           $("exec-error").textContent = "Finalize ou limpe o pedido atual antes de preparar a verificação.";
           return;
         }
@@ -346,7 +347,7 @@ function summarizeRun(section, run, info) {
   const session = state.sessions.find(s => s.id === active?.session_id);
   const action = session?.tools?.at(-1) || active?.tool;
   if (action) card.append(node("div","task-action","Última ação · " + actionName(action)));
-  addReport(card,run,roleName,text=>prepareRequest(text,run.mode));
+  addReport(card,run,roleName,()=>prepareRequest("",run.mode,run.id),api,selectTask);
   section.append(card);
   const finished = Object.values(run.steps).filter(s => s.status === "done" && cleanAnswer(s.output));
   const result = run.steps.engenheiro?.status === "done" ? run.steps.engenheiro : finished.at(-1);
@@ -1227,6 +1228,11 @@ function confirmEditProject(projectPath, mode, scheduled = false) {
   if (!offerTerminal && localStorage.getItem(key) === "1") return Promise.resolve({terminal:false});
   $("terminal-choice").hidden = !offerTerminal;
   $("use-terminal").checked = false;
+  const terminalHint = $("terminal-choice").querySelector(".modal-desc");
+  const asksDeploy = /\b(deploy|publique|publicar|suba em produ[cç][aã]o)\b/i.test($("exec-prompt").value);
+  terminalHint.textContent = asksDeploy
+    ? "Seu pedido menciona publicação. Para executar o deploy na rodada, habilite o terminal e aprove o comando quando o Hotel perguntar."
+    : "A Qualidade pode devolver verificações para Desenvolvimento. Aprove os comandos necessários quando o Hotel perguntar.";
   $("confirm-edit-remember").parentElement.style.display = offerTerminal ? "none" : "";
   $("edit-description").textContent = mode === "propose" ? "Criar uma proposta em uma cópia deste projeto?" :
     "Os agentes poderão editar arquivos diretamente nesta pasta.";
@@ -1385,9 +1391,10 @@ async function submitRequest() {
   modelDirty = false;
   $("exec-error").textContent = "";
   try {
+    if(project!==state.project||prompt!==requestText())return;
     const res = await api("/api/run", {
       method: "POST",
-      body: JSON.stringify({ project, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
+      body: JSON.stringify({ project, continuationId:desk.continuationId||undefined, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
     });
     if (res.run?.id && !res.run.queued) {
       selectedTaskId = res.run.id;

@@ -20,6 +20,7 @@ export async function discover(exe:string){
 type Options={
   exe:string;cwd:string;model:string;signal:AbortSignal;edit:boolean;
   parts:{type:string;text?:string;url?:string;mime?:string}[];
+  extraDir?:string
   confirmCommand?: (details: string) => Promise<boolean>
   system:string; progress:(parts:any[])=>void
 }
@@ -31,6 +32,7 @@ export async function runAntigravity(opts:Options){
   const modelId=opts.model.slice("antigravity/".length)
   const interactive = opts.edit && !!opts.confirmCommand
   const args = ["acp", "--stdio"]
+  if (opts.extraDir) args.push("--add-dir",opts.extraDir)
   if (!interactive) args.push("--sandbox")
   const child=spawn(opts.exe,args,{cwd:opts.cwd,windowsHide:true,stdio:["pipe","pipe","ignore"]})
   const closed=new Promise<void>(resolve=>child.once("close",()=>resolve()))
@@ -92,7 +94,13 @@ export async function runAntigravity(opts:Options){
       else if(u?.sessionUpdate==="tool_call"||u?.sessionUpdate==="tool_call_update"){
         calls.set(u.toolCallId, {...calls.get(u.toolCallId), ...u})
         const prev=tools.get(u.toolCallId)
-        tools.set(u.toolCallId,{type:"tool",tool:u.title||prev?.tool||u.kind||"Antigravity",state:{status:u.status||"running"}})
+        const call=calls.get(u.toolCallId)
+        const writtenPaths=call.kind==="edit" && call.status==="completed"
+          ? [...(call.locations||[]).map((item:any)=>item.path),call.rawInput?.filePath,call.rawInput?.TargetFile]
+            .filter(value=>typeof value==="string" && value.length>0)
+          : []
+        tools.set(u.toolCallId,{type:"tool",tool:u.title||prev?.tool||u.kind||"Antigravity",
+          writtenPaths,state:{status:call.status||"running"}})
       }else return
       opts.progress([...tools.values(),{type:"text",text}])
     }
@@ -104,7 +112,7 @@ export async function runAntigravity(opts:Options){
     }
   })
   try{
-    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"0.8.5"}})
+    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"0.9.5"}})
     const session=await rpc("session/new",{cwd:opts.cwd,mcpServers:[]})
     sessionId=session.sessionId
     if(!sessionId||!session.models?.availableModels?.some((m:any)=>m.modelId===modelId))
@@ -112,8 +120,9 @@ export async function runAntigravity(opts:Options){
     await rpc("session/set_model",{sessionId,modelId})
     await rpc("session/set_mode",{sessionId,modeId:opts.edit?"accept-edits":"plan"})
     const prompt=opts.parts.map(p=>p.type==="text"?{type:"text",text:[opts.system,
-      interactive ? "Edite somente arquivos do projeto. Use o terminal para validar o trabalho. Peça autorização para comandos e só publique se o pedido atual exigir. Relate as verificações, resultados e pendências com evidências." :
-      opts.edit?"Edite somente arquivos do projeto. Não execute comandos.":"Somente análise. Não edite arquivos nem execute comandos.",p.text].filter(Boolean).join("\n\n")}:
+      opts.extraDir && "Pasta disponível sob demanda: "+opts.extraDir+". Leia só o necessário. Edite ali apenas se solicitado.",
+      interactive ? "Edite apenas o que o pedido atual exigir. Use o terminal para validar o trabalho. Peça autorização para comandos e só publique se o pedido atual exigir. Relate as verificações, resultados e pendências com evidências." :
+      opts.edit?"Edite apenas arquivos solicitados nas pastas disponíveis. Não execute comandos.":"Somente análise. Não edite arquivos nem execute comandos.",p.text].filter(Boolean).join("\n\n")}:
       {type:"image",mimeType:p.mime,data:p.url?.split(",")[1]})
     const result=await rpc("session/prompt",{sessionId,prompt},1200000)
     if(result?.stopReason!=="end_turn"||!text.trim())throw Error("Resposta incompleta do Antigravity · "+result?.stopReason)

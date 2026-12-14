@@ -2,6 +2,9 @@
 .preference-hints:not(:empty) {display:flex;gap:6px;flex-wrap:wrap}
 .preference-hints small {width:100%}
 .preference-hints button {white-space:normal;text-align:left;color:var(--accent)}
+#vault-notes details {margin:6px 0}
+#vault-notes pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+#options-toggle[data-notes]:not([data-notes=""])::after {content:" · " attr(data-notes) " nota(s)"}
 #draft-tools button:first-child {max-width: min(65vw,480px)}
 .desk-settings,.hotel-sheet[open],.hotel-report[open] {display:flex;flex-direction:column;gap:12px}
 .desk-settings label {display:grid;gap:5px}
@@ -23,3 +26,11 @@ dialog.hotel-sheet {box-sizing:border-box;width:min(560px,94vw);max-height:90vh;
 #tarefas-queue .queue-item {flex-wrap:wrap}
 #tarefas-queue .queue-item-txt {min-width:80px}
 #run-options {max-height:90vh;overflow:auto}
+
+.hotel-synthesis {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.hotel-synthesis section {min-width:0;padding:12px;background:var(--surface-2);border-radius:12px}
+.hotel-synthesis p {font-size:13px;padding-top:6px;white-space:pre-wrap;user-select:text}
+.change-filters {display:flex;flex-wrap:wrap;gap:6px}
+.change-filters .input {flex:1 1 150px;min-width:0}
+.hotel-change {padding:6px 10px;border:1px solid var(--border);border-radius:10px}
+.hotel-change pre {font-family:monospace;tab-size:2}

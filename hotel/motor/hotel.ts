@@ -31,6 +31,9 @@ export function conectar(host: Hotel, initialProject?: string) {
       case "project":
         if (typeof body.path === "string" && body.path.trim()) mgr.setProject(await host.selectProject(body.path))
         return state()
+      case "changes/file":
+        if (!sameProject(body.project,mgr.getProject())) throw Error("Projeto alterado.")
+        return {diff:mgr.fileDiff(String(body.id),String(body.role),String(body.file))}
       case "models/refresh": await host.refresh?.(); return { ok:true, started:false, state:await state() }
       case "apply": await mgr.applyRun(String(body.id)); return {ok:true}
       case "routine": mgr.changeRoutine(String(body.id), String(body.action), body); return {ok:true}
@@ -81,6 +84,7 @@ export function conectar(host: Hotel, initialProject?: string) {
           if (typeof body.project === "string" && !sameProject(body.project,mgr.getProject()))
             throw new Error("O projeto mudou. Confira a pasta antes de iniciar.")
           const input = {
+            continuationId: typeof body.continuationId==="string" ? body.continuationId : undefined,
             reviewModels: Array.isArray(body.reviewModels) ? body.reviewModels.filter((id): id is string => typeof id === "string") : undefined,
             repeat: typeof body.repeat === "string" ? body.repeat : "once",
             integration: typeof body.integration === "string" ? body.integration : "approve",

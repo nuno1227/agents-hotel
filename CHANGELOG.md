@@ -1,5 +1,26 @@
 # Novidades do Agents Hotel
 
+## 0.9.5
+
+- Recupere etapas interrompidas preservando as concluídas e vincule novos pedidos à rodada anterior.
+- Em Tarefas, veja a síntese local, filtre arquivos pela autoria registrada e abra diferenças longas sob demanda.
+- Escritas coordenadas entre instâncias do Hotel e detecção de pedidos repetidos com variações de texto e anexos.
+- Aprendizado local por projeto para seleção de modelos e sugestões de preferências.
+- Novas interações nas salas e na fachada, com conversas em grupo, descanso, café, leitura e plantas.
+
+## 0.9.3
+
+- O Antigravity pode abrir uma pasta adicional sob demanda. O Hotel deixa de anexar trechos automáticos e oculta o bloco antigo no histórico.
+
+## 0.9.2
+
+- Busca automática no Obsidian por projeto, com índice local em memória, prévia e seleção de até três trechos por pedido.
+
+## 0.9.1
+
+- Pedidos podem incluir notas Markdown selecionadas do Vault do Obsidian.
+- No Antigravity, a Qualidade pode devolver um comando pendente a Desenvolvimento, com autorização por comando. O painel orienta como habilitar o terminal para um pedido de publicação.
+
 ## 0.9.0
 
 - O painel se adapta a janelas baixas. O modo imersivo amplia a vila. A fachada mostra o trabalho, as pausas e a conclusão dos setores, com clima opcional e suporte a movimento reduzido.

@@ -45,3 +45,127 @@ window.addEventListener("ga-agent-select",e=>{
     doc.getElementById("exec-prompt").focus();
   }
 });
+
+// The room renderer supplies the current layout, walkable tiles and camera.
+// Never persist a break in the layout or create artificial agent sessions.
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const breaks = [
+  {kind:"coffee", match:/COFFEE|MUG|WATER/, label:"Café"},
+  {kind:"chat", match:/TABLE|SOFA/, label:"Conversa"},
+  {kind:"rest", match:/SOFA|BENCH|CUSHION/, label:"Zzz"},
+  {kind:"read", match:/BOOK|BOARD|PAINTING/, label:"Leitura"},
+  {kind:"plant", match:/PLANT/, label:"Regando"}
+];
+let outing, nextBreak=performance.now()+2300, rotation=0;
+const range=(a,b)=>Math.abs(a.col-b.col)+Math.abs(a.row-b.row);
+function pauseSocial() {
+  outing=null;
+  nextBreak=performance.now()+6000;
+}
+document.addEventListener("pointerdown",pauseSocial,true);
+document.addEventListener("visibilitychange",pauseSocial);
+function gather(room,now){
+  nextBreak=now+4000;
+  const idle=(window.hotelAgents||[])
+    .filter(a=>a.activity==="repouso")
+    .map(a=>room.characters.get(a.agentId))
+    .filter(c=>c&&!c.isActive&&!c.matrixEffect&&c.state!=="walk"&&room.selectedAgentId!==c.id);
+  if(!idle.length)return;
+  const layout=room.getLayout();
+  for(let i=0;i<breaks.length;i++){
+    const activity=breaks[rotation++%breaks.length];
+    if(activity.kind==="chat"&&idle.length<2)continue;
+    const furniture=layout.furniture.filter(f=>activity.match.test(f.type));
+    if(!furniture.length)continue;
+    const target=furniture[Math.floor(Math.random()*furniture.length)];
+    const spots=room.walkableTiles.filter(tile=>range(tile,target)<=4 &&
+      !Array.from(room.characters.values()).some(c=>c.tileCol===tile.col&&c.tileRow===tile.row));
+    spots.sort((a,b)=>range(a,target)-range(b,target));
+    const party=[];
+    const count=activity.kind==="chat"?3:activity.kind==="coffee"?2:1;
+    const shift=Math.floor(rotation/breaks.length)%idle.length;
+    for(const actor of [...idle.slice(shift),...idle.slice(0,shift)]){
+      const spot=spots.find(tile=>!party.some(p=>p.spot===tile) &&
+        (!party.length||range(party[0].spot,tile)<=2) && room.walkToTile(actor.id,tile.col,tile.row));
+      if(spot)party.push({actor,spot});
+      if(party.length===count)break;
+    }
+    if(!party.length)continue;
+    if(activity.kind==="chat"&&party.length===1)return;
+    outing={activity,party,target,layout,started:now,arrived:0};
+    return;
+  }
+}
+function socialBadge(ctx,x,y,zoom,label){
+  const scale=Math.max(1.4,Math.min(zoom,3));
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(scale,scale);
+  ctx.font="bold 7px system-ui";
+  const half=Math.ceil(ctx.measureText(label).width/2)+3;
+  ctx.fillStyle="#3f2929";
+  ctx.fillRect(-half-1,-12,2*half+2,12);
+  ctx.fillStyle="#fff0c9";
+  ctx.fillRect(-half,-11,2*half,10);
+  ctx.fillRect(-2,-1,4,2);
+  ctx.fillRect(-1,1,2,1);
+  ctx.fillStyle="#62372b";
+  ctx.textAlign="center";
+  ctx.fillText(label,0,-3);
+  ctx.restore();
+}
+window.hotelSocialFrame=(room,ctx,left,top,zoom,editing)=>{
+  if(editing||document.hidden||reducedMotion.matches){
+    if(outing)pauseSocial();
+    return;
+  }
+  const now=performance.now();
+  if(!outing){
+    if(now>=nextBreak)gather(room,now);
+    return;
+  }
+  const {party,activity,target,layout,started}=outing;
+  if(layout!==room.getLayout()||now-started>20000||party.some(({actor})=>
+    actor.isActive||room.characters.get(actor.id)!==actor||actor.matrixEffect||actor.id===room.selectedAgentId)){
+    pauseSocial();
+    return;
+  }
+  const ready=party.filter(({actor,spot})=>actor.state==="idle"&&actor.tileCol===spot.col&&actor.tileRow===spot.row);
+  for(const {actor} of ready)actor.wanderTimer=2;
+  if(ready.length!==party.length)return;
+  if(!outing.arrived)outing.arrived=now;
+  const elapsed=(now-outing.arrived)/1000;
+  if(elapsed>6){
+    pauseSocial();
+    for(const {actor} of party)if(actor.seatId)room.sendToSeat(actor.id);
+    return;
+  }
+  const speaker=Math.floor(elapsed/1.5)%party.length;
+  party.forEach(({actor,spot},index)=>{
+    const other=activity.kind==="chat"&&party.length>1 ? party[index===speaker?(index+1)%party.length:speaker].spot : target;
+    const dx=other.col-spot.col,dy=other.row-spot.row;
+    actor.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);
+    const x=left+actor.x*zoom,y=top+actor.y*zoom;
+    if(speaker===index){
+      const label=activity.kind==="chat" ? ["Oi!","Tudo bem?","Tudo!","Até já!"][Math.floor(elapsed/1.5)%4] : activity.label;
+      // Draw above the nearest head to avoid covering a teammate in the row behind.
+      const highest=Math.min(...party.filter(p=>Math.abs(p.actor.x-actor.x)<20).map(p=>p.actor.y));
+      socialBadge(ctx,x,top+(highest-25)*zoom,zoom,label);
+    }
+    if(activity.kind==="coffee"||activity.kind==="plant"){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(zoom,zoom);
+      const sip=activity.kind==="coffee"&&Math.sin(elapsed*3)>0;
+      ctx.fillStyle=activity.kind==="coffee"?"#ffce7a":"#74c9e2";
+      ctx.fillRect(3,sip?-13:-10,5,4);
+      ctx.fillRect(8,sip?-12:-9,1,2);
+      ctx.fillStyle=activity.kind==="coffee"?"#fff0d5":"#8adeff";
+      for(let k=0;k<3;k++){
+        if(activity.kind==="coffee")ctx.fillRect(5+Math.round(Math.sin(elapsed*3+k)),(sip?-14:-11)-k,1,1);
+        else ctx.fillRect(8+k,-8+Math.floor((elapsed*6+k)%5),1,1);
+      }
+      ctx.restore();
+    }
+  });
+};
