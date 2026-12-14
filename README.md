@@ -10,7 +10,7 @@
 
 *Hotel integrado ao NZ Code no tema Ink, com uma tarefa de demonstração.*
 
-[Ver a vila de dia](docs/hotel-nz-dia.png) · [Ver os temas do NZ Code](docs/temas-nz.png) · [Novidades](CHANGELOG.md)
+[Ver o log aberto](docs/hotel-nz-log.png) · [Ver a vila de dia](docs/hotel-nz-dia.png) · [Ver os temas do NZ Code](docs/temas-nz.png) · [Novidades](CHANGELOG.md)
 
 </div>
 
@@ -52,7 +52,9 @@ Use projetos confiáveis e salve as alterações anteriores no Git. O provedor p
 - **Tarefas** — Acompanhe o progresso, leia as entregas e confira se a revisão deixou alguma pendência.
 - **Atividade** — Consulte as sessões e veja quais andares estão trabalhando.
 
-No **NZ Code**, abra **Aparência** para mudar o cenário com o tema da IDE. Experimente **Ink** para ver a vila à noite ou **Cloud** para vê-la de dia. Você também pode desativar as animações.
+No **NZ Code**, clique em **Log** para ler a saída da execução abaixo do prédio. Use **Esc** para fechar o painel. Dê dois cliques no cenário para restaurar o zoom.
+
+Abra **Aparência** no NZ Code para mudar o cenário com o tema da IDE. Experimente **Ink** para ver a vila à noite ou **Cloud** para vê-la de dia. Você também pode desativar as animações.
 
 ## Instalação no Windows
 
