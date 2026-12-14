@@ -28,9 +28,9 @@ O NZ Code tem uma integração própria. A extensão e o lançador funcionam de 
 
 ![O prédio do Hotel no NZ Code com a primeira etapa entregue e a segunda em andamento](docs/hotel-nz.png)
 
-O [NZ Code para Windows](https://github.com/nuno1227/nzcode) traz o Hotel integrado à IDE. Na interface Maré, o painel do elevador reúne o pedido, o número de etapas entregues e o especialista que está trabalhando agora. Clique em uma etapa para ler a resposta. Use **Elevador** para liberar espaço para o prédio.
+O [NZ Code para Windows](https://github.com/nuno1227/nzcode) traz o Hotel integrado à IDE. No tema Ink, a luz das janelas e dos postes da vila se repete nos controles em âmbar. O painel do elevador reúne o pedido, o número de etapas entregues e o especialista que está trabalhando agora. Clique em uma etapa para ler a resposta. Use **Elevador** para liberar espaço para o prédio.
 
-Para mudar as cores do Hotel, abra [Aparência no NZ Code](docs/temas-nz.png). O cenário acompanha o modo claro ou escuro. Você também pode desativar as animações da interface.
+Para mudar as cores do Hotel, abra [Aparência no NZ Code](docs/temas-nz.png). O cenário acompanha o modo claro ou escuro. [Veja a vila de dia](docs/hotel-nz-dia.png). Você também pode desativar as animações da interface.
 
 *Esta imagem usa uma tarefa simulada. A extensão independente e o lançador continuam com a interface mostrada no início deste guia.*
 
