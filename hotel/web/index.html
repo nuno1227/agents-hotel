@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="./concierge.css" />
   <link rel="stylesheet" href="./tide.css" />
   <link rel="stylesheet" href="./hotel.css" />
+  <link rel="stylesheet" href="./adaptive.css" />
+  <script type="module" src="./adaptive.js"></script>
 </head>
 <body>
   <div id="hotel-arrival" role="status" hidden><strong>Agents Hotel</strong></div>
@@ -16,7 +18,10 @@
     <div class="brand-group">
       <img class="brand-logo" src="./art/guest0.png" alt="" width="32" height="32" />
       <span class="brand">Agents Hotel</span>
-      <span id="project-badge" class="project-badge">…</span>
+      <button id="btn-project" type="button" class="btn-ghost" title="Escolher projeto…" aria-label="Escolher projeto…">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6q0-1 1-1h6l2 3h8q1 0 1 1v9q0 1-1 1H4q-1 0-1-1z"/></svg>
+        <span id="project-badge" class="project-badge">Escolher projeto…</span>
+      </button>
       <button type="button" id="btn-source-project" class="btn-ghost" hidden>Voltar ao original</button>
     </div>
     <nav class="tabs" aria-label="Navegação principal">
@@ -26,11 +31,15 @@
       <button class="tab" data-tab="atividade"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Atividade</button>
     </nav>
     <div class="header-actions">
-      <button id="btn-needs-you" class="btn-needs hidden" type="button" title="Etapa aguardando sua aprovação"><span class="needs-dot"></span>Precisa de você (<span id="needs-count">0</span>)</button>
-      <button class="btn-ghost" id="concierge"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"/></svg>Hotel e IA</button>
-      <button id="btn-sound" class="btn-ghost" type="button" title="Efeitos sonoros" aria-label="Alternar efeitos sonoros"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="muted" d="m16 9 6 6m0-6-6 6"/></svg></button>
-      <button id="btn-search" class="btn-ghost" title="Buscar (Ctrl+K)" aria-label="Buscar (Ctrl+K)"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg></button>
-      <button id="btn-project" class="btn-ghost">Escolher projeto…</button>
+      <button id="btn-needs-you" class="btn-needs hidden" type="button" title="Etapa aguardando sua aprovação"><span class="needs-dot"></span><span class="needs-label">Precisa de você</span> <span id="needs-count">0</span></button>
+      <button class="btn-ghost" id="concierge" title="Hotel e IA" aria-label="Hotel e IA"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"/></svg><span>Hotel e IA</span></button>
+      <button id="more-hotel" type="button" class="btn-ghost" popovertarget="hotel-menu" aria-label="Mais opções do hotel" title="Mais opções">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path stroke-width="4" d="M4 12h.1M12 12h.1M20 12h.1"/></svg>
+      </button>
+      <div id="hotel-menu" popover>
+        <button id="btn-sound" class="btn-ghost" type="button" title="Efeitos sonoros" aria-label="Alternar efeitos sonoros"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="muted" d="m16 9 6 6m0-6-6 6"/></svg>Efeitos sonoros</button>
+        <button id="btn-search" class="btn-ghost" title="Buscar (Ctrl+K)" aria-label="Buscar (Ctrl+K)"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg>Buscar <kbd>Ctrl K</kbd></button>
+      </div>
       <button id="btn-close-ide" class="btn-ghost hidden" type="button" title="Voltar ao IDE (Esc)"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Voltar</button>
     </div>
   </header>
@@ -46,7 +55,13 @@
           <button id="office-zoom-reset" class="btn-ghost" aria-label="Restaurar zoom">100%</button>
           <button id="office-zoom-in" class="btn-ghost" aria-label="Aumentar zoom">+</button>
         </div>
-        <button class="btn-ghost" id="toggle-lift" aria-controls="service-lift" aria-expanded="true" title="Mostrar ou ocultar o elevador"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 4h18v16H3zM14 4v16"/></svg>Elevador</button>
+        <button class="btn-ghost" id="toggle-lift" aria-label="Elevador" aria-describedby="lift-progress" aria-controls="service-lift" aria-expanded="true" title="Mostrar ou ocultar o elevador"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 4h18v16H3zM14 4v16"/></svg><span class="lift-label">Elevador</span><span id="lift-progress"></span></button>
+        <button class="btn-ghost" id="focus-hotel" type="button" aria-label="Modo imersivo" aria-pressed="false" title="Modo imersivo">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
+            <path d="M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4"/>
+          </svg>
+        </button>
       </div>
       <div class="predio-stage">
         <canvas id="office-canvas"></canvas><iframe hidden id="hotel-room" title="Sala interativa"></iframe>
@@ -284,54 +299,63 @@
   <footer class="exec-bar">
     <div id="exec-attachments" class="exec-attachments" aria-label="Imagens anexadas"></div>
     <div class="exec-row">
-      <select id="exec-team" class="exec-select" title="Equipe"></select>
-      <button id="options-toggle" type="button" class="btn-ghost" onclick="document.getElementById('run-options').showModal()">Ajustes e agenda</button>
-      <dialog id="run-options" class="native-modal settings" aria-label="Ajustes da execução">
-        <h2>Ajustes da execução</h2>
-        <label>Como saber se ficou pronto?<textarea id="exec-spec" class="input" rows="3" placeholder="O que precisa funcionar na entrega?"></textarea></label>
-        <label id="integration-field">Integração da proposta<select class="input" id="integration">
-          <option value="approve">Sob aprovação</option><option value="auto">Automática</option><option value="manual">Manual · somente patch</option>
-        </select><small id="integration-note"></small></label>
-        <div class="pair"><label>Primeira execução<input id="exec-at" class="input" type="datetime-local"></label>
-        <label>Frequência<select id="repeat" class="input"><option value="once">Uma vez</option><option value="6h">A cada 6 horas</option><option value="daily">Diária</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label></div>
-        <small>Deixe a data vazia para rodar agora. Se perder horários com o aplicativo fechado, o Agents Hotel executa uma vez ao voltar.</small>
-        <div class="pair"><label class="exec-check"><input id="exec-gate" type="checkbox"> Pedir aprovação entre etapas</label>
-        <label class="exec-check"><input id="exec-memory" type="checkbox" checked> Memória</label></div>
-        <button class="btn-primary" onclick="this.closest('dialog').close()">Voltar ao pedido</button>
-      </dialog>
-      <dialog id="routine-edit" class="native-modal settings" aria-label="Editar rotina">
-        <h2>Editar rotina</h2>
-        <label>Pedido<textarea class="input" rows="5" id="routine-text"></textarea></label>
-        <div class="pair"><label>Próxima execução<input class="input" type="datetime-local" id="routine-at"></label><label>Frequência<select class="input" id="routine-repeat"></select></label></div>
-        <small id="routine-error" role="alert"></small>
-        <div class="pair"><button class="btn-ghost" onclick="this.closest('dialog').close()">Cancelar</button><button class="btn-primary" id="routine-save">Salvar</button></div>
-      </dialog>
-      <div class="model-picker">
-        <span hidden id="model-origin">Antigravity</span>
-        <select id="exec-model" aria-label="Modelo da execução"><option value="">Modelo padrão</option></select>
-        <button id="btn-refresh-models" class="btn-ghost small" title="Atualizar lista de modelos da CLI">↻</button>
+      <div id="draft-tools" hidden></div>
+      <div class="request-line">
+        <input id="exec-files" type="file" accept="image/*" multiple hidden />
+        <button id="btn-attach" class="btn-ghost small" type="button" title="Anexar imagens (ou cole com Ctrl+V / arraste aqui)" aria-label="Anexar imagens"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11-9 9a6 6 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
+        <textarea id="exec-prompt" class="exec-input" rows="1" aria-label="Pedido" title="Enter para enviar · Shift+Enter para nova linha" placeholder="O que você quer fazer?"></textarea>
+        <button id="forecast-btn" type="button" class="btn-ghost" title="Prévia do plano de execução">Plano</button>
+        <button id="options-toggle" title="Ajustes e agenda" type="button" class="btn-ghost" onclick="document.getElementById('run-options').showModal()">Ajustes</button>
+        <button id="btn-run" class="btn-primary">Iniciar</button>
+        <button id="btn-stop" class="btn-danger hidden">Parar</button>
       </div>
-      <input id="exec-files" type="file" accept="image/*" multiple hidden />
-      <button id="btn-attach" class="btn-ghost small" type="button" title="Anexar imagens (ou cole com Ctrl+V / arraste aqui)" aria-label="Anexar imagens"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11-9 9a6 6 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
-      <input id="exec-prompt" class="exec-input" type="text" placeholder="O que você quer fazer neste projeto?" />
-      <select id="exec-mode" class="input" aria-label="Modo de execução" style="width:auto">
-        <option value="edit">Editar original</option>
-        <option value="read" selected>Só analisar</option>
-        <option value="propose">Propor em uma cópia</option>
-      </select>
-      <select id="exec-best" class="input" style="width:auto" aria-label="Alternativas" title="Cada alternativa usa uma vaga, com testes e revisão próprios, sem memória compartilhada">
-        <option value="1">1 proposta</option>
-        <option value="2">Best-of-2</option>
-        <option value="3">Best-of-3</option>
-      </select>
-      <button id="btn-run" class="btn-primary">Iniciar</button>
-      <button id="btn-stop" class="btn-danger hidden">Parar</button>
-      <button id="btn-toggle-log" aria-expanded="false" aria-controls="exec-log-drawer" class="btn-ghost small">Log</button>
-      <span id="exec-status" class="exec-status">Pronto</span>
+      <div class="request-tools">
+        <select id="exec-team" class="exec-select" title="Equipe"></select>
+        <div class="model-picker">
+          <span hidden id="model-origin">Antigravity</span>
+          <select id="exec-model" aria-label="Modelo da execução"><option value="">Modelo padrão</option></select>
+          <button id="btn-refresh-models" class="btn-ghost small" title="Atualizar lista de modelos da CLI">↻</button>
+        </div>
+        <select id="exec-mode" class="input" aria-label="Modo de execução" style="width:auto">
+          <option value="edit">Editar original</option>
+          <option value="read" selected>Só analisar</option>
+          <option value="propose">Propor em uma cópia</option>
+        </select>
+        <button id="btn-toggle-log" aria-expanded="false" aria-controls="exec-log-drawer" class="btn-ghost small">Log</button>
+        <span id="exec-status" class="exec-status">Pronto</span>
+      </div>
       <span id="exec-error" role="alert"></span>
       <span id="connection-status" role="status"></span>
     </div>
   </footer>
+
+  <dialog id="run-options" class="native-modal settings" aria-label="Ajustes da execução">
+    <h2>Ajustes da execução<button class="btn-ghost" aria-label="Fechar ajustes" onclick="this.closest('dialog').close()">×</button></h2>
+    <label>Como saber se ficou pronto?<textarea id="exec-spec" class="input" rows="3" placeholder="O que precisa funcionar na entrega?"></textarea></label>
+    <label class="best-field">Alternativas
+      <select id="exec-best" class="input" hidden aria-label="Alternativas" title="Cada alternativa usa uma vaga, com testes e revisão próprios, sem memória compartilhada">
+        <option value="1">1 proposta</option>
+        <option value="2">Best-of-2</option>
+        <option value="3">Best-of-3</option>
+      </select>
+    </label>
+    <label id="integration-field">Integração da proposta<select class="input" id="integration">
+      <option value="approve">Sob aprovação</option><option value="auto">Automática</option><option value="manual">Manual · somente patch</option>
+    </select><small id="integration-note"></small></label>
+    <div class="pair"><label>Primeira execução<input id="exec-at" class="input" type="datetime-local"></label>
+    <label>Frequência<select id="repeat" class="input"><option value="once">Uma vez</option><option value="6h">A cada 6 horas</option><option value="daily">Diária</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label></div>
+    <small>Deixe a data vazia para rodar agora. Se perder horários com o aplicativo fechado, o Agents Hotel executa uma vez ao voltar.</small>
+    <div class="pair"><label class="exec-check"><input id="exec-gate" type="checkbox"> Pedir aprovação entre etapas</label>
+    <label class="exec-check"><input id="exec-memory" type="checkbox" checked> Memória</label></div>
+    <button class="btn-primary" onclick="this.closest('dialog').close()">Voltar ao pedido</button>
+  </dialog>
+  <dialog id="routine-edit" class="native-modal settings" aria-label="Editar rotina">
+    <h2>Editar rotina</h2>
+    <label>Pedido<textarea class="input" rows="5" id="routine-text"></textarea></label>
+    <div class="pair"><label>Próxima execução<input class="input" type="datetime-local" id="routine-at"></label><label>Frequência<select class="input" id="routine-repeat"></select></label></div>
+    <small id="routine-error" role="alert"></small>
+    <div class="pair"><button class="btn-ghost" onclick="this.closest('dialog').close()">Cancelar</button><button class="btn-primary" id="routine-save">Salvar</button></div>
+  </dialog>
 
   <!-- Modal Busca Global (Ctrl+K) -->
   <dialog id="search-modal" class="native-modal" aria-label="Busca global">
