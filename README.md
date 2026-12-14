@@ -2,82 +2,118 @@
 
 # Agents Hotel
 
-**Uma equipe de IA em um hotel de pixel art.**
+**Acompanhe uma equipe de IA em um hotel de pixel art.**
 
-[Baixar extensão](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Instalador do NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe) · [Novidades](CHANGELOG.md)
+[Baixar extensão para VS Code e Antigravity](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Abrir pelo terminal](#pelo-terminal) · [Baixar NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe)
 
-![Prédio do Agents Hotel com oito andares e painel lateral de entregas](docs/hotel.png)
+[![Agents Hotel no NZ Code à noite. O prédio fica numa vila de montanha e o elevador mostra a análise concluída e o desenvolvimento em andamento.](docs/hotel-nz.png)](docs/hotel-nz.png)
+
+*Hotel integrado ao NZ Code no tema Ink, com uma tarefa de demonstração.*
+
+[Ver a vila de dia](docs/hotel-nz-dia.png) · [Ver os temas do NZ Code](docs/temas-nz.png) · [Novidades](CHANGELOG.md)
 
 </div>
 
-Escreva um pedido e acompanhe o trabalho de cada especialista. O elevador mostra quem recebeu a tarefa e o que já foi entregue. Abra um andar para conversar com a equipe ou mudar a posição dos móveis.
+Escreva um pedido e veja a equipe trabalhar. Cada andar tem uma especialidade. Na imagem acima, a equipe de Análise já entregou sua parte, Desenvolvimento está trabalhando e Qualidade aguarda a vez. Clique em uma etapa do elevador para ler a entrega ou abra **Tarefas** para acompanhar o pedido inteiro.
 
-## Onde usar
+## Qual versão usar?
 
-| Ambiente | Como abrir | De onde vêm os modelos |
+| Onde você trabalha | Como abrir o Hotel | De onde vêm os modelos |
 | --- | --- | --- |
-| [NZ Code para Windows](https://github.com/nuno1227/nzcode) | **Agents Hotel** na barra lateral, já incluído | Provedores conectados na IDE |
-| Antigravity IDE para Windows | Instale o VSIX e abra **Agents Hotel: Abrir hotel** | Antigravity CLI (`agy`) |
-| VS Code para Windows | Instale o VSIX e abra **Agents Hotel: Abrir hotel** | OpenCode local |
-| Outra IDE com terminal local no Windows | Rode o lançador abaixo. O painel abre no navegador | OpenCode local |
-| Monitor clássico | **Agents Hotel: Monitor clássico** na paleta de comandos | Acompanha atividade local sem iniciar uma equipe |
+| [NZ Code](https://github.com/nuno1227/nzcode) | Já vem integrado. Pressione **Ctrl + Shift + G**. | Provedores conectados no NZ Code |
+| Antigravity IDE | [Instale a extensão](#pela-extensão) e abra **Agents Hotel: Abrir hotel**. | Antigravity CLI, pelo comando `agy` |
+| VS Code | [Instale a extensão](#pela-extensão) e abra **Agents Hotel: Abrir hotel**. | OpenCode local |
+| Outra IDE com terminal no Windows | [Execute o lançador](#pelo-terminal) para abrir o painel no navegador. | OpenCode por padrão ou Antigravity com `--antigravity` |
 
-O NZ Code tem uma integração própria. A extensão e o lançador funcionam de forma independente. As contas e o histórico do NZ Code ficam separados. Compatibilidade com terminal significa que a IDE pode executar o lançador. Para mostrar o prédio dentro do editor, é preciso suporte à extensão.
+A vila da capa faz parte da integração do **NZ Code**. Este repositório distribui a extensão e o lançador independentes, que têm interface própria. As contas, as salas e o histórico do NZ Code ficam separados.
 
-## Dentro do NZ Code
+## Primeiro pedido
 
-![O prédio do Hotel no NZ Code com a primeira etapa entregue e a segunda em andamento](docs/hotel-nz.png)
+1. Clique em **Escolher projeto** e confira a pasta em que quer trabalhar.
+2. Escolha um modelo na barra do Hotel. No NZ Code e no modo OpenCode, abra **Hotel e IA** para ajustar o provedor e os modelos por dificuldade.
+3. Selecione **Só analisar**, mantenha **Equipe automática** e clique em **Iniciar** depois de escrever seu pedido.
 
-O [NZ Code para Windows](https://github.com/nuno1227/nzcode) traz o Hotel integrado à IDE. No tema Ink, a luz das janelas e dos postes da vila se repete nos controles em âmbar. O painel do elevador reúne o pedido, o número de etapas entregues e o especialista que está trabalhando agora. Clique em uma etapa para ler a resposta. Use **Elevador** para liberar espaço para o prédio.
+   > Leia o projeto e explique como rodá-lo. Indique qual arquivo abre a primeira tela e como testar uma mudança pequena. Não altere os arquivos.
 
-Para mudar as cores do Hotel, abra [Aparência no NZ Code](docs/temas-nz.png). O cenário acompanha o modo claro ou escuro. [Veja a vila de dia](docs/hotel-nz-dia.png). Você também pode desativar as animações da interface.
+4. Abra **Tarefas** para conferir as respostas. No NZ Code, use **Sessões da rodada** para consultar o trabalho de cada especialista.
 
-*Esta imagem usa uma tarefa simulada. A extensão independente e o lançador continuam com a interface mostrada no início deste guia.*
+| Modo | Quando usar |
+| --- | --- |
+| **Só analisar** | Para entender o projeto antes de editar. É a opção inicial do Hotel independente. |
+| **Propor em uma cópia** | Para revisar a mudança separadamente antes de aplicá-la. Instale o Git para trabalhar com cópias. |
+| **Editar original** | Para permitir alterações e comandos na pasta escolhida. É a opção inicial no NZ Code. Confira a pasta antes de confirmar. |
 
-## Comece em poucos minutos
+Use projetos confiáveis e salve as alterações anteriores no Git. O provedor pode receber o pedido e o conteúdo necessário para executá-lo. Evite incluir senhas ou chaves.
 
-Para a versão independente ou a extensão, use Windows x64 com Python 3.11 ou superior, Tk, o lançador `py` e Bun. Instale o Git para trabalhar com cópias.
+## Explore o prédio
 
-**Antigravity IDE** · Instale o Antigravity CLI e confira a conta com `agy models`. Se necessário, entre com `agy login`. Escolha o modelo na barra do Hotel. O catálogo e a execução usam o CLI do Antigravity, sem iniciar o OpenCode. A conta do CLI e a seleção do chat da IDE podem ser diferentes.
+- **Prédio** — Clique em um andar para entrar. Abra **Layout**, mova os móveis e salve a sala. No NZ Code, use **Elevador** para recolher ou reabrir o painel lateral.
+- **Equipes** — Escolha os especialistas e defina quais etapas dependem das entregas anteriores.
+- **Tarefas** — Acompanhe o progresso, leia as entregas e confira se a revisão deixou alguma pendência.
+- **Atividade** — Consulte as sessões e veja quais andares estão trabalhando.
 
-A partir da extensão 0.8.1, novos terminais integrados herdam essa preferência após a ativação. Para selecionar a mesma fonte em outro terminal, execute `.\agents-hotel.cmd --antigravity`. A lista de modelos, os agendamentos e o histórico do motor ficam separados dos do OpenCode. O Hotel usa o modo de planejamento para análise e permite edições só na etapa de desenvolvimento autorizada. Solicitações de permissão interativas são recusadas. Tarefas que dependam dessas permissões podem ficar incompletas.
+No **NZ Code**, abra **Aparência** para mudar o cenário com o tema da IDE. Experimente **Ink** para ver a vila à noite ou **Cloud** para vê-la de dia. Você também pode desativar as animações.
 
-**VS Code e terminal comum** · Instale também o OpenCode e confira os comandos abaixo.
+## Instalação no Windows
+
+Se você usa **NZ Code**, o Hotel já está incluído no [instalador para Windows x64](https://github.com/nuno1227/nzcode/releases/latest). Conecte um provedor nas configurações da IDE e siga para o [primeiro pedido](#primeiro-pedido).
+
+Para a **extensão** ou o **lançador**, use Windows x64, Python 3.11 ou superior com Tk e o lançador `py`, Bun e o CLI correspondente ao seu ambiente. Confira as dependências no PowerShell.
 
 ```powershell
+py -3 --version
 py -3 -c "import tkinter"
 bun --version
+```
+
+### Antigravity IDE
+
+Instale o Antigravity CLI com suporte a ACP. Use `agy models` para conferir os modelos disponíveis. Se precisar conectar sua conta, execute `agy login` e consulte a lista novamente.
+
+A extensão detecta o Antigravity e usa o próprio CLI para listar modelos e executar as etapas. A conta e o modelo do CLI podem ser diferentes dos selecionados no chat da IDE. Após ativar a extensão, abra um novo terminal integrado para herdar essa preferência.
+
+No modo Antigravity, a análise usa o modo de planejamento. Somente a etapa de desenvolvimento autorizada permite edições. Pedidos de permissão interativa são recusados e podem deixar uma tarefa incompleta. Histórico e agendamentos ficam separados dos do OpenCode.
+
+### VS Code e terminal comum
+
+Instale o OpenCode. Confira a versão e conecte sua conta, se necessário.
+
+```powershell
 opencode --version
 opencode auth login
 ```
 
-**Na IDE** · Baixe o [VSIX](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix). Em Extensões, abra o menu **⋯ → Instalar do VSIX**. Recarregue a janela e use **Ctrl + Shift + P → Agents Hotel: Abrir hotel**. A extensão usa a API do VS Code 1.85 ou superior e requer um espaço de trabalho confiável.
+### Pela extensão
 
-**Pelo terminal** · No PowerShell, execute os comandos abaixo ou [baixe o ZIP](https://github.com/nuno1227/agents-hotel/archive/refs/heads/main.zip), extraia a pasta inteira e abra `agents-hotel.cmd`.
+1. Baixe o [arquivo agents-hotel.vsix](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix).
+2. Em **Extensões**, abra **⋯ → Instalar do VSIX** e selecione o arquivo.
+3. Recarregue a janela e abra uma pasta de trabalho confiável.
+4. Pressione **Ctrl + Shift + P** e escolha **Agents Hotel: Abrir hotel**.
+
+A extensão requer suporte à API do VS Code 1.85 ou superior.
+
+### Pelo terminal
+
+[Baixe o ZIP](https://github.com/nuno1227/agents-hotel/archive/refs/heads/main.zip), extraia a pasta inteira e abra `agents-hotel.cmd`. Se preferir clonar o projeto, execute no PowerShell.
 
 ```powershell
 git clone https://github.com/nuno1227/agents-hotel.git
-cd agents-hotel
+Set-Location agents-hotel
 .\agents-hotel.cmd
 ```
 
-Mantenha a aba ou janela de controle aberta durante a execução. Abra uma instância por vez para evitar agendamentos duplicados. Para atualizar uma cópia clonada, use `git pull --ff-only` na pasta do projeto.
+Para abrir com os modelos do Antigravity a partir de outro terminal, use `.\agents-hotel.cmd --antigravity` no lugar do último comando.
 
-## Primeiro pedido
-
-1. Selecione uma pasta de projeto em **Escolher projeto**.
-2. Em **Hotel e IA**, escolha um provedor. Você pode atribuir modelos diferentes a tarefas simples, complexas ou de revisão.
-3. Selecione **Só analisar** e experimente o pedido abaixo.
-
-> Leia o projeto e explique por onde começar. Liste três melhorias pequenas e diga como testar cada uma.
-
-4. Veja o repasse no elevador e confira as respostas em **Tarefas**. Para personalizar uma sala, clique no andar, abra **Layout** e salve antes de sair.
-
-**Editar original** permite alterar arquivos e executar comandos. Use esse modo em projetos confiáveis, de preferência com as mudanças anteriores salvas no Git. O provedor escolhido pode receber o pedido e o conteúdo necessário para executá-lo. Não inclua senhas nem chaves nos pedidos.
+Mantenha a janela de controle aberta e rode uma instância por vez para evitar agendamentos duplicados. Para atualizar uma cópia clonada, use `git pull --ff-only` na pasta do projeto.
 
 ## Monitor clássico
 
-![Sala do monitor clássico com personagens de demonstração](docs/escritorio.png)
+Para observar sessões locais que já estão abertas, escolha **Agents Hotel: Monitor clássico** na paleta de comandos ou **Monitor clássico** na janela do lançador.
+
+<details>
+<summary>Ver o escritório, os ajustes e as fontes de atividade</summary>
+
+[Escritório](docs/escritorio.png) · [Ajustes do monitor](docs/ajustes.png)
 
 | Agente | Sinal observado no seu computador |
 |---|---|
@@ -87,11 +123,11 @@ Mantenha a aba ou janela de controle aberta durante a execução. Abra uma inst�
 | Gemini CLI | Históricos `session-*.json` em `~/.gemini/tmp/*/chats` |
 | GambiarraInfinite | Eventos de ferramentas das sessões vinculadas à pasta aberta |
 
-Nos adaptadores por arquivo, atividade significa **gravação recente**, não necessariamente execução de uma ferramenta. Cada fonte mostra até oito sessões atualizadas após a abertura do monitor. Sem nova gravação, o personagem entra em repouso após 12 segundos e sai após 30 segundos. Use uma sessão local com histórico habilitado; chats hospedados apenas na nuvem não aparecem.
+Nos adaptadores por arquivo, atividade significa **gravação recente**, não necessariamente execução de uma ferramenta. Cada fonte mostra até oito sessões atualizadas após a abertura do monitor. Sem nova gravação, o personagem entra em repouso após 12 segundos e sai após 30 segundos. Use uma sessão local com histórico habilitado. Chats hospedados apenas na nuvem não aparecem.
 
-![Ajustes do hotel](docs/ajustes.png)
+O serviço escuta em `127.0.0.1`. Os adaptadores por arquivo usam metadados e não enviam o texto das conversas ao painel.
 
-*Capturas da interface em execução com dados de demonstração.* O serviço escuta em `127.0.0.1`; os adaptadores por arquivo usam metadados, sem enviar o texto das conversas ao painel.
+</details>
 
 ## Código e licença
 
