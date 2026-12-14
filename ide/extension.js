@@ -10,7 +10,7 @@ exports.activate = function (ctx) {
     ctx.environmentVariableCollection.replace("AGENTS_HOTEL_HOST", "antigravity");
     ctx.environmentVariableCollection.description = "Usar os modelos do Antigravity nos novos terminais do Hotel.";
   }
-  let hotel;
+  let classicMonitor;
   function mount(view, full) {
     const w = view.webview;
     w.options = {enableScripts:true, localResourceRoots:[]};
@@ -41,12 +41,23 @@ exports.activate = function (ctx) {
       w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>body.vscode-dark,body.vscode-high-contrast{color-scheme:dark}body.vscode-light,body.vscode-high-contrast-light{color-scheme:light}iframe{color-scheme:inherit}html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:var(--vscode-editor-background)}</style><iframe title="Agents Hotel" allow="autoplay; encrypted-media" src="${url}"></iframe>`;
     });
   }
-  ctx.subscriptions.push(vscode.commands.registerCommand("gambiarra.open", () => {
-    if (hotel) return hotel.reveal();
-    hotel = vscode.window.createWebviewPanel("agentsHotel","Agents Hotel",vscode.ViewColumn.Active,{retainContextWhenHidden:true});
-    hotel.onDidDispose(()=>{hotel=undefined});
-    mount(hotel,true);
-  }),vscode.commands.registerCommand("gambiarra.monitor",()=>vscode.commands.executeCommand("gambiarra.office.focus")),
-  vscode.window.registerWebviewViewProvider("gambiarra.office",{resolveWebviewView(view){mount(view,false)}},
-    {webviewOptions:{retainContextWhenHidden:true}}));
+  ctx.subscriptions.push(
+    vscode.commands.registerCommand("gambiarra.open", () =>
+      vscode.commands.executeCommand("gambiarra.office.focus")
+    ),
+    vscode.commands.registerCommand("gambiarra.monitor", () => {
+      if (classicMonitor) return classicMonitor.reveal();
+      classicMonitor = vscode.window.createWebviewPanel(
+        "agentsHotelClassic", "Agents Hotel · Monitor clássico",
+        vscode.ViewColumn.Active, {retainContextWhenHidden:true}
+      );
+      classicMonitor.onDidDispose(() => { classicMonitor = undefined; });
+      mount(classicMonitor, false);
+    }),
+    vscode.window.registerWebviewViewProvider(
+      "gambiarra.office",
+      {resolveWebviewView(view) { mount(view, true); }},
+      {webviewOptions:{retainContextWhenHidden:true}}
+    )
+  );
 };

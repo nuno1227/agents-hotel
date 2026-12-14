@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 0.8.3
+
+- A aba **Agents Hotel** no painel inferior abre o hotel com a vila, o elevador e os modelos da IDE. Para acompanhar as sessões no escritório antigo, use **Agents Hotel: Monitor clássico** na paleta de comandos.
+
 ## 0.8.2 — A vila chega ao aplicativo e às extensões
 
 - Os temas Ink e Cloud acompanham o sistema ou a IDE. As transições respeitam a preferência por movimento reduzido.

@@ -90,7 +90,7 @@ opencode auth login
 1. Baixe o [arquivo agents-hotel.vsix](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix).
 2. Em **Extensões**, abra **⋯ → Instalar do VSIX** e selecione o arquivo.
 3. Recarregue a janela e abra uma pasta de trabalho confiável.
-4. Pressione **Ctrl + Shift + P** e escolha **Agents Hotel: Abrir hotel**.
+4. Abra a aba **Agents Hotel** no painel inferior ou pressione **Ctrl + Shift + P** e escolha **Agents Hotel: Abrir hotel**.
 
 A extensão requer suporte à API do VS Code 1.85 ou superior.
 

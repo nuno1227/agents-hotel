@@ -2,7 +2,7 @@
   "name": "gambiarra-agent",
   "displayName": "Agents Hotel",
   "publisher": "nuno1227",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Hotel de agentes com equipes, salas e monitor clássico.",
   "repository": {
     "type": "git",
@@ -30,7 +30,7 @@
       "gambiarra": [
         {
           "id": "gambiarra.office",
-          "name": "Monitor clássico",
+          "name": "Agents Hotel",
           "type": "webview"
         }
       ]
@@ -49,9 +49,9 @@
     "menus": {
       "view/title": [
         {
-          "command": "gambiarra.open",
+          "command": "gambiarra.monitor",
           "when": "view == gambiarra.office",
-          "group": "navigation"
+          "group": "1_monitor"
         }
       ]
     }
