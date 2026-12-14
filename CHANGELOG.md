@@ -1,5 +1,25 @@
 # Novidades do Agents Hotel
 
+## 1.2.0
+
+- Cidade reúne os últimos 24 projetos visitados no Hotel. Cada hotel pode ter seu próprio letreiro, acabamento e decoração.
+- Céu, sol e lua seguem o relógio local. Clima simulado, pássaros, vagalumes e som ambiente opcional dão vida ao vale.
+- Cafeteria e descanso ganharam andares próprios. Personalize as pausas dos personagens em Hotel e IA.
+- Reúna Análise, Arquitetura e Planejamento para comparar alternativas com uma pauta em modo de leitura. Consulte as entregas reais em Tarefas.
+
+## 1.0.0
+
+- Recupere o progresso parcial de etapas interrompidas e confira o que falta antes de retomar.
+- Confira a prévia em Tarefas para desfazer ou refazer edições confirmadas. Salve seus arquivos na IDE primeiro.
+- Evite edições concorrentes em projetos sobrepostos. O Hotel mantém a análise em paralelo.
+- Em Ajustes, limite comandos, escolha um modelo reserva, ative o modo econômico e consulte o diagnóstico.
+- Compare tempo, consumo e revisões em Atividade. Navegue pelo prédio com o teclado e acompanhe as etapas em execução.
+
+## 0.9.6
+
+- O Hotel reconhece a autoria de edições quando o Antigravity informa caminhos do Windows no formato `/C:/...`.
+- O analista recebe instruções para respeitar pedidos de resposta curta, como devolver apenas um código.
+
 ## 0.9.5
 
 - Recupere etapas interrompidas preservando as concluídas e vincule novos pedidos à rodada anterior.

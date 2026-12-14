@@ -34,6 +34,7 @@ export function configureHotel(api,state,poll){
  <label id="job">Especialidade<select id="role"></select></label></div>
  <div class="hotel-group">
  <div class="pairs"><label>Nome<input id="person" maxlength="28" placeholder="Nome do personagem"></label><label>Aparência<select id="avatar"></select></label></div>
+ <label>Rotina nas pausas<select id="habit"><option value="">Automática</option><option value="Leitor">Leitor · Livros</option><option value="Barista">Barista · Café</option><option value="Sociável">Sociável · Conversa</option><option value="Tranquilo">Tranquilo · Descanso</option></select></label>
  <label>Personalidade<input id="style" maxlength="400" placeholder="Ex. Explique sem jargão"></label></div>
  <p>Entre novamente na sala para ver a nova aparência. Com a memória ativa, o especialista lembra até seis pedidos diretos por projeto.</p>
  </section></div>
@@ -67,11 +68,12 @@ export function configureHotel(api,state,poll){
    el("tiers").style.display=el("smart").checked?"grid":"none"
  }
  function remember(){
-   if(active)cfg.profiles[active]={name:el("person").value,style:el("style").value,role:el("role").value,palette:Number(el("avatar").value)}
+   if(active)cfg.profiles[active]={name:el("person").value,style:el("style").value,habit:el("habit").value,role:el("role").value,palette:Number(el("avatar").value)}
  }
  function show(){
    active=el("floor").value
    const profile=cfg.profiles[active]||{}
+   el("habit").value=profile.habit||""
    el("person").value=profile.name||""
    el("style").value=profile.style||""
    el("avatar").value=profile.palette??0

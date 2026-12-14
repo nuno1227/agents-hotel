@@ -6,15 +6,15 @@
 
 [Baixar extensão para VS Code e Antigravity](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Abrir pelo terminal](#pelo-terminal) · [Baixar NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe)
 
-[![Agents Hotel no NZ Code à noite. O prédio fica numa vila de montanha e o elevador mostra a análise concluída e o desenvolvimento em andamento.](docs/hotel-nz.png)](docs/hotel-nz.png)
+[![Agents Hotel 1.2.0 à noite, com onze andares, cafeteria e descanso.](docs/hotel-120-predio.png)](docs/hotel-120-predio.png)
 
-*Hotel integrado ao NZ Code no tema Ink, com uma tarefa de demonstração.*
+*Agents Hotel 1.2.0 · Projeto de demonstração com um especialista extra no Estúdio.*
 
-[Ver o log aberto](docs/hotel-nz-log.png) · [Ver a vila de dia](docs/hotel-nz-dia.png) · [Ver os temas do NZ Code](docs/temas-nz.png) · [Novidades](CHANGELOG.md)
+[Explorar a cidade](docs/hotel-120-cidade.png) · [Visitar a cafeteria](docs/hotel-120-cafe.png) · [Novidades](CHANGELOG.md)
 
 </div>
 
-Escreva um pedido e veja a equipe trabalhar. Cada andar tem uma especialidade. Na imagem acima, a equipe de Análise já entregou sua parte, Desenvolvimento está trabalhando e Qualidade aguarda a vez. Clique em uma etapa do elevador para ler a entrega ou abra **Tarefas** para acompanhar o pedido inteiro.
+Escreva um pedido e acompanhe a equipe pelo elevador. Clique em uma etapa para ler a entrega ou abra **Tarefas** para comparar os arquivos alterados.
 
 ## Qual versão usar?
 
@@ -25,13 +25,17 @@ Escreva um pedido e veja a equipe trabalhar. Cada andar tem uma especialidade. N
 | VS Code | [Instale a extensão](#pela-extensão) e abra **Agents Hotel: Abrir hotel**. | OpenCode local |
 | Outra IDE com terminal no Windows | [Execute o lançador](#pelo-terminal) para abrir o painel no navegador. | OpenCode por padrão ou Antigravity com `--antigravity` |
 
-O aplicativo independente e as extensões usam a mesma vila, o elevador e as animações do NZ Code. A aparência acompanha o tema claro ou escuro do sistema ou da IDE. As contas, as salas e o histórico do NZ Code ficam separados.
+A interface acompanha o tema do sistema ou da IDE. O cenário segue o horário local. O NZ Code tem distribuição e histórico próprios.
 
 ## Novidades da extensão e do aplicativo independente
 
-![Painel compacto com o botão Plano e o Hotel à noite](docs/painel-compacto.png)
+![Cidade com quatro hotéis de projetos diferentes](docs/hotel-120-cidade.png)
 
-*Painel compacto da versão 0.9.0 com um modelo de demonstração. As novidades abaixo se aplicam ao aplicativo independente e ao VSIX. O NZ Code tem distribuição própria.*
+Em **Prédio → Cidade**, escolha um dos últimos 24 projetos ou personalize a fachada. Na **Cafeteria** e no **Descanso**, as pausas são visuais e não consomem tokens.
+
+Para comparar alternativas antes de editar, abra **Cidade → Reunião → Preparar reunião**. Escreva a pauta e clique em **Iniciar**. Análise, Arquitetura e Planejamento compartilham três pareceres em modo de leitura, com consumo de IA.
+
+![Cafeteria do Hotel com som ambiente opcional](docs/hotel-120-cafe.png)
 
 - **Comece pelo editor.** Selecione um trecho salvo ou em edição, clique com o botão direito e escolha **Agents Hotel: Perguntar sobre a seleção**. Confirme as linhas e a pasta. A seleção só acompanha o pedido quando você o envia.
 - **Veja o plano antes de gastar tokens.** Escreva o pedido, use **Shift + Enter** para quebrar linha e clique em **Plano**. A estimativa local mostra setores e modelo base. Uma revisão pode ser acrescentada conforme o risco ou o resultado das verificações.

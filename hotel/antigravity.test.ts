@@ -23,6 +23,10 @@ for await(const line of createInterface({input:process.stdin})){
  if(method==="session/set_mode"){mode=params.modeId;emit({id,result:{}})}
  if(method==="session/prompt"){
    promptId=id
+   if(mode==="accept-edits")emit({method:"session/update",params:{sessionId:"demo",update:{
+     sessionUpdate:"tool_call_update",toolCallId:"write",kind:"edit",status:"completed",
+     rawInput:{Path:"C:/projeto/recado.txt"},locations:[{path:"/C:/projeto/recado.txt"}]
+   }}})
    emit({method:"session/update",params:{sessionId:"other",update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text:"other"}}}})
    emit({method:"session/update",params:{sessionId:"demo",update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text:model+" "+mode}}}})
    emit({id:74,method:"session/request_permission",params:{sessionId:"demo",
@@ -44,6 +48,7 @@ for(const edit of [false,true])test("ACP respeita o modelo, a sala e as permissÃ
    const opts={cwd,exe:process.execPath,model:"antigravity/demo",signal:ctrl.signal,edit,parts:[{type:"text",text:"teste"}],system:"",progress:()=>{}}
    const answer=await runAntigravity(opts)
    expect(answer.parts.at(-1).text).toBe(edit?"demo accept-edits":"demo plan")
+   if(edit)expect(answer.parts.find(part=>part.type==="tool")?.writtenPaths).toEqual(["C:/projeto/recado.txt"])
    expect(answer.info.tokens).toEqual({input:2,output:1})
    const requests:string[]=[]
    const approved = await runAntigravity({...opts, confirmCommand:async details=>{

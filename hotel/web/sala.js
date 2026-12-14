@@ -72,8 +72,9 @@ function gather(room,now){
     .filter(c=>c&&!c.isActive&&!c.matrixEffect&&c.state!=="walk"&&room.selectedAgentId!==c.id);
   if(!idle.length)return;
   const layout=room.getLayout();
-  for(let i=0;i<breaks.length;i++){
-    const activity=breaks[rotation++%breaks.length];
+  const preference={"Leitor":"read","Barista":"coffee","Sociável":"chat","Tranquilo":"rest"}[parent.hotelProfiles?.[floor]?.habit];
+  for(let i=0;i<breaks.length+1;i++){
+    const activity=i===0&&preference?breaks.find(b=>b.kind===preference):breaks[rotation++%breaks.length];
     if(activity.kind==="chat"&&idle.length<2)continue;
     const furniture=layout.furniture.filter(f=>activity.match.test(f.type));
     if(!furniture.length)continue;

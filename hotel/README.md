@@ -6,6 +6,21 @@ Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Man
 
 A extensão inicia o painel com `--antigravity`. É preciso Bun e Antigravity CLI com suporte a ACP. Confira `agy models` e use `agy login` se necessário. O modo Antigravity mantém suas preferências e rodadas em uma subpasta própria. As orientações sobre OpenCode abaixo são para o modo independente padrão e o VS Code.
 
+## Cidade e rotina do Hotel
+
+Em **Prédio → Cidade**, clique em um prédio para abrir o projeto correspondente no Hotel. A pasta aberta no editor permanece a mesma. O histórico local guarda até 24 caminhos recentes por ambiente, a partir da primeira visita na 1.2. Em **Fachada**, defina o letreiro, a cor e o acabamento. Adicione especialistas em **Hotel e IA** para abrir novos andares.
+
+O ciclo segue a hora do aparelho. O clima dinâmico é uma simulação local por projeto em intervalos de 20 minutos, sem consultar localização. Você pode fixar o clima em **Ajustes**. Em **Cafeteria** ou **Descanso**, ative o som ambiente opcional. As pausas são visuais e não consomem chamadas de IA.
+
+Para discutir uma decisão, abra **Cidade → Reunião → Preparar reunião**, escreva a pauta, escolha o modelo e clique em **Iniciar**. A Análise levanta os fatos, a Arquitetura compara alternativas e o Planejamento consolida os pareceres. São três etapas com consumo de IA. Para implementar a decisão, volte à equipe automática e escolha o modo de edição desejado.
+
+## Controles da versão 1.0
+
+- **Ajustes** guarda as escolhas por projeto. O modo econômico encurta o contexto e evita análise redundante em pedidos pontuais. A reserva é opcional e pode ter outro preço. Há uma tentativa extra por chamada, na mesma fonte, quando a cota acaba antes de qualquer progresso observado. No OpenCode, só em leitura. A consulta ao catálogo não mede saldo.
+- **Permissões** permite negar terminal ou comandos comuns de publicação. No Antigravity, confira cada comando, inclusive scripts indiretos. No OpenCode, bloquear publicação também bloqueia o terminal dos agentes. Essas escolhas não controlam comandos executados fora do Hotel.
+- **Tarefas** permite retomar usando o progresso salvo. Confira efeitos externos antes de repetir uma etapa. Para desfazer, primeiro salve os arquivos na IDE. A prévia inclui apenas texto com autoria confirmada no projeto original, dentro dos limites da comparação. Alterações posteriores no disco impedem a restauração. Não edite o mesmo arquivo durante o trabalho do agente. Cópias locais para desfazer podem conter o conteúdo dos arquivos.
+- **Atividade** compara os modelos com dados das rodadas concluídas. Aprovação na primeira revisão é um indicador, sem garantia de qualidade.
+
 ## Primeiro pedido
 
 1. Escolha a pasta do projeto. Na primeira abertura, o Hotel usa uma pasta vazia em %LOCALAPPDATA%/Agents Hotel/Projetos.

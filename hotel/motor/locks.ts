@@ -2,7 +2,7 @@ import {Database} from "bun:sqlite"
 import {createHash, randomUUID} from "node:crypto"
 import {realpathSync} from "node:fs"
 import {tmpdir} from "node:os"
-import {join, resolve} from "node:path"
+import {dirname, join, resolve} from "node:path"
 
 function identity(path:string){
   const canonical=process.platform==="win32"?path.toLowerCase():path
@@ -10,15 +10,23 @@ function identity(path:string){
 }
 
 // Coordinate independent IDE hosts. Store only hashes in the shared temp registry.
-export function claimFiles(root:string, files:Iterable<string>){
-  const db=new Database(join(tmpdir(),"agents-hotel-writers.sqlite"))
+export function claimFiles(root:string, files:Iterable<string>, options:{tree?:boolean}={}){
   const owner=randomUUID()
   const base=realpathSync.native(root)
+  const db=new Database(join(tmpdir(),"agents-hotel-writers.sqlite"))
+  // A tree writer can create a file anywhere under its root. Lock the entire
+  // subtree while still allowing sibling projects to work in parallel.
+  const ancestors=new Set<string>()
+  for(let current=base;;current=dirname(current)){
+    ancestors.add(identity(current))
+    if(dirname(current)===current)break
+  }
   const targets=new Map([[identity(base),"pasta do projeto"]])
   for(const file of files)targets.set(identity(resolve(base,file)),file)
   try{
     db.exec("PRAGMA busy_timeout=3000")
     db.exec("CREATE TABLE IF NOT EXISTS claims (target TEXT PRIMARY KEY, owner TEXT, pid INTEGER)")
+    db.exec("CREATE TABLE IF NOT EXISTS roots (target TEXT, owner TEXT, ownRoot INTEGER, wholeTree INTEGER)")
     const reserve=db.transaction(()=>{
       const rows=db.query("SELECT DISTINCT pid FROM claims").all() as {pid:number}[]
       for(const row of rows){
@@ -27,6 +35,16 @@ export function claimFiles(root:string, files:Iterable<string>){
           if(error.code==="ESRCH")db.query("DELETE FROM claims WHERE pid=?").run(row.pid)
         }
       }
+      db.exec("DELETE FROM roots WHERE owner NOT IN (SELECT owner FROM claims)")
+      const roots=db.query("SELECT target, ownRoot, wholeTree FROM roots").all() as {target:string;ownRoot:number;wholeTree:number}[]
+      const key=identity(base)
+      for(const row of roots){
+        if((options.tree && row.target===key && !row.ownRoot) ||
+            (row.wholeTree && row.ownRoot && ancestors.has(row.target)))
+          throw Error("Outra execução do Hotel está editando uma pasta sobreposta. Aguarde o fim dessa etapa.")
+      }
+      const addRoot=db.query("INSERT INTO roots VALUES(?,?,?,?)")
+      for(const node of ancestors)addRoot.run(node,owner,Number(node===key),Number(!!options.tree))
       const insert=db.query("INSERT OR IGNORE INTO claims VALUES(?,?,?)")
       for(const [target,label] of targets){
         if(!insert.run(target,owner,process.pid).changes)
@@ -39,7 +57,12 @@ export function claimFiles(root:string, files:Iterable<string>){
     throw error
   }
   return ()=>{
-    try{db.query("DELETE FROM claims WHERE owner=?").run(owner)}
+    try{
+      db.transaction(()=>{
+        db.query("DELETE FROM roots WHERE owner=?").run(owner)
+        db.query("DELETE FROM claims WHERE owner=?").run(owner)
+      }).immediate()
+    }
     finally{db.close()}
   }
 }

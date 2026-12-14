@@ -1,0 +1,30 @@
+#district {
+  width:min(820px,95vw);max-width:95vw;max-height:92dvh;margin:auto;
+  padding:0;overflow:auto;background:var(--surface,#211d27);color:var(--text,#f5e9dd);
+  border:1px solid var(--border,#584651);border-radius:22px;box-shadow:0 32px 96px #10081770;
+}
+#district::backdrop {background:#100d197a;backdrop-filter:blur(7px)}
+#district header,#district nav,#district main {display:flex;gap:8px;align-items:center;padding:14px 20px}
+#district header {padding-bottom:0}
+#district header strong {font-size:18px;letter-spacing:-.5px}
+#district header small {flex:1;text-align:right}
+#district small {font-size:12px;color:var(--muted);line-height:1.5}
+#district nav {overflow:auto;scrollbar-width:thin}
+#district button {border-radius:10px;padding:8px 12px;white-space:nowrap}
+#district nav button[aria-pressed=true],#district main button:last-child {background:#ffbf7b;color:#352231;border-color:transparent}
+#district main {flex-wrap:wrap;align-items:end}
+#district main small {flex:1 1 225px;align-self:center}
+#district label {display:grid;gap:6px;font-size:12px;flex:1}
+#district label>* {min-width:110px;width:100%;max-width:100%}
+#district footer {font-size:12px;padding:0 20px 16px;color:var(--muted)}
+#district footer:empty {display:none}
+#district .skyline {position:relative;overflow:auto;scrollbar-width:thin}
+#district canvas {image-rendering:pixelated;display:block;width:100%;height:auto}
+#district .skyline:has(.lots button:nth-child(3)) canvas {min-width:520px}
+#district .lots {position:absolute;inset:0;pointer-events:none}
+#district .lots:has(button:nth-child(3)) {min-width:520px}
+#district .lots button {pointer-events:auto;position:absolute;transform:translateX(-50%);bottom:3%;font-size:12px;background:#211928ef;color:#ffeccd;border:1px solid #ffdbaf47;max-width:19%;text-overflow:ellipsis;overflow:hidden}
+#district .lots button[aria-current=true],#district .lots button:hover {background:#ffcd87;color:#322030}
+#district-open.discussion::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffa95c;margin-right:4px}
+@media(max-width:620px){#district header,#district nav,#district main{padding-inline:12px}#district header strong{font-size:15px}#district button{padding:6px 9px}#district header small{font-size:10px}#district-open{order:-1}}
+@media(prefers-reduced-motion:no-preference){#district[open]{animation:district-in .32s cubic-bezier(.19,.86,.29,1)}@keyframes district-in{from{opacity:0;transform:translateY(10px) scale(.97)}}}

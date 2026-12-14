@@ -6,7 +6,7 @@ target=Path.home()/"Desktop"/"Instalar Agents Hotel.exe"
 with tempfile.TemporaryDirectory() as temp:
     data=Path(temp)/"hotel.zip"
     with zipfile.ZipFile(data,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
-        for item in ["Agents Hotel.pyw","monitor.py","ide/host.py","ide/music_search.py","ide/presence.py","hotel/desktop.py","hotel/server.ts","hotel/antigravity.ts","hotel/preferences.ts","hotel/motor/hotel.ts","hotel/motor/torre-engine.ts","hotel/README.md"]:
+        for item in ["Agents Hotel.pyw","monitor.py","ide/host.py","ide/music_search.py","ide/presence.py","hotel/desktop.py","hotel/server.ts","hotel/antigravity.ts","hotel/preferences.ts","hotel/controls.ts","hotel/undo.ts","hotel/motor/locks.ts","hotel/motor/hotel.ts","hotel/motor/torre-engine.ts","hotel/README.md"]:
             z.write(root/item,item)
         for folder in ["hotel/web","escritorio-web"]:
             for f in (root/folder).rglob("*"):

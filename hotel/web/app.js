@@ -1,3 +1,6 @@
+import { mountUndo } from "./undo.js";
+import { setupHealth } from "./health.js";
+import { setupDistrict } from "./district.js";
 import { OfficeCanvas } from "./office_canvas.js";
 import { GraphCanvas, computeWaves } from "./graph_canvas.js";
 import { sfx } from "./sfx.js";
@@ -20,6 +23,7 @@ let selectedRoomAgentId = null;
 const office = new OfficeCanvas($("office-canvas"), {
   onLiftChange: () => renderLift(),
   onEnterFloor: (role) => {
+    if(role==="cafe"||role==="rest"){district.open(role);return}
     sfx.play("door");
     office.enterFloor(role);
     selectedRoomAgentId = null;
@@ -50,6 +54,7 @@ const graph = new GraphCanvas($("graph-canvas"), {
 import {setupRooms} from "./rooms.js";
 import {configureHotel} from "./concierge.js";
 configureHotel(api,()=>state,poll);
+const updateHealth=setupHealth(api,()=>state,()=>desk.flush());
 const showRoom=setupRooms(office,()=>state,async (role,message)=>{
   const project=state.project;
   const team=["lobby","maestro"].includes(role)?"__chefe__":"@"+role;
@@ -59,13 +64,20 @@ const showRoom=setupRooms(office,()=>state,async (role,message)=>{
   if(!await desk.flush()||state.project!==project)throw Error("Confira a pasta e o rascunho antes de continuar.");
   const model=$("exec-model").value.trim();
   const result=await api("/api/run",{method:"POST",body:JSON.stringify({
-    project,team,mode,model,terminal:consent.terminal,prompt:message,reviewModels:state.models,gate:$("exec-gate").checked,
+    project,team,mode,model,economy:$("economy").checked,terminal:consent.terminal,prompt:message,reviewModels:state.models,gate:$("exec-gate").checked,
     memory:$("exec-memory").checked, integration:"manual"
   })});
   selectedTaskId=result.run?.id;
   poll();
   return {ok:true,queued:!!result.run?.queued};
 },id=>{selectedRoomAgentId=id;office.selectAgent(id);renderPredioUI()});
+const district=setupDistrict({office,api,get:()=>state,flush:()=>desk.flush(),apply:applyState,poll,selectTask});
+$("exec-team").addEventListener("change",()=>{
+  if($("exec-team").value==="__meeting__"){
+    $("exec-mode").value="read";
+    $("exec-mode").dispatchEvent(new Event("change"));
+  }
+});
 const hotelKey=new URLSearchParams(location.hash.slice(1)).get("ga");
 const embedded = false;
 const ideModels = [];
@@ -74,7 +86,7 @@ const desk = setupDesk({
   api, office, state:()=>state, roleName:role=>roleName(role), poll, selectTask,
   toBuilding:()=>switchTab("predio"),
   compose:()=>({
-    project:state.project, memory:$("exec-memory").checked, prompt:requestText(), mode:$("exec-mode").value,
+    project:state.project, economy:$("economy").checked, memory:$("exec-memory").checked, prompt:requestText(), mode:$("exec-mode").value,
     model:$("exec-model").value, team:$("exec-team").value, gate:$("exec-gate").checked,
     bestOf:$("exec-mode").value==="propose"?Number($("exec-best").value):1,
     integration:$("integration").value, attachments:pendingAttachments.map(()=>true)
@@ -387,7 +399,7 @@ function renderPredioUI() {
     $("room-drawer").classList.add("hidden");
     $("predio-status").textContent = state.db_error
       ? state.db_error
-        : `${activeCount} em atividade · ${state.sessions.length} ${state.sessions.length === 1 ? "sessão" : "sessões"} · Arraste para navegar · Clique num andar para entrar`;
+        : `${activeCount} em atividade · ${state.sessions.length} ${state.sessions.length === 1 ? "sessão" : "sessões"} · ${office.sky?.phase||"Hotel"} · Clique num andar para entrar`;
     return;
   }
 
@@ -903,6 +915,7 @@ function renderTarefas() {
         section.append(apply);
       }
     }
+    mountUndo(section,run,state.project,api,poll);
     section.append(node("h3","task-caption","Etapas da equipe"));
     for (const [role, step] of Object.entries(run.steps)) {
 
@@ -1223,14 +1236,14 @@ $("btn-refresh-models").addEventListener("click", async () => {
 
 function confirmEditProject(projectPath, mode, scheduled = false) {
   if (mode === "read") return Promise.resolve({terminal:false});
-  const offerTerminal = mode === "edit" && !scheduled && state.hotel?.source === "antigravity";
+  const offerTerminal = !$("terminal-block").checked && mode === "edit" && !scheduled && state.hotel?.source === "antigravity";
   const key = `torre_edit_ok:${projectPath}`;
   if (!offerTerminal && localStorage.getItem(key) === "1") return Promise.resolve({terminal:false});
   $("terminal-choice").hidden = !offerTerminal;
   $("use-terminal").checked = false;
   const terminalHint = $("terminal-choice").querySelector(".modal-desc");
   const asksDeploy = /\b(deploy|publique|publicar|suba em produ[cç][aã]o)\b/i.test($("exec-prompt").value);
-  terminalHint.textContent = asksDeploy
+  terminalHint.textContent = asksDeploy && $("deploy-block").checked ? "A publicação está bloqueada em Ajustes. Confira os comandos individualmente." : asksDeploy
     ? "Seu pedido menciona publicação. Para executar o deploy na rodada, habilite o terminal e aprove o comando quando o Hotel perguntar."
     : "A Qualidade pode devolver verificações para Desenvolvimento. Aprove os comandos necessários quando o Hotel perguntar.";
   $("confirm-edit-remember").parentElement.style.display = offerTerminal ? "none" : "";
@@ -1378,6 +1391,10 @@ async function submitRequest() {
   }
   const team = $("exec-team").value;
   const mode = $("exec-mode").value;
+  if(team==="__meeting__"&&mode!=="read"){
+    $("exec-error").textContent="Escolha Só analisar para reunir a equipe.";
+    return;
+  }
   const consent = await confirmEditProject(project, mode, !!scheduledAt);
   if (!consent) return;
   if (project !== state.project || prompt!==requestText()) {
@@ -1394,7 +1411,7 @@ async function submitRequest() {
     if(project!==state.project||prompt!==requestText())return;
     const res = await api("/api/run", {
       method: "POST",
-      body: JSON.stringify({ project, continuationId:desk.continuationId||undefined, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
+      body: JSON.stringify({ project, economy:$("economy").checked, continuationId:desk.continuationId||undefined, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
     });
     if (res.run?.id && !res.run.queued) {
       selectedTaskId = res.run.id;
@@ -1473,6 +1490,7 @@ function renderExecBar() {
   const hadOptions = sel.options.length > 0;
   const cur = sel.value;
   sel.innerHTML = `<option value="__chefe__">Equipe automática</option>`;
+  sel.add(new Option("Reunião · 3 pareceres","__meeting__"));
   for (const [key,[label]] of Object.entries(state.floors)) {
     if (!["maestro","lobby"].includes(key)) sel.add(new Option("Só "+label,"@"+key));
   }
@@ -1959,6 +1977,7 @@ function showCommand(request) {
   $("command-error").textContent = "";
   const deny = $("command-deny"), allow = $("command-allow");
   deny.disabled = allow.disabled = false;
+  allow.textContent=request.publication?"Autorizar publicação uma vez":"Permitir uma vez";
   async function answer(approved) {
     if (deny.disabled) return;
     deny.disabled = allow.disabled = true;
@@ -1986,6 +2005,7 @@ function applyState(next) {
   showCommand(next.commandRequest);
   next.hotel??=state?.hotel;
   state = next;
+  updateHealth(next);
   if(state.hotel)window.hotelProfiles=state.hotel.profiles;
   $("project-badge").textContent = state.source_project ? "Cópia de " + state.source_project.split(/[\\/]/).pop() : state.project_name;
   $("project-badge").title = state.project;
@@ -2025,6 +2045,7 @@ function applyState(next) {
   office.setState({ floors: state.floors, sessions: [...sessions.values()] });
   const activeRun = (state.graph_runs || []).find((r) => r.active) || null;
   office.setRun(activeRun);
+  district.sync(state);
 
   const awaitingRuns = (state.graph_runs || []).filter((r) => r.active && r.awaiting);
   $("needs-count").textContent = String(awaitingRuns.length);

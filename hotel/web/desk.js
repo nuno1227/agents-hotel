@@ -1,7 +1,3 @@
-const css=document.createElement("link");
-css.rel="stylesheet";
-css.href=new URL("./desk.css",import.meta.url).href;
-document.head.append(css);
 const $ = id => document.getElementById(id);
 function element(tag, text, cls) {
   const el = document.createElement(tag);
@@ -15,15 +11,108 @@ function action(label, click) {
   b.onclick = click;
   return b;
 }
+// A run may use several models. Attribute usage to individual calls only.
+export function modelHistory(runs) {
+  const models = new Map();
+  for (const run of runs) {
+    if (run.active || !run.finished_at) continue;
+    const authors = new Set();
+    for (const m of run.timings || []) {
+      if (!m.model || m.via === "local" || m.cancelled || !Number.isFinite(m.total)) continue;
+      if (m.cancelled == null && /cancelad|interrompid/i.test(run.error||"")) continue;
+      const row = models.get(m.model) || {
+        model:m.model, calls:0, failures:0, duration:0, successes:0, tokens:0, metered:0,
+        reviewed:0, approved:0, cost:0
+      };
+      models.set(m.model,row);
+      row.calls++;
+      if (m.error) row.failures++;
+      else {
+        row.successes++;
+        row.duration += m.total;
+        if (/^engenheiro(?:#|$)/.test(m.tag)) authors.add(m.model);
+      }
+      // Some providers return zero when no usage data is available.
+      if (m.input + m.output > 0) {
+        row.metered++;
+        row.tokens += m.input + m.output;
+      }
+      if (m.cost > 0) row.cost += m.cost;
+    }
+    const verdict=run.review_history?.[0]?.verdict;
+    if (authors.size===1 && (verdict==="approve" || verdict==="fix")) {
+      const author=models.get([...authors][0]);
+      author.reviewed++;
+      if(verdict==="approve")author.approved++;
+    }
+  }
+  return [...models.values()].sort((a,b)=>b.calls-a.calls||a.model.localeCompare(b.model));
+}
+
+function setupHistory() {
+  const card=element("section","","model-history");
+  const heading=element("header");
+  const period=element("select","","input");
+  period.setAttribute("aria-label","Rodadas do histórico");
+  period.add(new Option("Histórico recente","0"));
+  period.add(new Option("Últimas 5 rodadas","5"));
+  heading.append(element("h3","Desempenho por modelo"), period);
+  const rows=element("div","","model-rows");
+  const legend=element("small","Tempo médio das chamadas concluídas com sucesso. Aprovação mede edições aceitas na primeira revisão, com um único modelo autor. Tokens e custo somam somente os dados informados. Traço indica dado indisponível.");
+  card.append(heading,rows,legend);
+  document.querySelector(".metrics-strip").after(card);
+  let latest,key;
+  const number=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1});
+  function render(next) {
+    latest=next;
+    const runs=(next.graph_runs||[]).filter(r=>!r.active&&r.finished_at);
+    const stats=modelHistory(runs.slice(0,Number(period.value)||runs.length));
+    const labels=next.hotel?.labels||{};
+    const snapshot=JSON.stringify([stats,stats.map(s=>labels[s.model])]);
+    if(key===snapshot)return;
+    key=snapshot;
+    rows.replaceChildren();
+    legend.hidden=!stats.length;
+    if(!stats.length)rows.append(element("small","As métricas aparecem quando um modelo termina sua primeira rodada neste projeto."));
+    for(const s of stats) {
+      const row=element("div","","model-row");
+      const name=element("div");
+      name.append(element("strong",labels[s.model]||s.model.split("/").slice(1).join("/")||s.model),
+        element("small",s.model.split("/")[0]+" · "+s.calls+(s.calls===1?" chamada":" chamadas")));
+      name.title=s.model;
+      row.append(name);
+      const field=(label,value)=>{
+        const cell=element("div");
+        cell.append(element("small",label),element("strong",value));
+        row.append(cell);
+      };
+      const sec=s.duration/s.successes/1000;
+      field("Tempo médio",!s.successes?"—":sec<0.1?"< 0,1 s":number.format(sec)+" s");
+      field("Tokens"+(s.metered&&s.metered<s.calls?" (parcial)":""),s.metered?number.format(s.tokens):"—");
+      field("Custo",s.cost?s.cost.toLocaleString("pt-BR",{style:"currency",currency:"USD",maximumFractionDigits:5}):"—");
+      field("Falhas",String(s.failures));
+      field("Aprovação",s.reviewed?s.approved+" de "+s.reviewed:"—");
+      rows.append(row);
+    }
+  }
+  period.onchange=()=>render(latest);
+  return render;
+}
+
 const normal = p => /^[a-z]:/i.test(p) ? p.replaceAll("\\","/").replace(/\/+$/,"").toLowerCase() : p;
 
 export function setupDesk({api, office, state, roleName, poll, selectTask, reset, compose, toBuilding}) {
   const prompt = $("exec-prompt"), spec = $("exec-spec");
+  const css=document.createElement("link");
+  css.rel="stylesheet";
+  css.href=new URL("./desk.css",import.meta.url).href;
+  document.head.append(css);
+  const history=setupHistory();
   const dialog = element("dialog", "", "native-modal hotel-sheet");
   dialog.setAttribute("aria-labelledby","sheet-name");
   document.body.append(dialog);
   const settings = element("div", "", "desk-settings");
-  settings.innerHTML = '<label>Clima no prédio<select id="hotel-weather" class="input"><option value="off">Céu limpo</option><option value="stars">Estrelas cadentes</option><option value="rain">Chuva</option><option value="fog">Neblina</option></select></label><label>Preferências deste projeto<textarea id="hotel-notes" class="input" maxlength="1200" rows="2" placeholder="Ex. Responda em português e use os componentes existentes."></textarea></label><small>Usadas com Memória ligada. O texto do pedido, os critérios e estas preferências ficam salvos neste computador. Evite dados sensíveis.</small><small id="save-status" role="status"></small>';
+  settings.innerHTML = '<label>Clima no prédio<select id="hotel-weather" class="input"><option value="auto">Dinâmico · simulação local</option><option value="off">Céu limpo</option><option value="stars">Estrelas cadentes</option><option value="rain">Chuva</option><option value="fog">Neblina</option></select></label><label>Preferências deste projeto<textarea id="hotel-notes" class="input" maxlength="1200" rows="2" placeholder="Ex. Responda em português e use os componentes existentes."></textarea></label><small>Usadas com Memória ligada. O texto do pedido, os critérios e estas preferências ficam salvos neste computador. Evite dados sensíveis.</small><small id="save-status" role="status"></small>';
   $("run-options").lastElementChild.before(settings);
   const notes = $("hotel-notes"), weather = $("hotel-weather");
   const hints=element("div","","preference-hints");
@@ -89,11 +178,36 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   }
+  const economy=$("economy"),backup=$("backup-model"),terminal=$("terminal-block"),deploy=$("deploy-block");
+  const settingsFields=[economy,backup,terminal,deploy,extraFolder,weather,notes];
+  let backupKey,restoreState="pending";
+  const waitingForDesk="Aguarde a leitura das permissões deste projeto.";
+  function backupOptions(current, value=backup.value) {
+    const hotel=current?.hotel;
+    const ids=hotel?.models || [];
+    const key=JSON.stringify([ids,hotel?.labels,value]);
+    if(backupKey===key)return;
+    backupKey=key;
+    backup.replaceChildren(new Option("Sem troca automática",""),
+      ...ids.map(id=>new Option(hotel.labels?.[id]||id,id)));
+    if(value&&!ids.includes(value)){
+      const unavailable=new Option("Indisponível · "+value,value);
+      unavailable.disabled=true;
+      backup.add(unavailable);
+    }
+    backup.value=value;
+  }
   function flush() {
     clearTimeout(timeout);
+    if(restoreState!=="ready"){
+      if(restoreState==="pending")$("exec-error").textContent=waitingForDesk;
+      return Promise.resolve(false);
+    }
     if (!project || !dirty) return saving;
     dirty = false;
-    const data = {project,continuationId,extraFolder:extraFolder.value,draft:prompt.value,spec:spec.value,notes:notes.value,weather:weather.value,team:$("exec-team").value};
+    const data = {project,continuationId,
+      economy:economy.checked,backup:backup.value,terminalBlocked:terminal.checked,deployBlocked:deploy.checked,
+      extraFolder:extraFolder.value,draft:prompt.value,spec:spec.value,notes:notes.value,weather:weather.value,team:$("exec-team").value};
     saving = saving.then(()=>api("/api/desk",{method:"POST",body:JSON.stringify(data),keepalive:data.draft.length<12000}))
       .then(()=>{
         if(project===data.project){
@@ -115,7 +229,7 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
     clearTimeout(timeout);
     timeout=setTimeout(flush,240);
   }
-  for(const el of [prompt,spec,weather,notes,extraFolder,$("exec-team")]) el.addEventListener("input",changed);
+  for(const el of [prompt,spec,...settingsFields,$("exec-team")]) el.addEventListener("input",changed);
   weather.onchange=()=>office.weather=weather.value;
   window.addEventListener("pagehide",flush);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
@@ -171,7 +285,11 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
   });
   async function load(next) {
     project=next;
+    restoreState="pending";
+    for(const el of settingsFields)el.disabled=true;
     extraFolder.value="";
+    economy.checked=terminal.checked=deploy.checked=false;
+    backupOptions(state(),"");
     dirty=false;
     clearTimeout(timeout);
     selected=null;
@@ -182,19 +300,37 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
     reset();
     prompt.value=spec.value=notes.value="";
     $("save-status").textContent="";
-    weather.value=office.weather="off";
+    weather.value=office.weather="auto";
     $("exec-team").value="__chefe__";
     try{
       const saved=await api("/api/desk");
-      if(project!==next||saved.project!==next||dirty)return;
+      if(project!==next)return;
+      if(saved.project!==next)throw Error("O projeto mudou enquanto as permissões eram carregadas.");
       extraFolder.value=saved.extraFolder ?? (saved.autoVault?"vault":"");
-      prompt.value=saved.draft||"";
-      linkRun(saved.continuationId);
-      spec.value=saved.spec||"";
+      economy.checked=saved.economy===true;
+      terminal.checked=saved.terminalBlocked===true;
+      deploy.checked=saved.deployBlocked===true;
+      backupOptions(state(),saved.backup||"");
       notes.value=saved.notes||"";
-      weather.value=office.weather=saved.weather||"off";
-      if([...$("exec-team").options].some(o=>o.value===saved.team))$("exec-team").value=saved.team;
-    }catch(err){$("exec-error").textContent=err.message}
+      weather.value=office.weather=saved.weather||"auto";
+      if(!dirty){
+        prompt.value=saved.draft||"";
+        linkRun(saved.continuationId);
+        spec.value=saved.spec||"";
+        if([...$("exec-team").options].some(o=>o.value===saved.team)){
+          $("exec-team").value=saved.team;
+          if(saved.team==="__meeting__")$("exec-team").dispatchEvent(new Event("change"));
+        }
+      }
+      restoreState="ready";
+      for(const el of settingsFields)el.disabled=false;
+      if($("exec-error").textContent===waitingForDesk)$("exec-error").textContent="";
+      if(dirty)changed();
+    }catch(err){
+      if(project!==next)return;
+      restoreState="failed";
+      $("exec-error").textContent="Ajustes indisponíveis. Reabra o painel. "+err.message;
+    }
     if(incoming){previewSelection(incoming);incoming=null}
   }
   function sync(next){
@@ -203,6 +339,8 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
       seen.clear();
       load(next.project);
     }
+    backupOptions(next);
+    history(next);
     const tasks=document.querySelector('[data-tab="tarefas"]');
     if(next.recovery?.length){
       tasks.dataset.recover=String(next.recovery.length);
@@ -266,7 +404,8 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
         const saved=item.checkpoint;
         const progress=saved?[
           "Preservar · "+(saved.done.map(roleName).join(", ")||"cópia do projeto"),
-          "Retomar · "+(saved.pending.map(roleName).join(", ")||"finalização")
+          "Retomar · "+(saved.pending.map(roleName).join(", ")||"finalização"),
+          ...(saved.partial?.length?["Progresso parcial · "+saved.partial.map(roleName).join(", ")]:[])
         ].join("\n"):"Sem etapa concluída para reaproveitar. O pedido será iniciado de novo.";
         sheet("Pedido recuperado",element("pre",progress),element("strong",mode+" · "+project),element("pre",item.prompt),
           element("small",(item.model||"Modelo padrão")+" · "+(item.files?.length||0)+" anexo(s). Confira as edições parciais. A retomada exige nova autorização para terminal e integração."),
@@ -326,6 +465,23 @@ function synthesis(run,entries,roleName){
 export function addReport(card,run,roleName,continueRun,api,selectTask){
   const entries=Object.entries(run.steps||{});
   const files=entries.flatMap(([role,step])=>(step.changes||[]).map(file=>({...file,role})));
+  if(run.active) {
+    const active=entries.filter(([,step])=>step.status==="running");
+    if(active.length) {
+      const chips=element("div","","active-stages");
+      chips.setAttribute("aria-label","Em execução");
+      for(const [role] of active) {
+        chips.append(action(roleName(role),()=>{
+          const stage=$("stage-"+run.id+"-"+role);
+          if(!stage)return;
+          stage.open=true;
+          stage.querySelector("summary")?.focus();
+          stage.scrollIntoView({block:"nearest"});
+        }));
+      }
+      card.append(chips);
+    }
+  }
   const report=element("details","","hotel-report");
   report.dataset.keep=run.id+"-report";
   report.append(element("summary","Resumo e alterações · "+files.length+" arquivo(s)"));

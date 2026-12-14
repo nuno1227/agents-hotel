@@ -1,4 +1,5 @@
 import { TorreManager, sameProject, saveTeam, deleteTeam, saveAgent, clearMemory, type SessionRow, type NativeRunner } from "./torre-engine"
+import { undoRun } from "../undo"
 
 export interface Hotel {
   availableModel?: (id:string, project?:string) => boolean
@@ -31,6 +32,15 @@ export function conectar(host: Hotel, initialProject?: string) {
       case "project":
         if (typeof body.path === "string" && body.path.trim()) mgr.setProject(await host.selectProject(body.path))
         return state()
+      case "undo/preview":
+      case "undo/apply": {
+        const project=mgr.getProject()
+        if(!sameProject(body.project,project))throw Error("Projeto alterado.")
+        const run=mgr.graphHistory(project).find(r=>r.id===body.id)
+        if(!run || run.mode!=="edit" || !run.finished_at || run.active)throw Error("Selecione uma edição finalizada neste projeto.")
+        if(!mgr.canUndo())throw Error("Aguarde o fim das execuções antes de desfazer.")
+        return undoRun(mgr.runsDir,run.id,project,action==="undo/apply" ? String(body.token||"") : undefined)
+      }
       case "changes/file":
         if (!sameProject(body.project,mgr.getProject())) throw Error("Projeto alterado.")
         return {diff:mgr.fileDiff(String(body.id),String(body.role),String(body.file))}
@@ -95,6 +105,7 @@ export function conectar(host: Hotel, initialProject?: string) {
             scheduledAt: typeof body.scheduledAt === "number" ? body.scheduledAt : undefined,
             model: typeof body.model === "string" ? body.model : undefined,
             terminal: body.terminal === true && body.mode === "edit",
+            economy: body.economy === true,
             gate: Boolean(body.gate),
             memory: body.memory !== false,
             attachments: Array.isArray(body.attachments) ? body.attachments : undefined,

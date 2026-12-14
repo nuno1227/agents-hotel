@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="./hotel.css" />
   <link rel="stylesheet" href="./adaptive.css" />
   <script type="module" src="./adaptive.js"></script>
+  <link rel="stylesheet" href="./controls.css">
+  <link rel="stylesheet" href="./district.css">
 </head>
 <body>
   <div id="hotel-arrival" role="status" hidden><strong>Agents Hotel</strong></div>
@@ -49,6 +51,7 @@
     <section id="view-predio" class="view active">
       <div class="predio-topbar">
         <button id="btn-back-tower" class="btn-ghost hidden">‹ Todas as áreas</button>
+        <button id="district-open" class="btn-ghost" aria-haspopup="dialog" title="Cidade, espaços comuns e fachada">Cidade</button>
         <span id="predio-status" class="predio-status">Carregando…</span>
         <select id="hotel-floor" class="btn-ghost" aria-label="Ir para um andar"></select><div class="office-zoom" role="group" aria-label="Zoom do cenário">
           <button id="office-zoom-out" class="btn-ghost" aria-label="Diminuir zoom">−</button>
@@ -347,6 +350,16 @@
     <small>Deixe a data vazia para rodar agora. Se perder horários com o aplicativo fechado, o Agents Hotel executa uma vez ao voltar.</small>
     <div class="pair"><label class="exec-check"><input id="exec-gate" type="checkbox"> Pedir aprovação entre etapas</label>
     <label class="exec-check"><input id="exec-memory" type="checkbox" checked> Memória</label></div>
+    <label class="exec-check"><input type="checkbox" id="economy"> Modo econômico</label>
+    <small>Encurta o contexto e evita etapas dispensáveis em pedidos simples. A revisão de edições é mantida.</small>
+    <label>Modelo reserva<select class="input" id="backup-model"><option value="">Sem troca automática</option></select>
+      <small>Uma nova tentativa se a cota acabar antes da primeira resposta ou ação. Apenas na mesma fonte. O modelo reserva pode ter outro custo. No OpenCode, só em leitura.</small>
+    </label>
+    <details class="control-center" open>
+      <summary>Permissões deste projeto</summary>
+      <label class="exec-check"><input type="checkbox" id="terminal-block"> Bloquear terminal dos agentes</label>
+      <label class="exec-check"><input type="checkbox" id="deploy-block"> Recusar comandos de publicação reconhecidos</label>
+      <small id="permission-note"></small>
     <label id="extra-folder-label">Acesso do Antigravity neste projeto
       <select id="extra-folder" class="input">
         <option value="">Somente o projeto</option>
@@ -356,6 +369,12 @@
       </select>
       <small>O agente pode consultar a pasta escolhida quando necessário. Desenvolvimento pode editar arquivos nela em Editar original. O conteúdo consultado pode chegar ao modelo. Para outros locais, autorize o terminal na rodada.</small>
     </label>
+    </details>
+    <details id="health" class="control-center">
+      <summary>Diagnóstico da conexão</summary>
+      <div id="health-list" role="status"></div>
+      <button class="btn-ghost" type="button" id="health-refresh">Consultar modelos novamente</button>
+    </details>
     <label>Anexar notas extras (opcional)
       <input id="vault-files" class="input" type="file" accept=".md,.txt" multiple />
       <small>Selecione as notas em Documents → Obsidian Vault. Só os arquivos escolhidos serão lidos. O conteúdo segue com o pedido e fica no histórico local.</small>

@@ -399,3 +399,91 @@ test("central recupera o diff extenso e distingue edição externa",async()=>{
     expect(item.diff).toContain("FIM")
   }finally{rmSync(root,{recursive:true,force:true})}
 })
+
+test("árvore de escrita protege arquivos novos e subpastas nas duas direções, sem travar irmãs",async()=>{
+  const {claimFiles}=await import("./locks")
+  const root=mkdtempSync(join(tmpdir(),"hotel-tree-"))
+  const a=join(root,"app"), b=join(root,"docs")
+  mkdirSync(a);mkdirSync(b)
+  const claim=(dir:string)=>claimFiles(dir,[],{tree:true})
+  try {
+    const unlock=claim(a)
+    try {
+      expect(()=>claim(root)).toThrow("sobreposta")
+      const sibling=claim(b)
+      sibling()
+    } finally { unlock() }
+    const parent=claim(root)
+    try { expect(()=>claim(a)).toThrow("sobreposta") } finally { parent() }
+  } finally { rmSync(root,{recursive:true,force:true}) }
+})
+
+test("modo econômico preserva revisão e aprovação, corta só análise pontual e compacta contexto",async()=>{
+  const root=mkdtempSync(join(tmpdir(),"hotel-economy-"))
+  const project=join(root,"app")
+  mkdirSync(project)
+  const jobs:any[]=[]
+  try {
+    const api=conectar({
+      dataDir:root,selectProject:async p=>p,snapshot:async()=>({rows:[],models:[]}),
+      sessions:{parent:async()=>"p",child:async j=>j.agent},
+      execute:async job=>{
+        jobs.push(job)
+        return {text:job.agent==="torre-revisor"?"Parecer: APROVADO":"a".repeat(8000),input:1,output:1,cost:0}
+      }
+    },project)
+    const body={project,prompt:"Ajuste o link do rodapé",mode:"edit",model:"local/teste",economy:true}
+    const roles=async(extra={})=>(await api("POST","preview",{...body,...extra}) as any).roles
+    expect(await roles()).toEqual(["engenheiro","revisor"])
+    expect(await roles({economy:false})).toContain("analista")
+    expect(await roles({gate:true})).toContain("analista")
+    expect(await roles({prompt:"Ajuste o link de login"})).toContain("arquiteto")
+    expect(await roles({team:"@analista"})).toEqual(["analista"])
+    await api("POST","run",body)
+    const state=async()=>await api("GET","state") as any
+    for(let i=0;i<120&&(await state()).run.active;i++)await Bun.sleep(25)
+    const run=(await state()).run
+    expect(run.economy).toBe(true)
+    expect(run.error).toBeNull()
+    expect(jobs.map(j=>j.agent)).toEqual(["torre-engenheiro","torre-revisor"])
+    expect(run.steps.revisor.inputs.engenheiro.length).toBeLessThan(2300)
+  } finally { rmSync(root,{recursive:true,force:true}) }
+})
+
+test("retoma só o trabalhador interrompido mesmo sem etapa completa e preserva o progresso em disco",async()=>{
+  const root=mkdtempSync(join(tmpdir(),"hotel-partial-"))
+  const project=join(root,"app")
+  mkdirSync(project)
+  try {
+    const jobs:any[]=[]
+    const run=newRun(project,{name:"par",roles:["analista"],deps:{analista:[]},waves:[["analista"]],
+      workers:{analista:2}},"Conferir","local/demo",{mode:"read"})
+    const step=run.steps.analista
+    step.status="running"
+    Object.assign(step.workers[0],{status:"done",output:"ok"})
+    Object.assign(step.workers[1],{status:"running",output:"lote 92"})
+    const dir=join(root,"torre","runs")
+    mkdirSync(dir,{recursive:true})
+    const file=join(dir,run.id+".json")
+    writeFileSync(file,JSON.stringify(run))
+    let saved=""
+    const api=conectar({
+      dataDir:root,selectProject:async p=>p,snapshot:async()=>({rows:[],models:[]}),
+      sessions:{parent:async()=>"p",child:async j=>j.agent},
+      execute:async job=>{
+        jobs.push(job)
+        job.progress?.({text:"novo progresso"})
+        saved=JSON.parse(readFileSync(file,"utf8")).steps.analista.workers[1].output
+        return {text:"ok",input:1,output:1,cost:0}
+      }
+    },project)
+    const state=async()=>await api("GET","state") as any
+    expect((await state()).recovery[0].checkpoint.partial).toEqual(["analista"])
+    await api("POST","queue/recover",{id:run.id,project})
+    for(let i=0;i<100&&(await state()).run.active;i++) await Bun.sleep(20)
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0].message).toContain("lote 92")
+    expect(saved).toBe("novo progresso")
+    expect((await state()).run.steps.analista.status).toBe("done")
+  } finally { rmSync(root,{recursive:true,force:true}) }
+})

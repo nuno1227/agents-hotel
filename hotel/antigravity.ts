@@ -96,23 +96,24 @@ export async function runAntigravity(opts:Options){
         const prev=tools.get(u.toolCallId)
         const call=calls.get(u.toolCallId)
         const writtenPaths=call.kind==="edit" && call.status==="completed"
-          ? [...(call.locations||[]).map((item:any)=>item.path),call.rawInput?.filePath,call.rawInput?.TargetFile]
+          ? [...(call.locations||[]).map((item:any)=>item.path),call.rawInput?.Path,call.rawInput?.filePath,call.rawInput?.TargetFile]
             .filter(value=>typeof value==="string" && value.length>0)
+            .map(value=>value.replace(/^\/(?=[A-Za-z]:[\\/])/,""))
           : []
         tools.set(u.toolCallId,{type:"tool",tool:u.title||prev?.tool||u.kind||"Antigravity",
-          writtenPaths,state:{status:call.status||"running"}})
+          writtenPaths:[...new Set(writtenPaths)],state:{status:call.status||"running"}})
       }else return
       opts.progress([...tools.values(),{type:"text",text}])
     }
     if(pending&&m.id===pending.id){
       const reply=pending
       pending=undefined
-      if(m.error)reply.reject(Error("Antigravity · "+m.error.message))
+      if(m.error)reply.reject(Error("Antigravity · "+(m.error.code===429?"429 · ":"")+m.error.message))
       else reply.resolve(m.result)
     }
   })
   try{
-    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"0.9.5"}})
+    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"1.2.0"}})
     const session=await rpc("session/new",{cwd:opts.cwd,mcpServers:[]})
     sessionId=session.sessionId
     if(!sessionId||!session.models?.availableModels?.some((m:any)=>m.modelId===modelId))

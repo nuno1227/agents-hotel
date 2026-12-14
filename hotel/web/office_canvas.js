@@ -1,5 +1,7 @@
 // Prédio, Maestro Orbital e Sala (portado de characters.ts + tileMap.ts)
 
+import {world,amenities,palettes} from "./life.js";
+import {trim,venue,sprite} from "./village.js";
 const TOWER_W = 164;
 const TOWER_H = 348;
 const FLOOR_TOP = 29;
@@ -58,6 +60,7 @@ const PUFF_STAMPS = {
   Buscando: [".iii...","ia..i..","i...i..","i...i..",".iiii..",".....ii","......i"],
   Rodando: ["iiiiiii","irrrrri","ii....i","i.i...i","ii..aai","i.....i","iiiiiii"],
   Ativo: ["..ii...",".iaai..","..ii...",".iiii..","iaaaai.","iiiiii.","......."],
+  "Oi!": [".......",".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."],
   Erro: ["..rr...","..rr...","..rr...","..rr...",".......","..rr...","......."],
 };
 const PUFF_COLORS = ["#514354", "#dac6bb", "#fff4d9"];
@@ -74,7 +77,7 @@ const PUFF_CAP = [
 
 function drawThoughtPuff(ctx, x, y, tool, symbol) {
   const t = typeof tool === "string" ? tool.toLowerCase() : "";
-  const caption = symbol ? "Erro" : !t ? "Hmm…"
+  const caption = symbol === "hello" ? "Oi!" : symbol ? "Erro" : !t ? "Hmm…"
     : /search|grep|glob|find/.test(t) ? "Buscando"
     : READING_TOOLS.has(t) ? "Lendo"
     : /edit|write|patch/.test(t) ? "Editando"
@@ -213,7 +216,7 @@ export class OfficeCanvas {
     this.onLiftChange = onLiftChange;
     this.waiting = new Map();
     this.dispatched = new Set();
-    this.weather = "off";
+    this.weather = "auto";
     this.attention = false;
     this.highlightRole = null;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -292,6 +295,9 @@ export class OfficeCanvas {
     if (person.status === "waiting") return "attention";
     if (person.status !== "trabalhando") return actor?.celebrateUntil > performance.now() ? "done" : "idle";
     const job = window.hotelProfiles?.[role]?.role || role;
+    if (/test|check|lint/i.test(person.tool||""))return "test";
+    if (job==="devops"||/shell|command|bash|terminal/i.test(person.tool||""))return "terminal";
+    if (job==="arquiteto"||job==="planejador")return "plan";
     if (job === "revisor") return "review";
     if (job === "analista" || job === "planejador" || job === "arquiteto" ||
         (job !== "engenheiro" && toolBadge(person.tool)?.reading)) return "read";
@@ -377,7 +383,7 @@ export class OfficeCanvas {
 
   setState({ floors, sessions }) {
     this._wake();
-    this.floors = floors || {};
+    this.floors = {...floors,...amenities};
     this.order = Object.keys(this.floors).sort((a,b) => Number(a === "lobby") - Number(b === "lobby"));
     this._rawSessions = sessions || [];
     this.sessions = this._normalizeSessions(this._rawSessions);
@@ -577,6 +583,33 @@ export class OfficeCanvas {
   _bindEvents() {
     let drag;
     let moved = false;
+    this.canvas.tabIndex = 0;
+    const label = "Hotel. Use as setas para escolher um personagem e Enter para abrir.";
+    this.canvas.setAttribute("aria-label",label);
+    this.canvas.addEventListener("keydown", e => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const move = ["ArrowDown","ArrowRight"].includes(e.key) ? 1 :
+        ["ArrowUp","ArrowLeft"].includes(e.key) ? -1 : 0;
+      if (!move && e.key !== "Enter" && e.key !== " ") return;
+      const actors = this.hitboxes.filter(h => h.kind === "facade-agent" || h.kind === "seat");
+      if (!actors.length) return;
+      e.preventDefault();
+      const i = actors.findIndex(h => h.id === this.hoveredHit?.id);
+      if (!move && i >= 0) {
+        this.onSelectAgent(actors[i].id,actors[i].role || this.role);
+        return;
+      }
+      const item=actors[i < 0 ? (move < 0 ? actors.length-1 : 0) : (i+move+actors.length)%actors.length];
+      this.hoveredHit=item;
+      const name=this.sessions.find(row=>row.id===item.id)?.title || "Agente";
+      this.canvas.setAttribute("aria-label",name+" · "+(this.floors[item.role||this.role]?.[0]||"Hotel")+". Enter para abrir.");
+      this._wake();
+    });
+    this.canvas.addEventListener("blur",()=>{
+      this.canvas.setAttribute("aria-label",label);
+      this.hoveredHit=null;
+      this._wake();
+    });
     this.canvas.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || !e.isPrimary) return;
       const {x, y} = this.pan || {x: 0, y: 0};
@@ -789,7 +822,7 @@ export class OfficeCanvas {
     }
     if (this.zoom !== this.targetZoom || this.squad?.unloading || this.role) this._wake();
     else {
-      const active = this.weather === "rain" || this.sessions.some(s => s.status === "trabalhando" || this.actors.get(s.id)?.celebrateUntil > now);
+      const active = this.sky?.weather === "rain" || this.sessions.some(s => s.status === "trabalhando" || this.actors.get(s.id)?.celebrateUntil > now);
       this._timer = setTimeout(this._wake, active ? 25 : 84);
     }
   }
@@ -806,12 +839,12 @@ export class OfficeCanvas {
 
   // The façade is a narrow strip. Keep the actors inside their own bays and
   // use the same moving anchor for the sprite, held objects and hit testing.
-  _drawBreak(ctx,idx,x,y,sp,scale,floorIndex,slot,paired) {
+  _drawBreak(ctx,idx,x,y,sp,scale,floorIndex,slot,paired,place) {
     const time = this.still ? 0 : (this.elapsed+floorIndex*5+Math.floor(slot/2)*7)%30;
     const side=slot%2 ? -1 : 1;
     const chatting=paired && time>=3 && time<11;
-    const coffee=time>=13 && time<18;
-    const resting=time>=22 && time<27;
+    const coffee=place==="cafe"||(!place&&time>=13 && time<18);
+    const resting=place==="rest"||(!place&&time>=22 && time<27);
     const offset=paired ? 2.5 : 4;
     const distance=Math.max(0,Math.min(1,(time-1)/2,(13-time)/2));
     const walking=distance>0 && distance<1;
@@ -867,7 +900,16 @@ export class OfficeCanvas {
       ctx.fillRect(x,y,w,h);
     };
     const dark="#321c28", gold="#ffd47c", paper="#fff4ce";
-    if (mood === "code") {
+    if (mood === "plan") {
+      pixel(dark,-7,-14,15,11);pixel("#497599",-6,-13,13,9);
+      pixel(paper,-5,-12,4,3);pixel(paper,2,-8,4,3);
+      pixel(gold,-2,-9,1,3);pixel(gold,-2,-7,4,1);
+      pixel("#ffb054",3+beat,-11,2,3);
+    } else if(mood==="terminal"||mood==="test"){
+      pixel(dark,-7,-14,15,11);pixel("#32445a",-6,-13,13,9);
+      for(let k=0;k<3;k++)pixel(mood==="test"?"#acf5ad":"#8cdfff",-5,-12+k*3,3+(k+beat)%3*3);
+      pixel(paper,4,-6,1,beat+1);
+    } else if (mood === "code") {
       pixel("#68e9ff24",0,-20,14,15);
       pixel(dark,5,-17,9,10);
       pixel("#193956",6,-16,7,7);
@@ -968,7 +1010,7 @@ export class OfficeCanvas {
     const tx = Math.round(x), ty = Math.round(y);
     const cx=tx+towerWidth/2;
     const ground = Math.round(ty+lobbyY);
-    const daylight = document.documentElement.dataset.theme === "light";
+    const daylight = this.sky?.day ?? true;
     this._drawSky(ctx,w,h);
     this._drawEntrance(ctx,w,h,cx,ground,towerWidth,daylight);
     const tower=this.imgs.tower;
@@ -983,16 +1025,19 @@ export class OfficeCanvas {
       for(let i=0;i<count-FLOOR_COUNT;i++)strip(FLOOR_TOP+(1+i%6)*FLOOR_STEP,lobby+FLOOR_STEP*i,FLOOR_STEP);
       strip(lobby,lobby+extra,TOWER_H-lobby);
     }
+    const hotel=this.property||{};
+    const [accent,,shade,letter]=palettes[hotel.facade]||palettes.amber;
+    trim(ctx,hotel,tx,ty,baseScale,count);
     const signX = tx + 81 * baseScale;
     ctx.save();
     ctx.translate(signX,ty);
     ctx.scale(baseScale,baseScale);
-    ctx.fillStyle="#29170f";
+    ctx.fillStyle=shade;
     ctx.fillRect(-41,7,82,12);
     ctx.textAlign="center";
     ctx.font="bold 10px monospace";
-    ctx.fillStyle="#ffe3a0";
-    ctx.fillText("AGENTS HOTEL",0,16.5,78);
+    ctx.fillStyle=letter;
+    ctx.fillText(hotel.sign||"AGENTS HOTEL",0,16.5,78);
     ctx.fillStyle="#ffbd65";
     for (const x of [-10,0,10]){
       const y=x ? 0 : -4;
@@ -1016,9 +1061,9 @@ export class OfficeCanvas {
         ctx.fillRect(mx2, Math.round(ty + 20 * baseScale), uLight, uLight);
       }
     }
-    const bulbPalette = ["#ffd97d", "#ff6e66", "#fff2cc"];
+    const bulbPalette = [accent, "#ff937e", letter];
     ctx.save();
-    for (let i=0; i<count*4; i++) {
+    for (let i=0; i<count*4 && (!hotel.decor||hotel.decor==="lights"); i++) {
       const y = Math.round(ty+(32+i*8.5)*baseScale);
       const light = 0.7+0.3*Math.cos(this.elapsed*1.7-i*0.65);
       ctx.fillStyle = bulbPalette[i%3];
@@ -1045,7 +1090,7 @@ export class OfficeCanvas {
         }
       });
     };
-    drawGarland([24, 35, 47, 59, 71, 83, 95, 107, 119, 130, 140], 27, true);
+    if(hotel.decor!=="clean")drawGarland([24, 35, 47, 59, 71, 83, 95, 107, 119, 130, 140], 27, true);
     drawGarland([28, 41, 55, 68, 82, 95, 109, 122, 135], 301+extra, false);
     // Estrela e luzes nos dois pinheirinhos da entrada
     for (const pxTree of [20, 143]) {
@@ -1081,8 +1126,24 @@ export class OfficeCanvas {
     floorEntries.forEach(([role, [label, color]], i) => {
       const ft = ty + (FLOOR_TOP + i * FLOOR_STEP) * baseScale;
       const midY = ft + 16 * baseScale;
+      const residents=this.residents||[];
+      const members=residents.filter(a=>a.room===role);
+      const away=residents.find(a=>a.id===role&&a.room!==role);
+      if(role==="lobby"&&!this.sessions.some(s=>this.groupOf(s)==="lobby")){
+        sprite(ctx,this.imgs.motion,12,tx+79*baseScale,ft+26*baseScale,0,1,Math.max(1,Math.floor(baseScale)));
+      }
+      if(amenities[role]){
+        venue(ctx,role,tx+28*baseScale,ft,baseScale,this.elapsed);
+        if(role==="cafe"){
+          const a=Math.max(1,Math.floor(baseScale));
+          sprite(ctx,this.imgs.motion,6,tx+50*baseScale,ft+28*baseScale,2,3+Math.floor(this.elapsed*2)%2,a);
+        }
+        members.slice(0,4).forEach((person,j)=>{
+          this._drawBreak(ctx,person.idx,tx+((role==="cafe"?67:43)+j*(role==="cafe"?18:24))*baseScale,ft+29*baseScale,Math.max(1,Math.floor(baseScale)),baseScale,i,j,false,role);
+        });
+      }
       const occ = this.sessions
-        .filter((s) => this.groupOf(s) === role)
+        .filter((s) => this.groupOf(s) === role && (!away||s.status==="failed"||s===rider&&atDoor<DOOR_TIME+WALK_IN_TIME))
         .sort((a, b) => (a.status !== "trabalhando") - (b.status !== "trabalhando"));
       const busyCount = occ.filter((s) => s.status === "trabalhando").length;
       const isHov = role === this.highlightRole || role === this.hoveredHit?.role ||
@@ -1127,6 +1188,13 @@ export class OfficeCanvas {
         ctx.fillRect(tx + 22 * baseScale, ft + 4 * baseScale, 3, 23 * baseScale);
       }
 
+      if(!occ.length&&!amenities[role]&&members.length){
+        this._drawBreak(ctx,members[0].idx,tx+77*baseScale,ft+29*baseScale,Math.max(1,Math.floor(baseScale)),baseScale,i,0,false);
+      }
+      if(role==="maestro"&&this.meeting?.live){
+        const party=residents.filter(a=>a.room==="meeting"&&a.id!=="maestro"&&!(trip?.unloading&&a.id===trip.floor)).slice(0,3);
+        party.forEach((a,j)=>this._drawGuest(ctx,a.idx,"read",tx+[42,63,114][j]*baseScale,ft+29*baseScale,Math.max(1,Math.floor(baseScale))));
+      }
       occ.slice(0, role === "maestro" ? 1 : 4).forEach((s, j) => {
         const idx = this.cast.get(s.id) ?? 0;
         const px = role === "maestro" ? tx + 88 * baseScale : tx + (42 + 22 * j) * baseScale;
@@ -1151,6 +1219,10 @@ export class OfficeCanvas {
           const paired = role!=="maestro" &&
             partner && this.activity(partner,role)==="idle" && !busyCount;
           drawX=this._drawBreak(ctx,idx,px,py,sp,baseScale,i,j,paired);
+          if (this.hoveredHit?.id === s.id) {
+            const bob=this.still ? 0 : Math.round(Math.sin(this.elapsed*5)*2);
+            hoveredTool=[drawX,Math.max(28,py-25*sp+bob),s,"hello"];
+          }
         }
         this.hitboxes.push({
           kind: "facade-agent",
@@ -1333,8 +1405,8 @@ export class OfficeCanvas {
   // Paint the landscape once per viewport. Only the lights move between frames.
   _drawSky(ctx, w, h) {
     const root = document.documentElement;
-    const day = root.dataset.theme === "light";
-    const key = [w,h,day,root.dataset.hotelKit].join("/");
+    const {day,phase:period,arc}=this.sky||world(new Date());
+    const key = [w,h,day,period,Math.floor(arc*144),root.dataset.hotelKit].join("/");
     if (key !== this.landscapeKey) {
       const layer = document.createElement("canvas");
       layer.width = w;
@@ -1344,10 +1416,32 @@ export class OfficeCanvas {
       this.landscapeKey = key;
     }
     ctx.drawImage(this.landscape,0,0);
-    if (this.still || this.weather === "off") return;
+    const tick=this.still?0:this.elapsed;
     ctx.save();
-    const t = this.elapsed;
-    if (this.weather === "rain") {
+    if(day&&this.sky?.weather!=="rain"){
+      ctx.fillStyle="#5a3b58aa";
+      for(let i=0;i<5;i++){
+        const x=Math.floor((tick*13+w*.21+i*14)%(w+80))-40;
+        const y=Math.floor(h*.16+Math.abs(2-i)*6+4*Math.sin(tick*.8+i*.5));
+        const lift=Math.sin(tick*4+i)>.2?-2:1;
+        ctx.fillRect(x-1,y,3,1);
+        ctx.fillRect(x-3,y+lift,2,2);ctx.fillRect(x+2,y+lift,2,2);
+      }
+    }else if(!day){
+      for(let i=0;i<w/45;i++){
+        const x=Math.floor(i*47+10*Math.sin(tick*.4+i*3));
+        const y=Math.floor(h*.88+14*Math.cos(tick*.6+i*2));
+        ctx.globalAlpha=.5+.4*Math.sin(i+tick*1.8);
+        ctx.fillStyle="#ffc94a38";ctx.fillRect(x-2,y-2,6,6);
+        ctx.fillStyle="#ffed9b";ctx.fillRect(x,y,2,2);
+      }
+    }
+    ctx.restore();
+    const climate=this.sky?.weather||this.weather;
+    if (climate==="off")return;
+    ctx.save();
+    const t = this.still?0:this.elapsed;
+    if (climate === "rain") {
       ctx.fillStyle = "#24375336";
       ctx.fillRect(0,0,w,h);
       ctx.fillStyle = "#cce9ff75";
@@ -1361,7 +1455,7 @@ export class OfficeCanvas {
       ctx.restore();
       return;
     }
-    if (this.weather === "fog") {
+    if (climate === "fog") {
       const mist=ctx.createLinearGradient(0,h*.25,0,h);
       mist.addColorStop(0,"#e3dbff00");
       mist.addColorStop(.65,"#e3dbff65");
@@ -1404,7 +1498,7 @@ export class OfficeCanvas {
     let seed = 1327;
     const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
     const sky = c.createLinearGradient(0,0,0,h);
-    const stops = day ? ["#86aad6","#f8c5a1","#ffdfaf","#ffe6ad"] : ["#17162f","#593357","#da7361","#ffbd77"];
+    const stops = this.sky?.twilight ? ["#58518e","#d5828c","#ffad7e","#ffe8a7"] : day ? ["#86aad6","#f8c5a1","#ffdfaf","#ffe6ad"] : ["#17162f","#593357","#da7361","#ffbd77"];
     [0,.42,.67,.82].forEach((t,i)=>sky.addColorStop(t,stops[i]));
     c.fillStyle = sky;
     c.fillRect(0,0,w,h);
@@ -1426,7 +1520,8 @@ export class OfficeCanvas {
       c.fillStyle = day ? "#fff7dca8" : "#ffb57740";
       c.fillRect(x-10,y+3,span+22,2);
     }
-    const mx=Math.round(w*.815), my=Math.round(h*.18), r=Math.max(12,Math.min(w,h)*.039);
+    const arc=this.sky?.arc??.5;
+    const mx=Math.round(w*(.09+.82*arc)), my=Math.round(h*(.36-.25*Math.sin(Math.PI*arc))), r=Math.max(12,Math.min(w,h)*.039);
     const halo=c.createRadialGradient(mx,my,0,mx,my,r*4.8);
     halo.addColorStop(0,"#fff7cc59");
     halo.addColorStop(1,"#ffefcb00");
@@ -1665,6 +1760,8 @@ export class OfficeCanvas {
         bubbles.push([x, y - 32 * n, row, "!"]);
       } else if (isBusy) {
         bubbles.push([x, y - 32 * n, row]);
+      } else if (isHov && mood === "idle") {
+        bubbles.push([x, Math.max(28,y - 32 * n), row, "hello"]);
       }
       if (n >= 1.5) {
         const title = (row.title || "Sessão").slice(0, 14);

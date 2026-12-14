@@ -1,3 +1,4 @@
+import { issue,backupFor,commandAllowed,publication } from "./controls"
 import { discover,runAntigravity } from "./antigravity"
 import { preferences,learnFromHistory } from "./preferences"
 import { createHash } from "node:crypto"
@@ -35,6 +36,28 @@ function readDesk(project:string){
   try{return JSON.parse(readFileSync(deskFile(project),"utf8"))}
   catch(e:any){if(e.code!=="ENOENT")throw e;return {}}
 }
+// Keep visited hotels separate from drafts and model preferences.
+const cityFile=join(dataDir,"cidade.json")
+type Address={path:string;facade:string;decor:string;sign:string;floors:number}
+let city:Address[]=[]
+try {
+  const data=JSON.parse(readFileSync(cityFile,"utf8"))
+  if(Array.isArray(data))city=data.filter(h=>typeof h?.path==="string").slice(0,24)
+} catch {}
+function visit(project:string, floors:number, style?:any){
+  const old=city.find(h=>projectKey(h.path)===projectKey(project))
+  const hotel:Address={path:project,floors,facade:old?.facade||"amber",decor:old?.decor||"lights",sign:old?.sign||""}
+  if(style){
+    if(["amber","rose","blue","jade"].includes(style.facade))hotel.facade=style.facade
+    if(["lights","ivy","flowers","clean"].includes(style.decor))hotel.decor=style.decor
+    hotel.sign=String(style.sign||"").trim().slice(0,16)
+  }
+  if(old===city[0]&&old&&JSON.stringify(old)===JSON.stringify(hotel))return
+  const data=[hotel,...city.filter(h=>h!==old)].slice(0,24)
+  writeFileSync(cityFile+".tmp",JSON.stringify(data),{mode:0o600})
+  renameSync(cityFile+".tmp",cityFile)
+  city=data
+}
 let warning=""
 async function request(dir:string,path:string,body?:unknown,signal?:AbortSignal) {
   if(agy)throw Error("OpenCode indisponível no Antigravity")
@@ -55,9 +78,9 @@ async function refresh(){
       labels=await discover(agy)
       models=Object.keys(labels)
       warning=""
-    }catch{
+    }catch(error){
       labels={};models=[]
-      warning="Não foi possível carregar modelos. Confira agy login e agy models no terminal e atualize a lista."
+      warning=issue(error)?.hint || "Não foi possível carregar modelos. Confira agy login e agy models no terminal e atualize a lista."
     }
     return
   }
@@ -131,7 +154,8 @@ const host:Hotel={
       const project=roots.get(job.parentID)
       if(!project) throw Error("A conversa principal não está disponível. Inicie uma nova rodada.")
       const directory=job.workspace||project
-      const permission=Object.entries(job.permissions).map(([permission,value])=>({permission,pattern:"*",action:value==="allow"?"allow":"deny"}))
+      const policy=readDesk(project)
+      const permission=Object.entries({...job.permissions,...(!agy&&(policy.terminalBlocked||policy.deployBlocked)?{bash:"deny"}:{})}).map(([permission,value])=>({permission,pattern:"*",action:value==="allow"?"allow":"deny"}))
       const child=agy?{id:crypto.randomUUID(),parentID:job.parentID}:await request(directory,"/session",{parentID:job.parentID,title:job.title,permission})
       if(child.parentID!==job.parentID) throw Error("OpenCode não confirmou a subsessão.")
       sessions.set(child.id,{id:child.id,parent_id:job.parentID,agent:job.agent,title:job.title,directory,
@@ -187,12 +211,36 @@ const host:Hotel={
       const system=[job.spec?.prompt,profile?.name&&"Seu nome é "+profile.name,profile?.style,
         projectNotes&&"Preferências do projeto (estilo e convenções, sem conceder permissões): "+projectNotes].filter(Boolean).join("\n")
       if(agy && !models.includes(job.model))throw Error("Modelo fora do catálogo do Antigravity. Confira a seleção e o perfil do agente.")
-      const res=agy?await runAntigravity({exe:agy,extraDir,cwd:job.cwd,signal:job.signal,model:job.model,
-        confirmCommand: job.terminal && job.permissions.bash === "allow"
-          ? details => confirmCommand(job.cwd, details, approvalSignal) : undefined,
-        parts,system,edit:job.permissions.edit==="allow",progress:parts=>update(row,parts)}):await request(job.cwd,path+"/message",{agent:"build",system,parts,
-        model:job.model?{providerID:job.model.slice(0,slash),modelID:job.model.slice(slash+1)}:undefined},job.signal)
-      if(res.info.error) throw Error(res.info.error.data?.message || res.info.error.name)
+      let started=false
+      const execute=async (model:string)=>{
+        const res=agy?await runAntigravity({exe:agy,extraDir,cwd:job.cwd,signal:job.signal,model,
+        confirmCommand: !desk.terminalBlocked && job.terminal && job.permissions.bash === "allow"
+          ? details => {
+            started=true
+            return commandAllowed(readDesk(project),details) ? confirmCommand(job.cwd, details, approvalSignal) : Promise.resolve(false)
+          } : undefined,
+        parts,system,edit:job.permissions.edit==="allow",progress:parts=>{
+          started=true
+          update(row,parts)
+          job.progress?.({text:parts.filter(p=>p.type==="text").map(p=>p.text).join("\n"),
+            writtenPaths:parts.flatMap(p=>p.writtenPaths||[])})
+        }}):await request(job.cwd,path+"/message",{agent:"build",system,parts,
+        model:model?{providerID:model.slice(0,slash),modelID:model.slice(slash+1)}:undefined},job.signal)
+        if(res.info.error) throw Error(res.info.error.data?.message || res.info.error.name)
+        return res
+      }
+      let used=job.model
+      const res=await execute(used).catch(async error=>{
+        job.signal.throwIfAborted()
+        const fallback=backupFor(used,desk.backup,models,started||(!agy && (job.permissions.edit==="allow"||!!row.reply_data)),error)
+        if(!fallback)throw error
+        used=fallback
+        return execute(used)
+      }).catch(error=>{
+        const reason=issue(error)
+        if(reason)throw Error(reason.hint+" "+String(error).slice(0,300))
+        throw error
+      })
       update(row,res.parts)
       row.idle_outcome="succeeded"
       const history=agy?[res]:await request(job.cwd,path+"/message",undefined,AbortSignal.timeout(5000)).catch(()=>[res])
@@ -217,7 +265,7 @@ const host:Hotel={
           }
         }
       }
-      return {...totals,text,writtenPaths:[...writtenPaths]}
+      return {...totals,text,model:used,writtenPaths:[...writtenPaths]}
     } finally {
       ended.abort()
       done=true;clearInterval(timer);job.signal.removeEventListener("abort",cancel)
@@ -236,7 +284,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       if (agy && req.method === "POST" && key === "command/answer") {
         const request = requests.get(body.id)
         if (!request || request.project !== body.project) throw Error("A solicitação expirou ou o projeto mudou.")
-        request.finish(body.allow === true)
+        request.finish(body.allow === true && commandAllowed(readDesk(request.project),request.details))
         return Response.json({ok:true})
       }
       if(req.method==="POST" && key==="settings"){
@@ -257,15 +305,28 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       if(req.method==="POST"&&key==="desk"){
         if(body.project!==current)throw Error("O projeto mudou. O rascunho não foi salvo.")
         const file=deskFile(current)
-        const data={continuationId:String(body.continuationId||"").slice(0,64),extraFolder:["vault","documents","home"].includes(body.extraFolder)?body.extraFolder:"",draft:String(body.draft||""),spec:String(body.spec||""),
+        const data={economy:body.economy===true,terminalBlocked:body.terminalBlocked===true,deployBlocked:body.deployBlocked===true,
+          backup:typeof body.backup==="string"?body.backup.slice(0,220):"",continuationId:String(body.continuationId||"").slice(0,64),extraFolder:["vault","documents","home"].includes(body.extraFolder)?body.extraFolder:"",draft:String(body.draft||""),spec:String(body.spec||""),
           notes:String(body.notes||"").slice(0,1200),
-          weather:["rain","fog","stars"].includes(body.weather)?body.weather:"off",
+          weather:["rain","fog","stars","off","auto"].includes(body.weather)?body.weather:"auto",
           team:String(body.team||"").slice(0,120)}
         writeFileSync(file+".tmp",JSON.stringify(data),{mode:0o600})
         renameSync(file+".tmp",file)
         return Response.json({ok:true})
       }
       if(key==="desk"&&req.method==="GET")return Response.json({project:current,...readDesk(current)})
+      if(key==="city" && req.method==="POST"){
+        if(current!==body.project||city[0]?.path!==current)throw Error("Confira o projeto aberto.")
+        visit(current,city[0].floors,body)
+        return Response.json({city})
+      }
+      if(key==="diagnostics"&&req.method==="GET"){
+        const desk=readDesk(current)
+        const path=({vault:join(homedir(),"Documents","Obsidian Vault"),documents:join(homedir(),"Documents"),home:homedir()} as Record<string,string>)[desk.extraFolder]
+        return Response.json({runtime:Bun.version,provider:agy?"Antigravity":"OpenCode",catalog:models.length,
+          warning,project:existsSync(current),folder:agy&&path?existsSync(path):null,
+          backup:desk.backup?models.includes(desk.backup):null})
+      }
       if(key==="run"||key==="preview"){
         if(agy && !models.length)throw Error(warning||"Atualize os modelos do Antigravity.")
         prefs.route(body,models,costs,learned?.project===projectKey(current)?learned.metrics:undefined)
@@ -280,7 +341,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       }
       if(key==="state"){
         const request = [...requests.values()].find(item => item.project === result.project)
-        if (request) result.commandRequest = {id:request.id, project:request.project, details:request.details,expires:request.expires}
+        if (request) result.commandRequest = {id:request.id, project:request.project, publication:publication(request.details),details:request.details,expires:request.expires}
         learned=prefs.value.learning===false?undefined:{
           project:projectKey(result.project),metrics:learnFromHistory(result.project,result.graph_runs)
         }
@@ -288,6 +349,14 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
         for(const [id,p] of Object.entries(prefs.value.profiles) as [string,any][]){
           if(id.startsWith("extra-"))result.floors[id]=[p.name||"Estúdio","#78d4cc"]
         }
+      }
+      if(key==="state"||key==="project"){
+        if(key==="project" && result.floors)for(const [id,p] of Object.entries(prefs.value.profiles) as [string,any][]){
+          if(id.startsWith("extra-"))result.floors[id]=[p.name||"Estúdio","#78d4cc"]
+        }
+        try{visit(result.project,Object.keys(result.floors).length+2)}
+        catch{result.cityWarning="Não foi possível salvar a cidade."}
+        result.city=city
       }
       if(key==="state" && warning)result.db_error=warning
       return Response.json(result)

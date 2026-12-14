@@ -30,20 +30,21 @@ exports.activate = function (ctx) {
     }
     if (antigravity) args.push("--antigravity");
     const child = spawn("py", ["-3","-I",...args], {cwd:root,windowsHide:true,stdio:["pipe","pipe","ignore"]});
-    let disposed = false, busy = false;
+    let disposed = false, busy = false, missing = "";
     view.onDidDispose(() => { disposed = true; child.stdin.end(); });
     child.stdin.on("error",()=>{});
     const fail = () => {
-      if (!disposed) w.html = busy
+      if (!disposed) w.html = missing ? "<p>Dependências ausentes ou fora do PATH — "+missing+". Instale e reabra a janela.</p>" : busy
         ? "<p>O Hotel já está aberto. Use a janela ativa ou encerre-a antes de abrir outra.</p>"
         : antigravity ? "<p>Não foi possível iniciar o Hotel. Confira Python 3 com Tk, Bun e o Antigravity CLI (agy). Execute agy login e agy models no terminal e reabra a aba.</p>"
         : "<p>Não foi possível iniciar. Confira Python 3 com Tk, Bun e OpenCode no PATH e reabra a aba.</p>";
     };
-    child.once("error",fail);
+    child.once("error",err=>{if(err.code==="ENOENT")missing="Python 3 (py)";fail()});
     child.once("exit",fail);
     readline.createInterface({input:child.stdout}).once("line", url => {
       if (disposed) return;
       const nonce = require("node:crypto").randomBytes(18).toString("hex");
+      if (/^missing:[A-Za-z, ]+$/.test(url)) {missing=url.slice(8); fail();return}
       if (url === "busy") { busy = true; fail(); return; }
       if (!/^http:\/\/127\.0\.0\.1:\d+\/(enter|entrar)\/[\w-]+$/.test(url)) return fail();
       w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>body.vscode-dark,body.vscode-high-contrast{color-scheme:dark}body.vscode-light,body.vscode-high-contrast-light{color-scheme:light}iframe{color-scheme:inherit}html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:var(--vscode-editor-background)}</style><iframe title="Agents Hotel" allow="autoplay; encrypted-media" src="${url}"></iframe>${full ? bridge(view,new URL(url).origin,nonce) : ""}`;

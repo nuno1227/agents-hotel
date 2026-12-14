@@ -75,10 +75,41 @@ const SOUNDS = {
   },
 };
 
+let bed;
+export function ambience(kind){
+  if(bed?.kind===kind && enabled)return;
+  if(bed){
+    const {source,gain}=bed;
+    gain.gain.setTargetAtTime(0,ctx.currentTime,.12);
+    source.stop(ctx.currentTime+.6);
+    bed=null;
+  }
+  if(!kind||!enabled||document.hidden)return;
+  const ac=ensureCtx();
+  if(!ac)return;
+  const buffer=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate);
+  const data=buffer.getChannelData(0);
+  let wind=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/ac.sampleRate,noise=Math.random()*2-1;
+    wind=.985*wind+.015*noise;
+    const bell=Math.sin(Math.PI*(t%3)/3)**4;
+    data[i]=kind==="rain"?noise*.15+wind*.5:
+      wind*.62+bell*.035*Math.sin(Math.PI*2*(kind==="night"?880:t<3?330:440)*t);
+  }
+  const source=ac.createBufferSource(),gain=ac.createGain();
+  source.buffer=buffer;source.loop=true;
+  gain.gain.value=0;
+  gain.gain.setTargetAtTime(.19,ac.currentTime,.45);
+  source.connect(gain).connect(ac.destination);
+  source.start();
+  bed={source,gain,kind};
+}
 export const sfx = {
   isEnabled: () => enabled,
   toggle() {
     enabled = !enabled;
+    if(!enabled)ambience(null);
     try { localStorage.setItem("torre_sfx", enabled ? "1" : "0"); } catch (_) {}
     if (enabled) { ensureCtx(); this.play("click"); }
     return enabled;

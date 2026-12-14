@@ -1,0 +1,51 @@
+export const palettes={
+  amber:["#ffbf72","#b86441","#582936","#ffedbf"],
+  rose:["#ffa3ad","#bb5166","#542743","#ffead8"],
+  blue:["#97ceff","#5067ac","#2c2959","#e4faff"],
+  jade:["#8bdcbc","#387c79","#193942","#ffeab4"]
+};
+export const amenities={cafe:["Cafeteria","#f5ba78"],rest:["Descanso","#b6acfa"]};
+export function seed(value){
+  let n=17;
+  for(const c of value)n=(Math.imul(n,31)+c.charCodeAt(0))>>>0;
+  return n;
+}
+export function world(date,choice="auto",project=""){
+  const hour=date.getHours()+date.getMinutes()/60;
+  const day=hour>=6&&hour<18;
+  const twilight=hour>=5&&hour<8||hour>=17&&hour<20;
+  const phase=twilight?(hour<12?"Amanhecer":"Entardecer"):day?"Dia":"Noite";
+  const cycle=Math.floor(date.getTime()/1200000);
+  const weather=choice==="auto"?["off","rain","off","fog",day?"off":"stars","off","off","rain"][(cycle+seed(project))%8]:choice;
+  const arc=((hour+6)%12)/12;
+  return {day,phase,weather,hour,arc,twilight};
+}
+const traits=[["Leitor","rest","Leitura"],["Barista","cafe","Café"],["Sociável","cafe","Conversa"],["Tranquilo","rest","Pausa"]];
+export function roster(state,now){
+  const meeting=conference(state);
+  const active=new Set((state.graph_runs||[]).filter(r=>r.active).flatMap(r=>Object.keys(r.steps).filter(k=>r.steps[k].status==="running")));
+  for(const s of state.sessions||[])if(s.status==="trabalhando")active.add(s.agent?.replace(/^torre-/,""));
+  return Object.entries(state.floors).filter(([id])=>id!=="lobby").map(([id,[label]],i)=>{
+    const profile=state.hotel?.profiles?.[id];
+    const name=profile?.name||label, n=seed(id+name);
+    const [trait,place,habit]=traits.find(a=>a[0]===profile?.habit)||traits[n%4];
+    const working=active.has(id)||id==="maestro"&&state.graph_runs?.some(r=>r.active);
+    const gathered=meeting?.live&&meeting.roles.includes(id);
+    const away=!working&&!gathered&&id!=="maestro"&&((Math.floor(now/15000)+i*2)%7<2);
+    return {id,name,trait,habit,idx:profile?.palette??n%15,room:gathered?"meeting":away?place:id,
+      action:gathered?"Em reunião":working?"Trabalhando":away?habit:"Disponível"};
+  });
+}
+// A meeting represents an actual handoff, revision or approval, never an invented conversation.
+export function conference(state){
+  const runs=state.graph_runs||[];
+  const run=runs.find(r=>r.active&&r.awaiting)||runs.find(r=>r.active&&Object.keys(r.steps).length>1)||runs.find(r=>Object.keys(r.steps).length>1);
+  if(!run)return null;
+  const entries=Object.entries(run.steps);
+  const running=entries.filter(([,s])=>s.status==="running");
+  const ready=entries.filter(([,s])=>s.status==="done");
+  const roles=[...new Set([...(run.awaiting?["maestro"]:[]),...running.map(([k])=>k),...ready.reverse().map(([k])=>k)])];
+  const handoff=running.some(([,s])=>s.deps?.some(id=>run.steps[id]?.status==="done"));
+  const live=!!run.active&&roles.length>=2&&!!(run.awaiting||handoff||run.team==="__meeting__");
+  return {run,live,roles,title:run.awaiting?"Decisão pendente":live?"Equipe em coordenação":run.active?"Preparando o repasse":"Último repasse"};
+}
