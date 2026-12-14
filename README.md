@@ -1,27 +1,66 @@
+<div align="center">
+
 # Agents Hotel
 
-Um hotel em pixel art para acompanhar seus agentes locais. Cada sessão aparece como um personagem. Deixe o hotel aberto na IDE e veja quem voltou ao trabalho enquanto você alterna entre projetos.
+**Uma equipe de IA em um hotel de pixel art.**
 
-![Hotel com três sessões de demonstração](docs/escritorio.png)
+[Baixar extensão](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Instalador do NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe) · [Novidades](CHANGELOG.md)
 
-**Navegação:** segure o botão esquerdo e arraste o cenário para mover a câmera. Um clique simples seleciona o personagem. No editor de layout, use o botão do meio para arrastar a câmera.
+![Prédio do Agents Hotel com oito andares e painel lateral de entregas](docs/hotel.png)
 
-## Check-in com uma frase
+</div>
 
-Veja as [novidades por versão](CHANGELOG.md). O hotel restaura o cenário salvo em `%LOCALAPPDATA%\Agents Hotel\layout.json`; para fazer uma cópia, use **Settings → Export Layout**.
+Escreva um pedido e acompanhe o trabalho de cada especialista. O elevador mostra quem recebeu a tarefa e o que já foi entregue. Abra um andar para conversar com a equipe ou mudar a posição dos móveis.
 
-No Windows, o hotel reconhece a janela do GambiarraInfinite, Antigravity App ou Codex App, mesmo minimizada. Um personagem representa cada app aberto. Serviços auxiliares sem janela não contam. A presença indica apenas que o app está aberto; atividade depende de eventos da sessão.
+## Onde usar
 
-> Instale o Agents Hotel: https://github.com/nuno1227/agents-hotel. Pergunte onde quero abrir o hotel e qual agente quero acompanhar.
+| Ambiente | Como abrir | De onde vêm os modelos |
+| --- | --- | --- |
+| [NZ Code para Windows](https://github.com/nuno1227/nzcode) | **Agents Hotel** na barra lateral, já incluído | Provedores conectados na IDE |
+| VS Code ou Antigravity IDE para Windows | Instale o VSIX e abra **Agents Hotel: Abrir hotel** | OpenCode local |
+| Outra IDE com terminal local no Windows | Rode o lançador abaixo. O painel abre no navegador | OpenCode local |
+| Monitor clássico | **Agents Hotel: Monitor clássico** na paleta de comandos | Acompanha atividade local sem iniciar uma equipe |
 
-A [skill de instalação](skills/agents-hotel/SKILL.md) orienta a IA no seu computador. O projeto é público e requer Windows e Python 3 (`py -3`).
+O NZ Code tem uma integração própria. A extensão e o lançador funcionam de forma independente. As contas e o histórico do NZ Code ficam separados. Compatibilidade com terminal significa que a IDE pode executar o lançador. Para mostrar o prédio dentro do editor, é preciso suporte à extensão.
 
-## Onde abrir
+## Comece em poucos minutos
 
-- **Na IDE:** baixe [agents-hotel.vsix](agents-hotel.vsix). No Antigravity IDE ou VS Code desktop, abra **Extensões → ⋯ → Install from VSIX…**. Use `Ctrl+Shift+P` → **Agents Hotel: Abrir hotel**. Quem já tinha a extensão pode instalar por cima e recarregar a janela. Cursor e Windsurf podem usar o mesmo procedimento se a versão instalada aceitar VSIX e a API VS Code 1.85+; a integração visual nesses editores ainda não foi validada.
-- **Fora da IDE:** extraia o projeto inteiro e dê dois cliques em **`Agents Hotel.pyw`**. Com Python e Tkinter instalados, o mesmo hotel abre no navegador local. A pequena janela de controle permite reabrir ou encerrar o serviço. Não precisa de terminal.
+Para a versão independente ou a extensão, use Windows x64 com Python 3.11 ou superior, Tk e o lançador `py`, Bun e OpenCode disponíveis no terminal. Instale o Git para trabalhar com cópias. Confira os comandos antes de abrir a IDE.
 
-## Quem pode aparecer no hotel?
+```powershell
+py -3 -c "import tkinter"
+bun --version
+opencode --version
+opencode auth login
+```
+
+**Na IDE** · Baixe o [VSIX](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix). Em Extensões, abra o menu **⋯ → Instalar do VSIX**. Recarregue a janela e use **Ctrl + Shift + P → Agents Hotel: Abrir hotel**. A extensão usa a API do VS Code 1.85 ou superior e requer um espaço de trabalho confiável.
+
+**Pelo terminal** · No PowerShell, execute os comandos abaixo ou [baixe o ZIP](https://github.com/nuno1227/agents-hotel/archive/refs/heads/main.zip), extraia a pasta inteira e abra `agents-hotel.cmd`.
+
+```powershell
+git clone https://github.com/nuno1227/agents-hotel.git
+cd agents-hotel
+.\agents-hotel.cmd
+```
+
+Mantenha a aba ou janela de controle aberta durante a execução. Abra uma instância por vez para evitar agendamentos duplicados. Para atualizar uma cópia clonada, use `git pull --ff-only` na pasta do projeto.
+
+## Primeiro pedido
+
+1. Selecione uma pasta de projeto em **Escolher projeto**.
+2. Em **Hotel e IA**, escolha um provedor. Você pode atribuir modelos diferentes a tarefas simples, complexas ou de revisão.
+3. Selecione **Só analisar** e experimente o pedido abaixo.
+
+> Leia o projeto e explique por onde começar. Liste três melhorias pequenas e diga como testar cada uma.
+
+4. Veja o repasse no elevador e confira as respostas em **Tarefas**. Para personalizar uma sala, clique no andar, abra **Layout** e salve antes de sair.
+
+**Editar original** permite alterar arquivos e executar comandos. Use esse modo em projetos confiáveis, de preferência com as mudanças anteriores salvas no Git. O provedor escolhido pode receber o pedido e o conteúdo necessário para executá-lo. Não inclua senhas nem chaves nos pedidos.
+
+## Monitor clássico
+
+![Sala do monitor clássico com personagens de demonstração](docs/escritorio.png)
 
 | Agente | Sinal observado no seu computador |
 |---|---|
@@ -36,3 +75,10 @@ Nos adaptadores por arquivo, atividade significa **gravação recente**, não ne
 ![Ajustes do hotel](docs/ajustes.png)
 
 *Capturas da interface em execução com dados de demonstração.* O serviço escuta em `127.0.0.1`; os adaptadores por arquivo usam metadados, sem enviar o texto das conversas ao painel.
+
+## Código e licença
+
+- [Motor e serviço local](hotel/) · [Interface do prédio](hotel/web/) · [Extensão](ide/) · [Editor das salas](fonte/webview-ui/)
+- [Guia técnico e testes](hotel/README.md) · [Histórico de versões](CHANGELOG.md)
+
+Agents Hotel é open source sob a [licença MIT](LICENSE). O escritório usa o trabalho de [Pixel Agents](fonte/LICENSE), de Pablo De Lucca. As imagens mostram dados de demonstração. O NZ Code é distribuído separadamente como instalador.

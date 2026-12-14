@@ -252,18 +252,35 @@ export function dispatchMockMessages(): void {
   startGambiarra(dispatch);
 }
 
+export interface GambiarraSession {
+  agentId: number;
+  session: string;
+  source: string;
+  target?: string;
+  promptable?: boolean;
+  channel?: string | null;
+  promptHint?: string;
+  cwd?: string;
+  activity?: string;
+  tool?: string | null;
+  at?: number;
+}
+
 let connected = false;
 function startGambiarra(send: (msg: unknown) => void) {
   if (connected) return;
   connected = true;
-  const sessions = new Map<string, { id: number; last: string; tool?: string }>();
+  const sessions = new Map<string, { id: number; last: string; tool?: string; meta?: GambiarraSession }>();
   let nextId = 1;
   async function sync() {
     try {
       const token = new URLSearchParams(location.hash.slice(1)).get('ga');
       const response = await fetch('/sessoes', { cache: 'no-store', headers: token ? {Authorization:'Bearer '+token} : {} });
       if (!response.ok) throw Error(String(response.status));
-      const rows = await response.json() as Array<{session:string; id:string; tool:string|null; activity:string; source?:string; errorAt?:number}>;
+      const rows = await response.json() as Array<{
+        session:string; id:string; tool:string|null; activity:string; source?:string; errorAt?:number;
+        target?:string; promptable?:boolean; channel?:string|null; promptHint?:string; cwd?:string; at?:number;
+      }>;
       window.dispatchEvent(new CustomEvent('ga-status',{detail:rows.length?'':'Aguardando conversa'}));
       const present = new Set(rows.map(row => row.session));
       for (const [key,agent] of sessions) {
@@ -275,6 +292,9 @@ function startGambiarra(send: (msg: unknown) => void) {
               send({type:'agentStatus',id:agent.id,status:'waiting'});
               agent.tool = undefined;
               agent.last = 'absent:idle';
+            }
+            if (agent.meta) {
+              agent.meta = { ...agent.meta, activity: 'repouso', tool: null };
             }
             continue;
           }
@@ -289,6 +309,19 @@ function startGambiarra(send: (msg: unknown) => void) {
           sessions.set(row.session, agent);
           send({type:'agentCreated', id:agent.id, directoryName:row.session.startsWith('desktop:') ? row.source : (row.source || 'Gambiarra')+' · '+row.session.slice(-6)});
         }
+        agent.meta = {
+          agentId: agent.id,
+          session: row.session,
+          source: row.source || 'GambiarraInfinite',
+          target: row.target,
+          promptable: row.promptable,
+          channel: row.channel,
+          promptHint: row.promptHint,
+          cwd: row.cwd,
+          activity: row.activity,
+          tool: row.tool,
+          at: row.at,
+        };
         if (row.errorAt) angryUntil.set(agent.id,row.errorAt+4000);
         if (agent.last === row.id) continue;
         agent.last = row.id;
@@ -299,8 +332,15 @@ function startGambiarra(send: (msg: unknown) => void) {
           send({type:'agentStatus', id, status:'waiting'});
           agent.tool = undefined;
         } else {
-          const raw = row.tool || 'tool';
-          const toolName = ({read:'Read', grep:'Grep',glob:'Glob', patch:'Edit',write:'Write',shell:'Bash'} as Record<string,string>)[raw] || raw;
+          const raw = (row.tool || 'tool').toLowerCase();
+          const toolName = ({
+            read:'Read', read_file:'Read', view_file:'Read',
+            grep:'Grep', grep_search:'Grep', search:'Grep',
+            glob:'Glob', find_by_name:'Glob', list_dir:'Glob',
+            patch:'Edit', apply_patch:'Edit', edit:'Edit', replace_file_content:'Edit', multi_replace_file_content:'Edit',
+            write:'Write', write_to_file:'Write', create_file:'Write',
+            shell:'Bash', bash:'Bash', exec:'Bash', exec_command:'Bash', run_command:'Bash',
+          } as Record<string,string>)[raw] || row.tool || 'tool';
           if (agent.tool !== toolId) send({type:'agentToolStart',id,toolId,toolName,status:toolName});
           agent.tool = toolId;
           if (row.activity === 'fim') {
@@ -309,6 +349,8 @@ function startGambiarra(send: (msg: unknown) => void) {
           }
         }
       }
+      const list = Array.from(sessions.values()).map(s => s.meta).filter((m): m is GambiarraSession => Boolean(m));
+      window.dispatchEvent(new CustomEvent('ga-sessions', { detail: list }));
     } catch (error) { window.dispatchEvent(new CustomEvent('ga-status',{detail:'Monitor indisponível'})); console.warn('Gambiarra: monitor indisponível', error); }
     window.setTimeout(sync, 1000);
   }

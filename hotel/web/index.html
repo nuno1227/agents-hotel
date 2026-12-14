@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agents Hotel</title>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./concierge.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand-group">
+      <img class="brand-logo" src="./art/guest0.png" alt="" width="32" height="32" />
+      <span class="brand">Agents Hotel</span>
+      <span id="project-badge" class="project-badge">…</span>
+      <button type="button" id="btn-source-project" class="btn-ghost" hidden>Voltar ao original</button>
+    </div>
+    <nav class="tabs" aria-label="Navegação principal">
+      <button class="tab active" data-tab="predio">Prédio</button>
+      <button class="tab" data-tab="grafo">Equipes</button>
+      <button class="tab" data-tab="tarefas">Tarefas</button>
+      <button class="tab" data-tab="atividade">Atividade</button>
+    </nav>
+    <div class="header-actions">
+      <button id="btn-needs-you" class="btn-needs hidden" type="button" title="Etapa aguardando sua aprovação"><span class="needs-dot"></span>Precisa de você (<span id="needs-count">0</span>)</button>
+      <button class="btn-ghost" id="concierge">Hotel e IA</button>
+      <button id="btn-sound" class="btn-ghost" type="button" title="Efeitos sonoros" aria-label="Alternar efeitos sonoros"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="muted" d="m16 9 6 6m0-6-6 6"/></svg></button>
+      <button id="btn-search" class="btn-ghost" title="Buscar (Ctrl+K)">Buscar <kbd>Ctrl+K</kbd></button>
+      <button id="btn-project" class="btn-ghost">Escolher projeto…</button>
+      <button id="btn-close-ide" class="btn-ghost hidden" type="button" title="Voltar ao IDE (Esc)"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Voltar</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- PRÉDIO -->
+    <section id="view-predio" class="view active">
+      <div class="predio-topbar">
+        <button id="btn-back-tower" class="btn-ghost hidden">‹ Todas as áreas</button>
+        <span id="predio-status" class="predio-status">Carregando…</span>
+        <select id="hotel-floor" class="btn-ghost" aria-label="Ir para um andar"></select><div class="office-zoom" role="group" aria-label="Zoom do cenário">
+          <button id="office-zoom-out" class="btn-ghost" aria-label="Diminuir zoom">−</button>
+          <button id="office-zoom-reset" class="btn-ghost" aria-label="Restaurar zoom">100%</button>
+          <button id="office-zoom-in" class="btn-ghost" aria-label="Aumentar zoom">+</button>
+        </div>
+      </div>
+      <div class="predio-stage">
+        <canvas id="office-canvas"></canvas><iframe hidden id="hotel-room" title="Sala interativa"></iframe>
+          <dialog id="lift-detail" aria-labelledby="lift-detail-title">
+            <form method="dialog"><button class="btn-ghost">Fechar</button></form>
+            <h3 id="lift-detail-title"></h3>
+            <div id="lift-response-actions" hidden>
+              <button id="lift-response-copy" class="btn-ghost" type="button" disabled>Copiar texto</button>
+              <button id="lift-response-download" class="btn-ghost" type="button" disabled>Baixar .md</button>
+              <span id="lift-response-status" role="status"></span>
+            </div>
+            <div id="lift-detail-body" class="md"></div>
+          </dialog>
+        <aside id="room-drawer" class="room-drawer hidden">
+          <div class="drawer-head">
+            <div>
+              <div id="drawer-floor-name" class="drawer-title">ANDAR</div>
+              <div id="drawer-floor-sub" class="drawer-sub">0 sessões</div>
+            </div>
+          </div>
+          <div id="drawer-list" class="drawer-list"></div>
+          <div id="drawer-detail" class="drawer-detail hidden">
+            <div class="detail-head">
+              <span id="detail-title" class="detail-title"></span>
+              <div class="detail-head-actions">
+                <button id="btn-detail-ide" class="btn-icon hidden" type="button" title="Abrir sessão na IDE">↗</button>
+                <button id="btn-detail-tarefas" class="btn-icon" type="button" title="Ver completo em Tarefas">⤢</button>
+                <button id="btn-close-detail" class="btn-icon" type="button" title="Fechar">×</button>
+              </div>
+            </div>
+            <div id="detail-tools" class="detail-tools"></div>
+            <div id="detail-answer" data-scrollable class="detail-answer md"></div>
+          </div>
+        </aside>
+      <aside id="service-lift" aria-label="Elevador de serviço">
+        <header class="lift-header">
+          <button id="lift-maestro" type="button" title="Entrar na sala do Maestro"><img src="./art/guest0.png" alt="Maestro"></button>
+          <div><h2>Elevador de serviço</h2><div id="lift-status" role="status"></div></div>
+        </header>
+        <div class="lift-route">
+          <div class="lift-shaft">
+            <button id="lift-cab" type="button" aria-label="Cabine do elevador" disabled><span aria-hidden="true"></span></button>
+          </div>
+          <div id="lift-stops" aria-label="Etapas da rodada"></div>
+        </div>
+        <div id="lift-gate" class="lift-gate" hidden>
+          <div id="lift-gate-title" class="lift-gate-title"></div>
+          <textarea id="lift-gate-note" class="input textarea" rows="2" placeholder="Nota opcional para o próximo andar…"></textarea>
+          <div class="lift-gate-actions">
+            <button id="btn-gate-approve" class="btn-primary small" type="button">Aprovar ▲</button>
+            <button id="btn-gate-reject" class="btn-danger small" type="button">Recusar</button>
+          </div>
+        </div>
+        <div class="lift-actions">
+          <button id="lift-transfer" class="btn-ghost" type="button" hidden>Repasse ↗</button>
+          <button id="lift-responses" class="btn-ghost" type="button" disabled>Respostas ↗</button>
+          <button id="lift-delivery" class="btn-ghost" type="button" hidden>Revisar diff ↗</button>
+        </div>
+        <div id="lift-usage" class="lift-usage"></div>
+      </aside>
+      </div>
+    </section>
+
+    <!-- GRAFO (Agent Canvas Interativo) -->
+    <section id="view-grafo" class="view">
+      <div class="grafo-toolbar">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Modelos:</span>
+          <button class="btn-chip" data-preset="planejamento">Planejar</button>
+          <button class="btn-chip" data-preset="desenvolvimento">Construir e revisar</button>
+          <button class="btn-chip" data-preset="completo">Fluxo completo</button>
+          <button class="btn-chip" data-preset="limpar">Limpar</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="toolbar-label">Adicionar:</span>
+          <div id="specialist-chips" class="chips-inline"></div>
+          <button id="btn-new-agent" class="btn-accent-outline">+ Novo especialista</button>
+        </div>
+      </div>
+      <div class="grafo-body">
+        <div class="grafo-canvas-wrap">
+          <div class="graph-scroll" tabindex="0" role="region" aria-label="Área rolável do Grafo"><canvas id="graph-canvas"></canvas></div>
+          <div class="canvas-hint">Arraste nós para organizar · Puxe da porta direita para criar dependência · Clique num nó para editar</div>
+        </div>
+        <aside id="inspector-panel" class="inspector-panel">
+          <div id="inspector-team">
+            <div class="panel-title">Sua equipe</div>
+            <p class="panel-sub">Salva em <code>.opencode/commands/</code> e configura <code>opencode.json</code>.</p>
+            <label class="field-label" for="team-name-input">Nome do time</label>
+            <input id="team-name-input" class="input" type="text" value="planejamento" />
+            <div id="team-cmd-preview" class="cmd-preview">/time-planejamento</div>
+            <label class="field-label">Fluxo atual</label>
+            <div id="team-flow-summary" class="flow-summary">—</div>
+            <button id="btn-save-team" class="btn-primary full">Salvar e copiar comando</button>
+            <div id="team-feedback" class="feedback" role="status"></div>
+            <button id="btn-layout-graph" class="btn-ghost full">Reorganizar nós</button>
+            <div class="divider"></div>
+            <label class="field-label" for="saved-teams-select">Abrir equipe salva</label>
+            <select id="saved-teams-select" class="input"></select>
+            <div class="row-actions">
+              <button id="btn-load-team" class="btn-ghost flex1">Carregar</button>
+              <button id="btn-delete-team" class="btn-danger-ghost">Excluir</button>
+            </div>
+          </div>
+
+          <div id="inspector-node" class="hidden">
+            <div class="panel-head-row">
+              <div id="node-insp-title" class="panel-title">Agente</div>
+              <button id="btn-deselect-node" class="btn-ghost small">‹ Time</button>
+            </div>
+            <fieldset><legend>Este agente espera por</legend><div id="node-deps"></div></fieldset>
+            <p id="dep-feedback" role="status"></p>
+            <label class="field-label" for="node-desc">Descrição / Papel</label>
+            <input id="node-desc" class="input" type="text" />
+            <label class="field-label" for="node-prompt">Instruções (Prompt)</label>
+            <textarea id="node-prompt" class="input textarea" rows="5"></textarea>
+            <label class="field-label" for="node-model">Modelo (opcional)</label>
+            <input id="node-model" class="input" type="text" placeholder="herdar do Hotel" />
+            <label class="field-label">Permissões</label>
+            <div class="perm-row">
+              <label class="check"><input id="perm-read" type="checkbox" checked /> Ler arquivos</label>
+              <label class="check"><input id="perm-edit" type="checkbox" /> Editar código</label>
+              <label class="check"><input id="perm-bash" type="checkbox" /> Rodar comandos</label>
+            </div>
+            <button id="btn-save-agent" class="btn-primary full">Salvar especialista</button>
+            <div id="agent-feedback" class="feedback"></div>
+            <div class="divider"></div>
+            <button id="btn-remove-node" class="btn-danger-ghost full">Remover do grafo</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAREFAS -->
+    <section id="view-tarefas" class="view">
+      <div class="tarefas-layout">
+        <div class="tarefas-sidebar">
+          <div class="filter-row">
+            <button class="filter-chip active" data-filter="all">Todas</button>
+            <button class="filter-chip" data-filter="running">Em curso</button>
+            <button class="filter-chip" data-filter="done">Concluídas</button>
+            <button class="filter-chip" data-filter="error">Com erro</button>
+          </div>
+          <div id="tarefas-queue" class="tarefas-queue hidden"></div>
+          <div id="tarefas-list" data-scrollable class="tarefas-list"></div>
+        </div>
+        <div class="tarefas-reader">
+          <div class="reader-topbar">
+            <div>
+              <div id="reader-meta" class="reader-meta">Selecione uma tarefa</div>
+              <h2 id="reader-title" class="reader-title">Nenhuma sessão selecionada</h2>
+            </div>
+            <div class="reader-actions">
+              <button id="btn-goto-floor" class="btn-ghost hidden">Ver andar no prédio</button>
+              <button id="btn-rerun" class="btn-ghost hidden">Usar pedido</button>
+            </div>
+          </div>
+          <div id="reader-tools" class="reader-tools"></div>
+          <div id="reader-body" data-scrollable class="reader-body md"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ATIVIDADE -->
+    <section id="view-atividade" class="view">
+      <div class="atividade-wrap">
+        <div class="metrics-strip">
+          <div class="metric">
+            <div id="stat-total" class="metric-val">0</div>
+            <div class="metric-lbl">Sessões recentes</div>
+          </div>
+          <div class="metric-sep"></div>
+          <div class="metric">
+            <div id="stat-busy" class="metric-val green">0</div>
+            <div class="metric-lbl">Em atividade agora</div>
+          </div>
+          <div class="metric-sep"></div>
+          <div class="metric">
+            <div id="stat-floors" class="metric-val accent">0</div>
+            <div class="metric-lbl">Andares ocupados</div>
+          </div>
+          <div class="metric-sep"></div>
+          <div class="metric">
+            <div id="stat-errors" class="metric-val danger">0</div>
+            <div class="metric-lbl">Com erro</div>
+          </div>
+        </div>
+        <div class="atividade-grid">
+          <div>
+            <div class="section-heading">Por andar (clique para abrir)</div>
+            <table class="clean-table">
+              <thead>
+                <tr><th>Área</th><th>Em atividade</th><th>Sessões</th></tr>
+              </thead>
+              <tbody id="floors-table"></tbody>
+            </table>
+          </div>
+          <div>
+            <div class="section-heading">Últimas sessões</div>
+            <div id="recent-list" class="recent-list"></div>
+          </div>
+          <div>
+            <div class="section-heading">Custo por andar (últimas 20 rodadas)</div>
+            <table class="clean-table">
+              <thead><tr><th>Andar</th><th>Entrada</th><th>Saída</th><th>Custo</th></tr></thead>
+              <tbody id="cost-table"></tbody>
+            </table>
+          </div>
+          <div>
+            <div class="section-heading" style="display:flex;justify-content:space-between;align-items:center">
+              <span>Memória dos andares</span>
+              <button id="btn-clear-all-memory" class="btn-ghost small" type="button">Esquecer tudo</button>
+            </div>
+            <div id="memory-list" class="recent-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra fixa de execução no rodapé -->
+  <footer class="exec-bar">
+    <div id="exec-log-drawer" class="exec-log-drawer hidden">
+      <div class="exec-log-head">
+        <span>Saída da execução</span>
+        <button id="btn-close-log" class="btn-icon">×</button>
+      </div>
+      <pre id="exec-log-pre" class="exec-log-pre"></pre>
+    </div>
+    <div id="exec-attachments" class="exec-attachments" aria-label="Imagens anexadas"></div>
+    <div class="exec-row">
+      <select id="exec-team" class="exec-select" title="Equipe"></select>
+      <button id="options-toggle" type="button" class="btn-ghost" onclick="document.getElementById('run-options').showModal()">Ajustes e agenda</button>
+      <dialog id="run-options" class="native-modal settings" aria-label="Ajustes da execução">
+        <h2>Ajustes da execução</h2>
+        <label>Como saber se ficou pronto?<textarea id="exec-spec" class="input" rows="3" placeholder="O que precisa funcionar na entrega?"></textarea></label>
+        <label id="integration-field">Integração da proposta<select class="input" id="integration">
+          <option value="approve">Sob aprovação</option><option value="auto">Automática</option><option value="manual">Manual · somente patch</option>
+        </select><small id="integration-note"></small></label>
+        <div class="pair"><label>Primeira execução<input id="exec-at" class="input" type="datetime-local"></label>
+        <label>Frequência<select id="repeat" class="input"><option value="once">Uma vez</option><option value="6h">A cada 6 horas</option><option value="daily">Diária</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label></div>
+        <small>Deixe a data vazia para rodar agora. Se perder horários com o aplicativo fechado, o Agents Hotel executa uma vez ao voltar.</small>
+        <div class="pair"><label class="exec-check"><input id="exec-gate" type="checkbox"> Pedir aprovação entre etapas</label>
+        <label class="exec-check"><input id="exec-memory" type="checkbox" checked> Memória</label></div>
+        <button class="btn-primary" onclick="this.closest('dialog').close()">Voltar ao pedido</button>
+      </dialog>
+      <dialog id="routine-edit" class="native-modal settings" aria-label="Editar rotina">
+        <h2>Editar rotina</h2>
+        <label>Pedido<textarea class="input" rows="5" id="routine-text"></textarea></label>
+        <div class="pair"><label>Próxima execução<input class="input" type="datetime-local" id="routine-at"></label><label>Frequência<select class="input" id="routine-repeat"></select></label></div>
+        <small id="routine-error" role="alert"></small>
+        <div class="pair"><button class="btn-ghost" onclick="this.closest('dialog').close()">Cancelar</button><button class="btn-primary" id="routine-save">Salvar</button></div>
+      </dialog>
+      <div class="model-picker">
+        <select id="exec-model" aria-label="Modelo da execução"><option value="">Modelo padrão</option></select>
+        <button id="btn-refresh-models" class="btn-ghost small" title="Atualizar lista de modelos da CLI">↻</button>
+      </div>
+      <input id="exec-files" type="file" accept="image/*" multiple hidden />
+      <button id="btn-attach" class="btn-ghost small" type="button" title="Anexar imagens (ou cole com Ctrl+V / arraste aqui)" aria-label="Anexar imagens"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11-9 9a6 6 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
+      <input id="exec-prompt" class="exec-input" type="text" placeholder="O que você quer fazer neste projeto?" />
+      <select id="exec-mode" class="input" aria-label="Modo de execução" style="width:auto">
+        <option value="edit">Editar original</option>
+        <option value="read" selected>Só analisar</option>
+        <option value="propose">Propor em uma cópia</option>
+      </select>
+      <select id="exec-best" class="input" style="width:auto" aria-label="Alternativas" title="Cada alternativa usa uma vaga, com testes e revisão próprios, sem memória compartilhada">
+        <option value="1">1 proposta</option>
+        <option value="2">Best-of-2</option>
+        <option value="3">Best-of-3</option>
+      </select>
+      <button id="btn-run" class="btn-primary">Iniciar</button>
+      <button id="btn-stop" class="btn-danger hidden">Parar</button>
+      <button id="btn-toggle-log" class="btn-ghost small">Log</button>
+      <span id="exec-status" class="exec-status">Pronto</span>
+      <span id="exec-error" role="alert"></span>
+      <span id="connection-status" role="status"></span>
+    </div>
+  </footer>
+
+  <!-- Modal Busca Global (Ctrl+K) -->
+  <dialog id="search-modal" class="native-modal" aria-label="Busca global">
+    <div class="modal-box">
+      <input id="search-input" class="modal-input" type="text" aria-label="Termo da busca" placeholder="Buscar andares, equipes, agentes ou sessões…" />
+      <div id="search-results" class="modal-results"></div>
+    </div>
+  </dialog>
+
+  <!-- Modal Novo Especialista -->
+  <dialog id="new-agent-modal" class="native-modal" aria-labelledby="new-agent-title">
+    <div class="modal-box small">
+      <div id="new-agent-title" class="panel-title">Novo especialista</div>
+      <label class="field-label" for="new-agent-id">ID curto (sem espaços, ex: frontend)</label>
+      <input id="new-agent-id" class="input" type="text" placeholder="ex: frontend" />
+      <label class="field-label" for="new-agent-desc">Descrição</label>
+      <input id="new-agent-desc" class="input" type="text" placeholder="Especialista em UI e CSS" />
+      <label class="field-label" for="new-agent-prompt">Instruções (Prompt)</label>
+      <textarea id="new-agent-prompt" class="input textarea" rows="4" placeholder="Crie interfaces limpas e responsivas…"></textarea>
+      <div class="row-actions" style="margin-top:12px">
+        <button id="btn-cancel-new-agent" class="btn-ghost flex1">Cancelar</button>
+        <button id="btn-confirm-new-agent" class="btn-primary flex1">Criar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-edit-modal" class="native-modal" aria-labelledby="confirm-edit-title">
+    <div class="modal-box small">
+      <div id="confirm-edit-title" class="panel-title">Autorizar agentes neste projeto</div>
+      <p class="modal-desc">Os agentes poderão ler, editar arquivos e rodar comandos no computador trabalhando em:</p>
+      <div id="confirm-edit-project" class="confirm-path"></div>
+      <label class="exec-check" style="margin:10px 0 14px"><input id="confirm-edit-remember" type="checkbox" checked /> Não perguntar novamente neste projeto</label>
+      <div class="row-actions">
+        <button id="btn-cancel-confirm-edit" class="btn-ghost flex1" type="button">Cancelar</button>
+        <button id="btn-ok-confirm-edit" class="btn-primary flex1" type="button">Autorizar e iniciar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

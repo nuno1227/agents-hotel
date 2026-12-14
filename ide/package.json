@@ -1,11 +1,67 @@
 {
-  "name":"gambiarra-agent","displayName":"Agents Hotel","publisher":"nuno1227","version":"0.7.4",
-  "description":"Escritório animado no painel inferior da IDE.",
-  "repository":{"type":"git","url":"https://github.com/nuno1227/agents-hotel.git"},
-  "engines":{"vscode":"^1.85.0"},"main":"./extension.js","activationEvents":["onView:gambiarra.office"],
-  "contributes":{
-    "viewsContainers":{"panel":[{"id":"gambiarra","title":"Agents Hotel","icon":"office.svg"}]},
-    "views":{"gambiarra":[{"id":"gambiarra.office","name":"Escritório","type":"webview"}]},
-    "commands":[{"command":"gambiarra.open","title":"Agents Hotel: Abrir hotel"}]
-  }
+  "name": "gambiarra-agent",
+  "displayName": "Agents Hotel",
+  "publisher": "nuno1227",
+  "version": "0.8.0",
+  "description": "Hotel de agentes com equipes, salas e monitor clássico.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nuno1227/agents-hotel.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onView:gambiarra.office"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "gambiarra",
+          "title": "Agents Hotel",
+          "icon": "office.svg"
+        }
+      ]
+    },
+    "views": {
+      "gambiarra": [
+        {
+          "id": "gambiarra.office",
+          "name": "Monitor clássico",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "gambiarra.open",
+        "title": "Agents Hotel: Abrir hotel",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "gambiarra.monitor",
+        "title": "Agents Hotel: Monitor clássico"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "gambiarra.open",
+          "when": "view == gambiarra.office",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "extensionKind": [
+    "ui"
+  ]
 }

@@ -655,6 +655,7 @@ export function OfficeCanvas({
           } else {
             officeState.selectedAgentId = hitId;
             officeState.cameraFollowId = hitId;
+            window.dispatchEvent(new CustomEvent('ga-agent-select', { detail: hitId }));
           }
           return;
         }
@@ -662,9 +663,11 @@ export function OfficeCanvas({
         if (officeState.selectedAgentId === hitId) {
           officeState.selectedAgentId = null;
           officeState.cameraFollowId = null;
+          window.dispatchEvent(new CustomEvent('ga-agent-select', { detail: null }));
         } else {
           officeState.selectedAgentId = hitId;
           officeState.cameraFollowId = hitId;
+          window.dispatchEvent(new CustomEvent('ga-agent-select', { detail: hitId }));
         }
         onClick(hitId); // still focus terminal
         return;
@@ -717,6 +720,7 @@ export function OfficeCanvas({
         // Clicked empty space — deselect
         officeState.selectedAgentId = null;
         officeState.cameraFollowId = null;
+        window.dispatchEvent(new CustomEvent('ga-agent-select', { detail: null }));
       }
     },
     [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst],

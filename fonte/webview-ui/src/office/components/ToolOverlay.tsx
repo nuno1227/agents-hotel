@@ -199,8 +199,8 @@ export function ToolOverlay({
 
         if (!ch.bubbleType && ch.isActive) {
           const tool=(ch.currentTool || '').toLowerCase();
-          const label=/edit|patch|write/.test(tool)?'Editando':/read/.test(tool)?'Lendo':/grep|glob|search/.test(tool)?'Buscando':/bash|shell/.test(tool)?'Executando':!tool||/think|pens/.test(tool)?'Pensando':'Trabalhando';
-          const unit=Math.min(3,Math.max(1,Math.round(zoom/dpr)));
+          const label=/edit|patch|write/.test(tool)?'Editando':/read|view/.test(tool)?'Lendo':/grep|glob|search|find|list/.test(tool)?'Buscando':/bash|shell|exec|command/.test(tool)?'Executando':!tool||/think|pens/.test(tool)?'Pensando':'Trabalhando';
+          const unit=Math.min(2,Math.max(1,Math.round((zoom/dpr)*0.8)));
           bubbleTop=Math.round(project.toScreenY(ch.y+(ch.state===CharacterState.TYPE?BUBBLE_SITTING_OFFSET_PX:0)-BUBBLE_VERTICAL_OFFSET_PX))-18*unit;
           bubbleNode=<div className="absolute pointer-events-none" style={{left:Math.round(project.toScreenX(ch.x))-4*unit,top:bubbleTop,zIndex:OVERLAY_BUBBLE_Z_INDEX}}>
             <ThoughtPuff label={label} unit={unit}/>
@@ -209,9 +209,10 @@ export function ToolOverlay({
         // Only show the label for hovered or selected agents (unless
         if ((angryUntil.get(id) ?? 0) > Date.now()) {
           const unit=Math.max(1,Math.min(3,Math.round(zoom/dpr)));
+          const markSize=Math.max(9,Math.round(9*unit));
           const y=Math.round(project.toScreenY(ch.y+(ch.state===CharacterState.TYPE?BUBBLE_SITTING_OFFSET_PX:0)-BUBBLE_VERTICAL_OFFSET_PX));
-          bubbleNode=<>{bubbleNode}<svg role="img" aria-label="Erro na ferramenta" viewBox="0 0 13 13" width={13*unit} height={13*unit} shapeRendering="crispEdges"
-            className="absolute pointer-events-none" style={{left:Math.round(project.toScreenX(ch.x))-16*unit,top:y-10*unit,zIndex:OVERLAY_BUBBLE_Z_INDEX}}>
+          bubbleNode=<>{bubbleNode}<svg role="img" aria-label="Erro na ferramenta" viewBox="0 0 13 13" width={markSize} height={markSize} shapeRendering="crispEdges"
+            className="absolute pointer-events-none" style={{left:Math.round(project.toScreenX(ch.x))-Math.round(13*unit),top:y-Math.round(8*unit),zIndex:OVERLAY_BUBBLE_Z_INDEX}}>
             <title>Erro na ferramenta</title>
             <defs><path id={`anger-${id}`} d="M4 0h2v3H5v2H3v1H0V4h3V3h1zM8 0h2v3h1v1h2v2h-3V5H8zM13 8v2h-3v3H8v-3h1V8zM0 8h3v1h2v1h1v3H4v-2H3v-1H0z"/></defs>
             <use href={`#anger-${id}`} fill="#823c4a" transform="translate(0 1)"/><use href={`#anger-${id}`} fill="#ff655e"/>

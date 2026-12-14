@@ -1,0 +1,1337 @@
+// Motor 60 FPS do Prédio, Maestro Orbital e Sala (portado de characters.ts + tileMap.ts)
+
+const TOWER_W = 164;
+const TOWER_H = 348;
+const FLOOR_TOP = 29;
+const FLOOR_STEP = 34;
+const FLOOR_COUNT = 8;
+const TOWER_LEFT = 28;
+const TOWER_RIGHT = 135;
+
+const TILE_SIZE = 16;
+const COLS = 18;
+const ROWS = 11;
+const ORIGIN_X = 17;
+const ORIGIN_Y = 39;
+
+const WALK_SPEED = 48.0;
+const WALK_FRAME_DUR = 0.15;
+const TYPE_FRAME_DUR = 0.30;
+const WANDER_PAUSE_MIN = 1.5;
+const WANDER_PAUSE_MAX = 7.0;
+const SEAT_REST_MIN = 6.0;
+const SEAT_REST_MAX = 15.0;
+
+const DOWN = 0, UP = 1, RIGHT = 2, LEFT = 3;
+
+const BLOCKED = new Set([
+  ...[1, 2, 3].flatMap((r) => [1, 2, 3, 5, 6, 7, 9, 10, 11].map((c) => `${c},${r}`)),
+  ...[6, 7].flatMap((r) => [1, 2, 3, 5, 6, 7, 9, 10, 11].map((c) => `${c},${r}`)),
+  ...[1, 2, 3, 4, 7, 8, 9].map((r) => `13,${r}`),
+  "14,1", "14,2",
+  ...[3, 4, 5, 6, 7].flatMap((r) => [15, 16].map((c) => `${c},${r}`)),
+  "17,9", "17,10", "0,9", "0,10",
+]);
+
+const WALKABLE = [];
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) {
+    if (!BLOCKED.has(`${c},${r}`)) WALKABLE.push([c, r]);
+  }
+}
+
+const SEAT_TILES = [
+  [2, 4], [6, 4], [10, 4],
+  [2, 9], [6, 9], [10, 9],
+];
+
+const READING_TOOLS = new Set(["read", "grep", "glob", "list", "view_file", "find_by_name", "grep_search"]);
+
+// Geometry and pixel stamps from Agents Hotel's ThoughtPuff.tsx.
+const PUFF_STAMPS = {
+  "Hmm…": [".......",".......",".....ii","..ii.ii","i.ii...","i......","......."],
+  Editando: [".....rr","....irr","...iai.","..iai..",".iai...",".ai....","ii....."],
+  Lendo: [".......","iii.iii","iaiiiai","iaaiaai","iaaiaai","iiiiiii","...i..."],
+  Buscando: [".iii...","ia..i..","i...i..","i...i..",".iiii..",".....ii","......i"],
+  Rodando: ["iiiiiii","irrrrri","ii....i","i.i...i","ii..aai","i.....i","iiiiiii"],
+  Ativo: ["..ii...",".iaai..","..ii...",".iiii..","iaaaai.","iiiiii.","......."],
+  Erro: ["..rr...","..rr...","..rr...","..rr...",".......","..rr...","......."],
+};
+const PUFF_COLORS = ["#514354", "#dac6bb", "#fff4d9"];
+const PUFF_BODY = [
+  "M6 0h5v1h4v1h2v2h2v2h1v4h-2v2h-3v1H6v-1H3v-1H1V9H0V5h2V3h3V1h1zM4 13h4v3H4zM1 16h2v2H1z",
+  "M6 2h6v1h4v2h2v2h1v2h-2v2h-3v1H7v-1H4v-1H2V6h1V4h3zM5 14h2v1H5z",
+  "M7 1h3v1h4v1h2v2h2v3h-2v2h-3v1H7v-1H4V9H2V6h1V4h3V2h1z",
+].map((d) => new Path2D(d));
+const PUFF_CAP = [
+  "M14 1h2v1h1v2h2v2h1v4h-2v2h-3v1h-1z",
+  "M14 2h2v2h1v1h1v2h1v2h-2v2h-3z",
+  "M14 2h1v1h1v2h2v3h-2v2h-2z",
+].map((d) => new Path2D(d));
+
+function drawThoughtPuff(ctx, x, y, tool, symbol) {
+  const t = typeof tool === "string" ? tool.toLowerCase() : "";
+  const caption = symbol ? "Erro" : !t ? "Hmm…"
+    : /search|grep|glob|find/.test(t) ? "Buscando"
+    : READING_TOOLS.has(t) ? "Lendo"
+    : /edit|write|patch/.test(t) ? "Editando"
+    : /shell|bash|run|terminal/.test(t) ? "Rodando" : "Ativo";
+  ctx.save();
+  ctx.translate(Math.round(x - 8), Math.round(y - 27));
+  ctx.scale(1.6, 1.6);
+  ctx.font = "5.2px 'Segoe UI', sans-serif";
+  const extra = Math.ceil(ctx.measureText(caption).width) + 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, 14, 18);
+  ctx.clip();
+  PUFF_BODY.forEach((path, i) => { ctx.fillStyle = PUFF_COLORS[i]; ctx.fill(path); });
+  ctx.restore();
+  PUFF_COLORS.forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(14, i ? 2 : 1, extra, [12, 10, 9][i]);
+    ctx.save();
+    ctx.translate(extra, 0);
+    ctx.fill(PUFF_CAP[i]);
+    ctx.restore();
+  });
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = PUFF_COLORS[0];
+  ctx.fillText(caption, 14.5, 7);
+  PUFF_STAMPS[caption].forEach((line, dy) => [...line].forEach((pixel, dx) => {
+    if (pixel === ".") return;
+    ctx.fillStyle = {i: "#554352", a: "#d99c52", r: "#c47479"}[pixel];
+    ctx.fillRect(6 + dx, 3 + dy, 1, 1);
+  }));
+  ctx.restore();
+}
+
+function toolBadge(tool) {
+    if (typeof tool !== "string" || !tool) return null;
+  const t = tool.toLowerCase();
+  if (READING_TOOLS.has(t)) return { reading: true, label: "Lendo" };
+  if (t.includes("bash") || t.includes("shell") || t.includes("run")) return { reading: false, label: "Executando" };
+  if (t.includes("task")) return { reading: false, label: "Delegando" };
+  if (t.includes("edit") || t.includes("write")) return { reading: false, label: "Editando" };
+  return { reading: false, label: "Em ação" };
+}
+
+// Fonte bitmap 3x5: letras nítidas em qualquer escala, sem antialias.
+const PIXEL_FONT = {
+  A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110",
+  E: "111100110100111", F: "111100110100100", G: "011100101101011", H: "101101111101101",
+  I: "111010010010111", J: "001001001101010", K: "101101110101101", L: "100100100100111",
+  M: "101111111101101", N: "110101101101101", O: "010101101101010", P: "110101110100100",
+  Q: "010101101110011", R: "110101110101101", S: "011100010001110", T: "111010010010010",
+  U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101",
+  Y: "101101010010010", Z: "111001010100111", " ": "000000000000000", "-": "000000111000000",
+};
+function drawPixelText(ctx, text, cx, y, s, color, shadow) {
+  const chars = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").split("");
+  const x0 = Math.round(cx - ((chars.length * 4 - 1) * s) / 2);
+  for (const [pass, c] of [[1, shadow], [0, color]]) {
+    if (!c) continue;
+    ctx.fillStyle = c;
+    chars.forEach((ch, i) => {
+      const g = PIXEL_FONT[ch] || PIXEL_FONT[" "];
+      for (let p = 0; p < 15; p++) {
+        if (g[p] === "1") ctx.fillRect(x0 + (i * 4 + (p % 3) + pass) * s, Math.round(y) + (Math.floor(p / 3) + pass) * s, s, s);
+      }
+    });
+  }
+}
+
+function tileCenter(c, r) {
+  return [ORIGIN_X + c * TILE_SIZE, ORIGIN_Y + r * TILE_SIZE];
+}
+
+function findPath(sc, sr, ec, er) {
+  if (sc === ec && sr === er) return [];
+  if (BLOCKED.has(`${ec},${er}`) || ec < 0 || ec >= COLS || er < 0 || er >= ROWS) return [];
+  const visited = new Set([`${sc},${sr}`]);
+  const parent = new Map();
+  const queue = [[sc, sr]];
+  while (queue.length) {
+    const [cc, cr] = queue.shift();
+    if (cc === ec && cr === er) {
+      const path = [];
+      let cur = `${ec},${er}`;
+      while (cur !== `${sc},${sr}`) {
+        const [pc, pr] = cur.split(",").map(Number);
+        path.unshift([pc, pr]);
+        cur = parent.get(cur);
+      }
+      return path;
+    }
+    for (const [dc, dr] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const nc = cc + dc, nr = cr + dr;
+      const k = `${nc},${nr}`;
+      if (visited.has(k) || nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS || BLOCKED.has(k)) continue;
+      visited.add(k);
+      parent.set(k, `${cc},${cr}`);
+      queue.push([nc, nr]);
+    }
+  }
+  return [];
+}
+
+function hashId(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export class OfficeCanvas {
+  constructor(canvas, { onEnterFloor, onSelectAgent }) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.onEnterFloor = onEnterFloor;
+    this.onSelectAgent = onSelectAgent;
+
+    this.floors = {};
+    this._rawSessions = [];
+    this.sessions = [];
+    this.role = null;
+    this.selectedId = null;
+    this.hoveredHit = null;
+    this.cast = new Map();
+    this.actors = new Map();
+    this.hitboxes = [];
+    this.zoom = this.targetZoom = 1;
+    this.lastTime = performance.now();
+    this.elapsed = 0;
+    this.run = null;
+    this.squad = null;
+    this.chefeCast = Math.floor(Math.random() * 15);
+    this._chefe = {
+      x: 156,
+      y: 132,
+      state: "sit",
+      dir: DOWN,
+      frame: 7,
+      frameTimer: 0,
+      pauseTimer: 3.5,
+      waypoints: [],
+    };
+
+    this.imgs = {};
+    for (const name of [
+      "tower", "office", "penthouse", "extension",
+      "working", "working0", "working1", "working2", "motion", "guest0",
+      "room_devops", "room_revisor", "room_engenheiro", "room_arquiteto", "room_analista", "room_planejador", "room_lobby",
+      "ext_0", "ext_1", "ext_2",
+    ]) {
+      const im = new Image();
+      im.src = `./art/${name}.png`;
+      this.imgs[name] = im;
+    }
+
+    this._bindEvents();
+    this._loop = this._loop.bind(this);
+    this._raf = requestAnimationFrame(this._loop);
+  }
+
+  destroy() {
+    cancelAnimationFrame(this._raf);
+  }
+
+  _normalizeSessions(raw) {
+    const chefeList = [];
+    const others = [];
+    for (const s of raw || []) {
+      if (this.groupOf(s) === "maestro") chefeList.push(s);
+      else others.push(s);
+    }
+    const baseChefe = chefeList.find((s) => s.status === "trabalhando")
+      || chefeList[0]
+      || { id: "__chefe__", agent: "torre-chefe", title: "Chefe", status: "em espera", tool: null, answer: "Aguardando um pedido." };
+    const chefe = (this.run?.active && this.run?.planning)
+      ? { ...baseChefe, status: "trabalhando", tool: baseChefe.tool || "plan" }
+      : baseChefe;
+    return [chefe, ...others];
+  }
+
+  setRun(run) {
+    if (!run || !run.active) {
+      this.run = null;
+      this.squad = null;
+      this.sessions = this._normalizeSessions(this._rawSessions);
+      this._syncActors();
+      return;
+    }
+    const entries = Object.entries(run.steps || {});
+    const running = entries.find(([, s]) => s.status === "running");
+    const lastDone = entries.findLast(([, s]) => s.status === "done");
+    const role = (running || lastDone)?.[0] || "maestro";
+    if (!this.squad) {
+      this.squad = { floor: role, from: "lobby", t0: this.elapsed };
+    } else if (this.squad.floor !== role) {
+      this.squad = { floor: role, from: this.squad.floor, t0: this.elapsed };
+    }
+    this.run = run;
+    this.sessions = this._normalizeSessions(this._rawSessions);
+    this._syncActors();
+  }
+
+  cycleChefeCast() {
+    this.chefeCast = (this.chefeCast + 1) % 15;
+    const chefe = this.sessions[0];
+    if (chefe) this.cast.set(chefe.id, this.chefeCast);
+    return this.chefeCast;
+  }
+
+  setState({ floors, sessions }) {
+    this.floors = floors || {};
+    this._rawSessions = sessions || [];
+    this.sessions = this._normalizeSessions(this._rawSessions);
+    const ids = new Set(this.sessions.map((s) => s.id));
+    for (const k of [...this.cast.keys()]) {
+      if (!ids.has(k)) this.cast.delete(k);
+    }
+    const chefe = this.sessions[0];
+    if (chefe) this.cast.set(chefe.id, this.chefeCast);
+    for (const sid of [...ids].sort()) {
+      if (!this.cast.has(sid)) {
+        const start = hashId(sid) % 15;
+        let best = (start === this.chefeCast ? (start + 1) % 15 : start);
+        let bestCount = Infinity;
+        for (let i = 0; i < 15; i++) {
+          const cand = (start + i) % 15;
+          if (cand === this.chefeCast) continue;
+          let count = 0;
+          for (const v of this.cast.values()) if (v === cand) count++;
+          if (count < bestCount) { bestCount = count; best = cand; }
+        }
+        this.cast.set(sid, best);
+      }
+    }
+    for(const person of this.sessions){
+      const profile=window.hotelProfiles?.[this.groupOf(person)];
+      if(profile)this.cast.set(person.id,profile.palette);
+    }
+    this._syncActors();
+  }
+
+  enterFloor(role) {
+    this.pan = {x: 0, y: 0};
+    this.role = role || null;
+    this.zoom = this.targetZoom = 1;
+    this.hoveredHit = null;
+  }
+
+  selectAgent(sid) {
+    this.selectedId = sid;
+  }
+
+  changeZoom(delta) {
+    this.targetZoom = delta ? Math.min(3, Math.max(0.5, this.targetZoom + delta)) : 1;
+    if (!delta) this.pan = {x: 0, y: 0};
+    this.onZoom?.(this.targetZoom);
+  }
+
+  groupOf(s) {
+    const role = (s.agent || "").replace(/^torre-/, "");
+    if (role === "projetista") return "engenheiro";
+    if (role === "chefe") return "maestro";
+    return this.floors[role] ? role : "lobby";
+  }
+
+  _syncActors() {
+    const byGroup = new Map();
+    for (const s of this.sessions) {
+      const g = this.groupOf(s);
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g).push(s);
+    }
+    const alive = new Set();
+    for (const list of byGroup.values()) {
+      list.forEach((s, i) => {
+        alive.add(s.id);
+        const isBusy = s.status === "trabalhando";
+        const sx = [49, 112, 175][i % 3];
+        const sy = 111 + 72 * Math.floor(i / 3);
+        const [sc, sr] = SEAT_TILES[i % 6];
+        if (!this.actors.has(s.id)) {
+          this.actors.set(s.id, {
+            id: s.id,
+            sc, sr, sx, sy,
+            col: sc, row: sr, x: sx, y: sy,
+            state: isBusy ? "type" : "idle",
+            dir: UP,
+            frame: 0,
+            frameTimer: 0,
+            moveProgress: 0,
+            path: [],
+            isActive: isBusy,
+            seatTimer: 0,
+            wanderTimer: 0.4 + Math.random() * 2.0,
+            wanderCount: 0,
+            wanderLimit: 3 + Math.floor(Math.random() * 4),
+            errorTimer: s.tool_status === "error" ? 4.0 : 0,
+          });
+        } else {
+          const act = this.actors.get(s.id);
+          act.sc = sc; act.sr = sr; act.sx = sx; act.sy = sy;
+          if (act.isActive && !isBusy) act.seatTimer = -1;
+          act.isActive = isBusy;
+          if (s.tool_status === "error" && act.errorTimer <= 0) act.errorTimer = 4.0;
+        }
+      });
+    }
+    for (const k of [...this.actors.keys()]) {
+      if (!alive.has(k)) this.actors.delete(k);
+    }
+  }
+
+  _updateActor(ch, dt) {
+    ch.frameTimer += dt;
+    if (ch.errorTimer > 0) ch.errorTimer = Math.max(0, ch.errorTimer - dt);
+
+    if (ch.state === "type") {
+      if (ch.frameTimer >= TYPE_FRAME_DUR) {
+        ch.frameTimer %= TYPE_FRAME_DUR;
+        ch.frame = (ch.frame + 1) % 2;
+      }
+      if (!ch.isActive) {
+        if (ch.seatTimer > 0) { ch.seatTimer -= dt; return; }
+        ch.seatTimer = 0;
+        ch.state = "idle";
+        ch.frame = 0;
+        ch.frameTimer = 0;
+        ch.wanderTimer = WANDER_PAUSE_MIN + Math.random() * (WANDER_PAUSE_MAX - WANDER_PAUSE_MIN);
+        ch.wanderCount = 0;
+        ch.wanderLimit = 3 + Math.floor(Math.random() * 4);
+      }
+      return;
+    }
+
+    if (ch.state === "idle") {
+      ch.frame = 0;
+      if (ch.isActive) {
+        const path = findPath(ch.col, ch.row, ch.sc, ch.sr);
+        if (path.length) {
+          ch.path = path; ch.moveProgress = 0; ch.state = "walk"; ch.frame = 0; ch.frameTimer = 0;
+        } else {
+          ch.state = "type"; ch.dir = UP; ch.x = ch.sx; ch.y = ch.sy; ch.frame = 0; ch.frameTimer = 0;
+        }
+        return;
+      }
+      ch.wanderTimer -= dt;
+      if (ch.wanderTimer <= 0) {
+        if (ch.wanderCount >= ch.wanderLimit) {
+          const path = findPath(ch.col, ch.row, ch.sc, ch.sr);
+          if (path.length) {
+            ch.path = path; ch.moveProgress = 0; ch.state = "walk"; ch.frame = 0; ch.frameTimer = 0;
+            return;
+          }
+        }
+        const [tc, tr] = WALKABLE[Math.floor(Math.random() * WALKABLE.length)];
+        const path = findPath(ch.col, ch.row, tc, tr);
+        if (path.length) {
+          ch.path = path; ch.moveProgress = 0; ch.state = "walk"; ch.frame = 0; ch.frameTimer = 0;
+          ch.wanderCount++;
+        }
+        ch.wanderTimer = WANDER_PAUSE_MIN + Math.random() * (WANDER_PAUSE_MAX - WANDER_PAUSE_MIN);
+      }
+      return;
+    }
+
+    if (ch.state === "walk") {
+      if (ch.frameTimer >= WALK_FRAME_DUR) {
+        ch.frameTimer %= WALK_FRAME_DUR;
+        ch.frame = (ch.frame + 1) % 4;
+      }
+      if (!ch.path.length) {
+        if (ch.col === ch.sc && ch.row === ch.sr) {
+          ch.x = ch.sx; ch.y = ch.sy; ch.dir = UP; ch.state = "type";
+          if (!ch.isActive) ch.seatTimer = SEAT_REST_MIN + Math.random() * (SEAT_REST_MAX - SEAT_REST_MIN);
+          ch.wanderCount = 0;
+        } else {
+          const [cx, cy] = tileCenter(ch.col, ch.row);
+          ch.x = cx; ch.y = cy; ch.state = "idle";
+          ch.wanderTimer = WANDER_PAUSE_MIN + Math.random() * (WANDER_PAUSE_MAX - WANDER_PAUSE_MIN);
+        }
+        ch.frame = 0; ch.frameTimer = 0;
+        return;
+      }
+      const [nc, nr] = ch.path[0];
+      ch.dir = nc > ch.col ? RIGHT : nc < ch.col ? LEFT : nr > ch.row ? DOWN : UP;
+      ch.moveProgress += (WALK_SPEED / TILE_SIZE) * dt;
+      const [fx, fy] = tileCenter(ch.col, ch.row);
+      const [tx, ty] = tileCenter(nc, nr);
+      const t = Math.min(ch.moveProgress, 1);
+      ch.x = fx + (tx - fx) * t;
+      ch.y = fy + (ty - fy) * t;
+      if (ch.moveProgress >= 1) {
+        ch.col = nc; ch.row = nr; ch.x = tx; ch.y = ty;
+        ch.path.shift(); ch.moveProgress = 0;
+      }
+      if (ch.isActive && (!ch.path.length || ch.path[ch.path.length - 1][0] !== ch.sc || ch.path[ch.path.length - 1][1] !== ch.sr)) {
+        const path = findPath(ch.col, ch.row, ch.sc, ch.sr);
+        if (path.length) { ch.path = path; ch.moveProgress = 0; }
+      }
+    }
+  }
+
+  _bindEvents() {
+    let drag;
+    let moved = false;
+    this.canvas.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      const {x, y} = this.pan || {x: 0, y: 0};
+      drag = {id: e.pointerId, sx: e.clientX, sy: e.clientY, x, y};
+      moved = false;
+      this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener("pointermove", (e) => {
+      if (drag?.id !== e.pointerId) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      moved = true;
+      this.hoveredHit = null;
+      this.canvas.style.cursor = "grabbing";
+      this.pan = {x: drag.x + dx, y: drag.y + dy};
+    });
+    this.canvas.addEventListener("lostpointercapture", () => {
+      drag = null;
+      this.canvas.style.cursor = "grab";
+    });
+    this.canvas.addEventListener("mousemove", (e) => {
+      if (drag && moved) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let hit = null;
+      for (let i = this.hitboxes.length - 1; i >= 0; i--) {
+        const hb = this.hitboxes[i];
+        if (mx >= hb.x && mx <= hb.x + hb.w && my >= hb.y && my <= hb.y + hb.h) {
+          hit = hb;
+          break;
+        }
+      }
+      this.hoveredHit = hit;
+      this.canvas.style.cursor = hit ? "pointer" : "grab";
+    });
+
+    this.canvas.addEventListener("click", (e) => {
+      if (moved) { moved = false; return; }
+      const rect = this.canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      for (let i = this.hitboxes.length - 1; i >= 0; i--) {
+        const hb = this.hitboxes[i];
+        if (mx >= hb.x && mx <= hb.x + hb.w && my >= hb.y && my <= hb.y + hb.h) {
+          if (hb.kind === "facade-agent") { this.onSelectAgent(hb.id, hb.role); return; }
+          if (hb.kind === "floor") { this.onEnterFloor(hb.id); return; }
+          if (hb.kind === "seat") { this.onSelectAgent(hb.id, this.role); return; }
+          return;
+        }
+      }
+    });
+
+    this.canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.12 : -0.12;
+      this.changeZoom(delta);
+    }, { passive: false });
+
+    this.canvas.addEventListener("dblclick", () => {
+      this.changeZoom(0);
+    });
+  }
+
+  _updateChefe(dt, isBusy) {
+    const c = this._chefe;
+    c.frameTimer += dt;
+    const atDesk = Math.abs(c.x - 156) < 1 && Math.abs(c.y - 132) < 1;
+
+    if (isBusy) {
+      if (atDesk) {
+        c.x = 156;
+        c.y = 132;
+        c.waypoints = [];
+        c.state = "type";
+        c.dir = UP;
+        if (c.frameTimer >= TYPE_FRAME_DUR) {
+          c.frameTimer %= TYPE_FRAME_DUR;
+          c.frame = c.frame === 3 ? 4 : 3;
+        } else if (c.frame !== 3 && c.frame !== 4) {
+          c.frame = 3;
+        }
+        return;
+      }
+      if (c.state !== "walk" || !c.waypoints.length || c.waypoints[c.waypoints.length - 1][1] !== 132) {
+        c.waypoints = Math.abs(c.x - 156) < 1 ? [[156, 132]] : [[156, 148], [156, 132]];
+        c.state = "walk";
+        c.frame = 0;
+        c.frameTimer = 0;
+      }
+    }
+
+    if (c.state === "type") {
+      c.state = "sit";
+      c.dir = DOWN;
+      c.frame = 7;
+      c.pauseTimer = 4.0 + Math.random() * 4.0;
+      c.frameTimer = 0;
+      return;
+    }
+
+    if (c.state === "sit") {
+      c.dir = DOWN;
+      c.frame = 7;
+      c.pauseTimer -= dt;
+      if (c.pauseTimer <= 0) {
+        const tx = 110 + Math.random() * 90;
+        c.waypoints = [[156, 148], [tx, 148]];
+        c.state = "walk";
+        c.frame = 0;
+        c.frameTimer = 0;
+      }
+      return;
+    }
+
+    if (c.state === "idle") {
+      c.dir = DOWN;
+      c.frame = 1;
+      c.pauseTimer -= dt;
+      if (c.pauseTimer <= 0) {
+        if (Math.random() < 0.5) {
+          const tx = 110 + Math.random() * 90;
+          c.waypoints = [[tx, 148]];
+        } else {
+          c.waypoints = [[156, 148], [156, 132]];
+        }
+        c.state = "walk";
+        c.frame = 0;
+        c.frameTimer = 0;
+      }
+      return;
+    }
+
+    if (c.state === "walk") {
+      if (c.frameTimer >= WALK_FRAME_DUR) {
+        c.frameTimer %= WALK_FRAME_DUR;
+        c.frame = (c.frame + 1) % 4;
+      }
+      if (!c.waypoints.length) {
+        if (atDesk) {
+          c.x = 156;
+          c.y = 132;
+          c.state = "sit";
+          c.dir = DOWN;
+          c.frame = 7;
+          c.pauseTimer = 4.0 + Math.random() * 4.0;
+        } else {
+          c.state = "idle";
+          c.dir = DOWN;
+          c.frame = 1;
+          c.pauseTimer = 2.5 + Math.random() * 3.0;
+        }
+        c.frameTimer = 0;
+        return;
+      }
+      const [tx, ty] = c.waypoints[0];
+      const dx = tx - c.x;
+      const dy = ty - c.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 40 * dt) {
+        c.x = tx;
+        c.y = ty;
+        c.waypoints.shift();
+      } else {
+        if (Math.abs(dx) >= Math.abs(dy)) c.dir = dx >= 0 ? RIGHT : LEFT;
+        else c.dir = dy >= 0 ? DOWN : UP;
+        c.x += (dx / dist) * 40 * dt;
+        c.y += (dy / dist) * 40 * dt;
+      }
+    }
+  }
+
+  _loop(now) {
+    const dt = Math.min(0.1, Math.max(0.004, (now - this.lastTime) / 1000));
+    this.lastTime = now;
+    if (this.canvas.hidden || !this.canvas.offsetWidth) {
+      this._raf = requestAnimationFrame(this._loop);
+      return;
+    }
+    if (this.targetZoom !== this.zoom) {
+      const gap = this.targetZoom - this.zoom;
+      const instant = document.documentElement.hasAttribute("data-oc-static") ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.zoom = instant || Math.abs(gap) < .001
+        ? this.targetZoom : this.zoom + gap * (1 - Math.exp(-22 * dt));
+    }
+    this.elapsed += dt;
+
+    if (this.role === "maestro") {
+      const chefe = this.sessions[0];
+      this._updateChefe(dt, chefe?.status === "trabalhando");
+    } else if (this.role) {
+      for (const s of this.sessions) {
+        if (this.groupOf(s) === this.role && this.actors.has(s.id)) {
+          this._updateActor(this.actors.get(s.id), dt);
+        }
+      }
+    }
+    this._render();
+    this._raf = requestAnimationFrame(this._loop);
+  }
+
+  _drawActorFrame(idx, dir, frame, x, y, scale) {
+    const atlas = this.imgs.motion;
+    if (!atlas.complete || !atlas.naturalWidth) return;
+    const sx = frame * 16;
+    const sy = (4 * idx + dir) * 32;
+    const dw = 16 * scale;
+    const dh = 32 * scale;
+    this.ctx.drawImage(atlas, sx, sy, 16, 32, Math.round(x - dw / 2), Math.round(y - dh), dw, dh);
+  }
+
+  _render() {
+    const c = this.canvas;
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth;
+    const h = c.clientHeight;
+    if (w < 10 || h < 10) return;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+    }
+    const ctx = this.ctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#050608";
+    ctx.fillRect(0, 0, w, h);
+    this.hitboxes = [];
+
+    if (!this.role) {
+      this._renderOverview(ctx, w, h);
+    } else {
+      this._renderRoom(ctx, w, h);
+    }
+  }
+
+  _renderOverview(ctx, w, h) {
+    const floorEntries=Object.entries(this.floors).sort(([a],[b])=>Number(a==="lobby")-Number(b==="lobby"));
+    const count = Math.max(FLOOR_COUNT, floorEntries.length);
+    const extra = (count-FLOOR_COUNT)*FLOOR_STEP;
+    const height = TOWER_H+extra;
+    const baseScale = Math.max(.74,Math.min(3,(h-10)/(height+19),(w-36)/182))*this.zoom;
+    const towerWidth = TOWER_W * baseScale;
+    const offset = w>=760 && w<1120 ? -Math.max(0,(1100-w)*.16) : 0;
+    const tx = Math.round(Math.max(6,(w-towerWidth)/2+offset)+(this.pan?.x||0));
+    const ty = Math.round(Math.max(14*baseScale,(h-height*baseScale)/2+5*baseScale)+(this.pan?.y||0));
+    this._drawSky(ctx,w,h,ty+(height-2)*baseScale,baseScale);
+    const cx=tx+towerWidth/2;
+    const tower=this.imgs.tower;
+    if(tower.complete && tower.naturalWidth){
+      // Reuse office storeys above the lobby. Snap shared edges to avoid seams.
+      const strip=(source,dest,size)=>{
+        const top=Math.round(dest*baseScale);
+        ctx.drawImage(tower,0,source,TOWER_W,size,tx,ty+top,Math.round(towerWidth),Math.round((dest+size)*baseScale)-top);
+      };
+      const lobby=FLOOR_TOP+(FLOOR_COUNT-1)*FLOOR_STEP;
+      strip(0,0,lobby);
+      for(let i=0;i<count-FLOOR_COUNT;i++)strip(FLOOR_TOP+(1+i%6)*FLOOR_STEP,lobby+FLOOR_STEP*i,FLOOR_STEP);
+      strip(lobby,lobby+extra,TOWER_H-lobby);
+    }
+    const signX = tx + 81 * baseScale;
+    ctx.save();
+    ctx.translate(signX,ty);
+    ctx.scale(baseScale,baseScale);
+    ctx.fillStyle="#29170f";
+    ctx.fillRect(-41,7,82,12);
+    ctx.textAlign="center";
+    ctx.font="bold 10px monospace";
+    ctx.fillStyle="#ffe3a0";
+    ctx.fillText("AGENTS HOTEL",0,16.5,78);
+    ctx.fillStyle="#ffbd65";
+    for (const x of [-10,0,10]){
+      const y=x ? 0 : -4;
+      ctx.beginPath();
+      for(let i=0;i<10;i++){
+        const t=i*Math.PI/5, r=i%2 ? 2 : 4;
+        ctx.lineTo(x+Math.sin(t)*r,y-Math.cos(t)*r);
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Lâmpadas de letreiro + pisca-pisca festão natalino + enfeites das árvores + halos nos postes
+    const uLight = Math.max(1, Math.round(baseScale));
+    for (let mk = 0; mk < 10; mk++) {
+      const mx2 = Math.round(signX + (mk / 9 - 0.5) * 84 * baseScale);
+      const mPulse = 0.5 + 0.5 * Math.sin(this.elapsed * 2.0 + mk * 0.7);
+      if (mPulse > 0.4) {
+        ctx.fillStyle = `rgba(255, 232, 168, ${(0.45 + 0.5 * mPulse).toFixed(2)})`;
+        if (mk < 3 || mk > 6) ctx.fillRect(mx2, Math.round(ty + 5 * baseScale), uLight, uLight);
+        ctx.fillRect(mx2, Math.round(ty + 20 * baseScale), uLight, uLight);
+      }
+    }
+    const bulbPalette = ["#ffd97d", "#ff6e66", "#6ee7a0"];
+    ctx.save();
+    for (let i=0; i<count*4; i++) {
+      const y = Math.round(ty+(32+i*8.5)*baseScale);
+      const light = 0.7+0.3*Math.cos(this.elapsed*1.7-i*0.65);
+      ctx.fillStyle = bulbPalette[i%3];
+      for (const column of [24,139]) {
+        const x = Math.round(tx+column*baseScale);
+        ctx.globalAlpha = light*0.18;
+        ctx.fillRect(x-uLight,y-uLight,3*uLight,4*uLight);
+        ctx.globalAlpha = light;
+        ctx.fillRect(x,y,uLight,2*uLight);
+      }
+    }
+    ctx.restore();
+    const drawGarland = (xs, yPos, sag = false) => {
+      xs.forEach((lx, k) => {
+        const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 2.3 + k * 0.9);
+        const col = bulbPalette[k % bulbPalette.length];
+        const bx2 = Math.round(tx + lx * baseScale);
+        const by2 = Math.round(ty + (yPos + (sag ? (k % 2) : 0)) * baseScale);
+        if (pulse > 0.35) {
+          ctx.fillStyle = col;
+          ctx.fillRect(bx2, by2, uLight, uLight);
+          ctx.fillStyle = `rgba(255,236,190,${((pulse - 0.35) * 0.34).toFixed(2)})`;
+          ctx.fillRect(bx2 - uLight, by2 - uLight, uLight * 3, uLight * 3);
+        }
+      });
+    };
+    drawGarland([24, 35, 47, 59, 71, 83, 95, 107, 119, 130, 140], 27, true);
+    drawGarland([28, 41, 55, 68, 82, 95, 109, 122, 135], 301+extra, false);
+    // Estrela e luzes nos dois pinheirinhos da entrada
+    for (const pxTree of [20, 143]) {
+      const starPulse = 0.65 + 0.35 * Math.sin(this.elapsed * 2.8 + pxTree);
+      ctx.fillStyle = `rgba(255, 230, 140, ${starPulse.toFixed(2)})`;
+      ctx.fillRect(Math.round(tx + (pxTree - 1) * baseScale), Math.round(ty + (303+extra) * baseScale), Math.round(3 * baseScale), Math.round(3 * baseScale));
+      drawGarland([pxTree - 3, pxTree + 2, pxTree], 314+extra, false);
+    }
+    // Halos quentes nos 2 postes de luz aquecendo a neve da calçada
+    for (const lx of [12, 150]) {
+      ctx.fillStyle = "rgba(255,210,122,0.10)";
+      ctx.fillRect(Math.round(tx + (lx - 6) * baseScale), Math.round(ty + (304+extra) * baseScale), Math.round(13 * baseScale), Math.round(13 * baseScale));
+      ctx.fillStyle = "rgba(255,220,145,0.22)";
+      ctx.fillRect(Math.round(tx + (lx - 3) * baseScale), Math.round(ty + (307+extra) * baseScale), Math.round(7 * baseScale), Math.round(7 * baseScale));
+    }
+
+    // Indicador de atividade no friso inferior
+    const blink = Math.sin(this.elapsed * 2.4) > 0.2;
+    const anyBusy = this.sessions.some((s) => s.status === "trabalhando");
+    const bx = Math.round(signX), by = Math.round(ty + 21 * baseScale);
+    ctx.fillStyle = blink ? (anyBusy ? "#6ee7a0" : "#ff5d5d") : "#3a1d1d";
+    ctx.fillRect(bx - baseScale, by - baseScale, 2 * baseScale, 2 * baseScale);
+    if (blink) {
+      ctx.fillStyle = anyBusy ? "rgba(110,231,160,0.18)" : "rgba(255,93,93,0.18)";
+      ctx.fillRect(bx - 4 * baseScale, by - 4 * baseScale, 8 * baseScale, 8 * baseScale);
+    }
+
+    const journey=this.squad ? this.elapsed-this.squad.t0 : Infinity;
+    const rider=this.squad && this.sessions.find(s=>this.groupOf(s)===this.squad.floor && s.status==="trabalhando");
+    floorEntries.forEach(([role, [label, color]], i) => {
+      const ft = ty + (FLOOR_TOP + i * FLOOR_STEP) * baseScale;
+      const midY = ft + 16 * baseScale;
+      const occ = this.sessions
+        .filter((s) => this.groupOf(s) === role)
+        .sort((a, b) => (a.status !== "trabalhando") - (b.status !== "trabalhando"));
+      const busyCount = occ.filter((s) => s.status === "trabalhando").length;
+      const isHov = this.hoveredHit?.kind === "floor" && this.hoveredHit.id === role;
+
+      const edge = Math.round(tx + TOWER_LEFT * baseScale);
+      const fullPlate = edge >= 164;
+      const plateX = fullPlate ? edge - 156 : edge + 3;
+      const plateY = Math.round(midY - 13);
+      const plateWidth = fullPlate ? 144 : 26;
+      this.hitboxes.push({
+        kind: "floor",
+        id: role,
+        x: fullPlate ? plateX : edge,
+        y: ft,
+        w: tx + TOWER_RIGHT * baseScale - (fullPlate ? plateX : edge),
+        h: 31 * baseScale,
+      });
+
+      if (busyCount) {
+        // Janelas acesas: brilho pulsante no andar que está trabalhando
+        const pulse = 0.10 + 0.07 * Math.sin(this.elapsed * 3 + i);
+        ctx.fillStyle = `rgba(255,214,140,${pulse.toFixed(3)})`;
+        ctx.fillRect(tx + TOWER_LEFT * baseScale, ft + 2 * baseScale, (TOWER_RIGHT - TOWER_LEFT) * baseScale, 28 * baseScale);
+      }
+      if (isHov) {
+        ctx.fillStyle = "rgba(243,170,98,0.08)";
+        ctx.fillRect(tx + TOWER_LEFT * baseScale, ft + 2 * baseScale, (TOWER_RIGHT - TOWER_LEFT) * baseScale, 28 * baseScale);
+      }
+      if (busyCount || isHov) {
+        ctx.fillStyle = isHov ? "#f3aa62" : "#6ee7a0";
+        ctx.fillRect(tx + 22 * baseScale, ft + 4 * baseScale, 3, 23 * baseScale);
+      }
+
+      occ.slice(0, role === "maestro" ? 1 : 4).forEach((s, j) => {
+        const idx = this.cast.get(s.id) ?? 0;
+        const px = role === "maestro" ? tx + 88 * baseScale : tx + (42 + 22 * j) * baseScale;
+        const py = ty + (FLOOR_TOP + i * FLOOR_STEP + 29) * baseScale;
+        const sp = baseScale >= 2.8 ? 3 : baseScale >= 1.8 ? 2 : 1;
+        let drawX = px;
+        if (s === rider && journey < 1.65) {
+          if (journey < .9) return;
+          const t=(journey-.9)/.75;
+          drawX=px+(tx+162*baseScale-px)*(1-t);
+          this._drawActorFrame(idx,LEFT,[0,1,2,1][Math.floor(t*12)%4],drawX,py,sp);
+        } else if (s.status === "trabalhando") {
+          const f = 3 + Math.floor(this.elapsed * 3.5 + idx) % 2;
+          this._drawActorFrame(idx, UP, f, drawX, py, sp);
+          this._thought(ctx, drawX, py - 22, s);
+        } else if (role === "maestro") {
+          const p = (this.elapsed * 4 + idx * 3) % 48;
+          let dir = DOWN, f = 1, dx = 0;
+          if (p >= 28) {
+            const step = p - 28;
+            dir = step < 10 ? RIGHT : LEFT;
+            f = [0, 1, 2, 1][Math.floor(step * 0.9) % 4];
+            dx = Math.min(step, 20 - step) * 0.8 * baseScale;
+          }
+          drawX = px + dx;
+          this._drawActorFrame(idx, dir, f, drawX, py, sp);
+        } else {
+          const p = (this.elapsed * 6 + idx * 3) % 64;
+          let dir = DOWN, f = 1, dx = 0;
+          if (p >= 8 && p < 32) {
+            const step = p - 8;
+            dir = step < 12 ? RIGHT : LEFT;
+            f = [0, 1, 2, 1][Math.floor(step * 1.4) % 4];
+            dx = Math.min(step, 24 - step) * 0.25 * baseScale;
+          }
+          drawX = px + dx;
+          this._drawActorFrame(idx, dir, f, drawX, py, sp);
+        }
+        this.hitboxes.push({
+          kind: "facade-agent",
+          id: s.id,
+          role,
+          x: drawX - 8 * sp,
+          y: py - 30 * sp,
+          w: 16 * sp,
+          h: 30 * sp,
+        });
+      });
+
+      const inkPlate = document.documentElement.dataset.hotelKit === "ink";
+      const lightPlate = document.documentElement.dataset.theme === "light";
+      const ink = lightPlate ? "#285cad" : isHov ? "#ffde92" : color;
+      if (fullPlate) {
+        ctx.fillStyle = isHov ? ink : "#726787";
+        ctx.fillRect(plateX + plateWidth, plateY + 13, 12, 1);
+      }
+      ctx.fillStyle = lightPlate ? "#93afd2" : inkPlate ? (isHov ? "#cccfd6" : "#454851") : isHov ? "#967453" : "#4c466b";
+      ctx.fillRect(plateX, plateY, plateWidth, 26);
+      ctx.fillStyle = lightPlate ? (isHov ? "#d5e5fc" : "#f5f8ff") : inkPlate ? (isHov ? "#34363d" : "#181a1e") : isHov ? "#463748" : "#181a31";
+      ctx.fillRect(plateX + 1, plateY + 1, plateWidth - 2, 24);
+      ctx.fillStyle = ink;
+      ctx.fillRect(plateX, plateY + 1, 2, 24);
+      ctx.font = "bold 11px Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(String(count - i).padStart(2, "0"), plateX + 7, plateY + 17);
+      if (fullPlate) {
+        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.fillStyle = lightPlate ? "#172d4a" : inkPlate ? "#eeeef0" : "#eee5d8";
+        ctx.fillText(`${label}${isHov ? " ›" : ""}`, plateX + 28, plateY + 17, 105);
+        if (busyCount) {
+          ctx.fillStyle = "#6ee7a0";
+          ctx.fillRect(plateX + 136, plateY + 11, 4, 4);
+        }
+      }
+      if (role !== "maestro" && occ.length > 4) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f3aa62";
+        ctx.fillText(`+${occ.length - 4}`, tx + 129 * baseScale, midY - 6 * baseScale);
+      }
+    });
+
+    if (this.squad) {
+      const order = floorEntries.map(([r]) => r);
+      const toIdx = Math.max(0, order.indexOf(this.squad.floor));
+      const fromIdx = Math.max(0, order.indexOf(this.squad.from));
+      const rawT = Math.min(1, Math.max(0, (this.elapsed - this.squad.t0) / 0.9));
+      const ease = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+      const curIdx = fromIdx + (toIdx - fromIdx) * ease;
+      const moving = rawT < 1;
+
+      const u = Math.max(1, Math.round(baseScale));
+      const sx = Math.round(tx + 154 * baseScale);
+      const cw = 18 * u;
+      const ch = 26 * u;
+      const topY = Math.round(ty + (FLOOR_TOP - 8) * baseScale);
+      const botY = Math.round(ty + (FLOOR_TOP + (count - 1) * FLOOR_STEP + 29) * baseScale);
+      const cy = Math.round(ty + (FLOOR_TOP + curIdx * FLOOR_STEP + 29) * baseScale);
+      const cy0 = cy - ch;
+
+      // Trilhos metálicos verticais na fachada direita
+      ctx.fillStyle = "#131018";
+      ctx.fillRect(sx + u, topY, cw - 2 * u, botY - topY);
+      ctx.fillStyle = "#2c2633";
+      ctx.fillRect(sx + u, topY, 2 * u, botY - topY);
+      ctx.fillRect(sx + cw - 3 * u, topY, 2 * u, botY - topY);
+
+      // Contrapeso descendo no sentido inverso
+      const cwIdx = count - 1 - curIdx;
+      const cwy = Math.round(ty + (FLOOR_TOP + cwIdx * FLOOR_STEP + 18) * baseScale);
+      ctx.fillStyle = "#3a4152";
+      ctx.fillRect(sx + cw - 6 * u, cwy, 4 * u, 9 * u);
+      ctx.fillStyle = "#626c82";
+      ctx.fillRect(sx + cw - 6 * u, cwy, 4 * u, u);
+
+      // Cabos de aço até o teto da cabine
+      ctx.fillStyle = "#6d657a";
+      ctx.fillRect(sx + 6 * u, topY + 4 * u, u, Math.max(0, cy0 - topY - 4 * u));
+      ctx.fillRect(sx + cw - 7 * u, topY + 4 * u, u, Math.max(0, cy0 - topY - 4 * u));
+
+      // Casa de máquinas + polia no topo com touca de neve natalina
+      ctx.fillStyle = "#221d26";
+      ctx.fillRect(sx, topY - 4 * u, cw, 6 * u);
+      ctx.fillStyle = "#e8f0fc";
+      ctx.fillRect(sx, topY - 5 * u, cw, u);
+      ctx.fillStyle = "#2f6e46";
+      ctx.fillRect(sx + 2 * u, topY - 4 * u, 2 * u, u);
+      ctx.fillStyle = "#d9423a";
+      ctx.fillRect(sx + 3 * u, topY - 4 * u, u, u);
+      ctx.fillStyle = "#d8a254";
+      ctx.fillRect(sx + 5 * u, topY - 2 * u, 8 * u, 3 * u);
+      ctx.fillStyle = moving && Math.floor(this.elapsed * 10) % 2 ? "#7a5828" : "#ffe3a8";
+      ctx.fillRect(sx + 8 * u, topY - u, 2 * u, u);
+
+      // Cabine panorâmica de mogno e latão
+      ctx.fillStyle = "#1c100b";
+      ctx.fillRect(sx, cy0, cw, ch);
+      ctx.fillStyle = "#5a3826";
+      ctx.fillRect(sx + u, cy0 + u, cw - 2 * u, ch - 2 * u);
+      ctx.fillStyle = "#7a4d36";
+      ctx.fillRect(sx + u, cy0 + u, cw - 2 * u, u);
+      // Teto escalonado + lanterna de status
+      ctx.fillStyle = "#3a2216";
+      ctx.fillRect(sx + 3 * u, cy0 - 2 * u, cw - 6 * u, 2 * u);
+      const blink = !moving || Math.floor(this.elapsed * 6) % 2 === 0;
+      ctx.fillStyle = moving ? (blink ? "#ffd27a" : "#7a5828") : "#6ee7a0";
+      ctx.fillRect(sx + 8 * u, cy0 - 2 * u, 2 * u, 2 * u);
+      // Rebites de latão
+      ctx.fillStyle = "#d8a254";
+      for (const rx of [sx + u, sx + cw - 2 * u]) {
+        ctx.fillRect(rx, cy0 + u, u, u);
+        ctx.fillRect(rx, cy - 2 * u, u, u);
+      }
+
+      // Vidro panorâmico escuro + reflexo sutil
+      const gx = sx + 2 * u, gy = cy0 + 3 * u, gw = cw - 4 * u, gh = ch - 6 * u;
+      ctx.fillStyle = "#141c30";
+      ctx.fillRect(gx, gy, gw, gh);
+      ctx.fillStyle = "#2e4169";
+      ctx.fillRect(gx + u, gy + u, 2 * u, u);
+      ctx.fillRect(gx + u, gy + 2 * u, u, u);
+
+      const riderIdx = this.squad.floor === "maestro" ? this.chefeCast : (rider ? (this.cast.get(rider.id) ?? 1) : 0);
+      const sp = baseScale >= 2.8 ? 3 : baseScale >= 1.8 ? 2 : 1;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(gx, gy, gw, gh);
+      ctx.clip();
+      if (moving && rider) this._drawActorFrame(riderIdx, DOWN, 1, sx + cw / 2, cy - 2 * u, sp);
+      ctx.restore();
+
+      // Barra de latão na frente da janela
+      ctx.fillStyle = "#d8a254";
+      ctx.fillRect(gx, cy - 7 * u, gw, u);
+
+      const arriveAge = this.elapsed - this.squad.t0;
+      if (!moving && arriveAge < 2.8) {
+        const arrFt = ty + (FLOOR_TOP + toIdx * FLOOR_STEP) * baseScale;
+        ctx.fillStyle = "rgba(110,231,160,0.16)";
+        ctx.fillRect(tx + TOWER_LEFT * baseScale, arrFt + 2 * baseScale, (TOWER_RIGHT - TOWER_LEFT) * baseScale, 28 * baseScale);
+        const floorTitle = (this.floors[this.squad.floor]?.[0] || this.squad.floor).toUpperCase();
+        if (w>=1100) {
+          ctx.fillStyle="#aef9da";
+          ctx.textAlign="left";
+          ctx.font="bold 11px Consolas, monospace";
+          ctx.fillText(floorTitle, sx+cw+8, arrFt+19*baseScale, 120);
+        }
+      }
+    }
+
+  }
+
+  _drawSky(ctx, w, h, groundY, s) {
+    const sky=ctx.createLinearGradient(0,0,0,h);
+    const inkSky = document.documentElement.dataset.hotelKit === "ink";
+    const day = document.documentElement.dataset.theme === "light";
+    if (day) {
+      sky.addColorStop(0, "#accdf3");
+      sky.addColorStop(.65, "#e1eeff");
+      sky.addColorStop(1, "#fff2db");
+    } else if (inkSky) {
+      sky.addColorStop(0, "#0a0b0e");
+      sky.addColorStop(.56, "#242933");
+      sky.addColorStop(.88, "#515562");
+      sky.addColorStop(1, "#66616a");
+    } else {
+      sky.addColorStop(0,"#090f29");
+      sky.addColorStop(.38,"#25275a");
+      sky.addColorStop(.67,"#624575");
+      sky.addColorStop(.83,"#b66985");
+      sky.addColorStop(1,"#e79072");
+    }
+    ctx.fillStyle=sky;
+    ctx.fillRect(0,0,w,h);
+    // Backlit stepped cloud banks, independent of floor count.
+    for(let k=0;k<14;k++){
+      const x=((k*617+this.elapsed*(k%3+1))%(w+300))-150;
+      const y=Math.round(h*(.21+(k*31%47)/100));
+      ctx.fillStyle=day ? "#ffffff66" : k%2?"#ffa58b17":"#bf9af520";
+      for(let j=0;j<20;j++){
+        const rise=Math.max(1,Math.floor(6*Math.sin(j*.16)+1.5*Math.cos(j*.7+k)));
+        ctx.fillRect(Math.round(x)+j*8,y-rise*2,8,rise*2);
+      }
+    }
+    // Estrelas determinísticas com cintilação
+    if (!this._stars || this._stars.w !== w || this._stars.h !== h) {
+      let seed = 1337;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const list = [];
+      for (let k = 0; k < Math.round((w * h) / 4200); k++) list.push([rnd() * w, rnd() * h * 0.75, rnd() * 6.28, rnd() < 0.15 ? 2 : 1]);
+      this._stars = { w, h, list };
+    }
+    if (!day) for (const [x, y, ph, sz] of this._stars.list) {
+      const a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(this.elapsed * 1.6 + ph));
+      ctx.fillStyle = `rgba(230,225,255,${a.toFixed(2)})`;
+      ctx.fillRect(Math.round(x), Math.round(y), sz, sz);
+    }
+
+    // Lua pixelada com halo redondo em degraus
+    const mx = Math.round(w*.82), my = Math.round(h*.16), r = 23;
+    const halo=ctx.createRadialGradient(mx,my,14,mx,my,104);
+    halo.addColorStop(0,"#ffd1ac44");halo.addColorStop(1,"#ffdec200");
+    ctx.fillStyle=halo;ctx.fillRect(mx-105,my-105,210,210);
+    for (let yy = -(r + 4); yy <= r + 4; yy += 2) {
+      for (let xx = -(r + 4); xx <= r + 4; xx += 2) {
+        const d2 = xx * xx + yy * yy;
+        if (d2 <= r * r) {
+          const lit = (xx + 5) * (xx + 5) + (yy - 3) * (yy - 3) > r * r * 0.9;
+          ctx.fillStyle = day ? "#fff9d5" : lit ? "#c9b99a" : "#f1e4c6";
+          ctx.fillRect(mx + xx, my + yy, 2, 2);
+        } else if (d2 <= (r + 4) * (r + 4)) {
+          ctx.fillStyle = "rgba(255,236,200,0.08)";
+          ctx.fillRect(mx + xx, my + yy, 2, 2);
+        }
+      }
+    }
+
+    // Skyline distante em duas camadas (parallax leve com o pan) e telhados nevados
+    const gy = Math.min(h, Math.round(groundY));
+    const px = (this.pan?.x || 0);
+    const layers=[[day ? "#ccddf1" : inkSky ? "#30343f" : "#563c68",.15,Math.max(55,Math.round(h*.35)),33],[day ? "#a9c4df" : inkSky ? "#21252e" : "#352b54",.25,Math.max(42,Math.round(h*.25)),47],[day ? "#7899be" : inkSky ? "#121419" : "#191a35",.5,Math.max(35,Math.round(h*.16)),91]];
+    for (const [col, par, maxH, salt] of layers) {
+      ctx.fillStyle = col;
+      let x = -40 + ((px * par) % 40);
+      let k = salt;
+      while (x < w) {
+        k = (k * 9301 + 49297) % 233280;
+        const bw = 18 + (k % 34);
+        const bh = 20 + (k % maxH);
+        ctx.fillRect(Math.round(x), gy - bh, bw, bh + 2);
+        ctx.fillStyle = day ? "#edf6ff" : inkSky ? "#404450" : par > 0.3 ? "#44547a" : "#2b3759";
+        ctx.fillRect(Math.round(x), gy - bh, bw, 1);
+        ctx.fillStyle = col;
+        if (par >= 0.25) {
+          for (let wy = gy - bh + 6; wy < gy - 6; wy += 7) {
+            for (let wx = x + 4; wx < x + bw - 4; wx += 6) {
+              if (((wx * 7 + wy * 13 + k) | 0) % 5 === 0) {
+                ctx.fillStyle=k%3 ? "#ffbf7980" : "#afcdff88";
+                ctx.fillRect(Math.round(wx), wy, 2, 2);
+                ctx.fillStyle = col;
+              }
+            }
+          }
+        }
+        x += bw + 3;
+      }
+    }
+    // Chão com faixa de neve
+    ctx.fillStyle = day ? "#627fa5" : "#090d18";
+    ctx.fillRect(0, gy, w, h - gy);
+    ctx.fillStyle = "#b9cce3";
+    ctx.fillRect(0, gy, w, Math.max(1, Math.round(s)));
+    ctx.fillStyle = "#e3eefb";
+    ctx.fillRect(0, gy, w, Math.max(1, Math.floor(s * 0.5)));
+
+    // Neve suave natalina em 2 camadas caindo até o chão
+    if (!this._snow || this._snow.w !== w || this._snow.h !== h) {
+      let seed = 4242;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const list = [];
+      const count = Math.min(60, Math.max(24, Math.round((w * h) / 17000)));
+      for (let k = 0; k < count; k++) {
+        const front = k % 3 === 0;
+        list.push([rnd() * w, rnd(), (front ? 20 : 12) + rnd() * 10, rnd() * 6.28, front ? 2 : 1, (front ? 0.65 : 0.4) + rnd() * 0.25]);
+      }
+      this._snow = { w, h, list };
+    }
+    if (gy > 20) {
+      for (const [sx0, y0, spd, ph, sz, alpha] of this._snow.list) {
+        const sy = (y0 * gy + this.elapsed * spd) % gy;
+        const sx = (sx0 + Math.sin(this.elapsed * 0.9 + ph) * 8 + w) % w;
+        ctx.fillStyle = `rgba(235,244,255,${alpha.toFixed(2)})`;
+        ctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
+      }
+    }
+  }
+
+  _renderRoom(ctx, w, h) {
+    const isPenthouse = this.role === "maestro";
+    const rows = this.sessions.filter((s) => this.groupOf(s) === this.role);
+    const [label, col] = this.floors[this.role] || ["Andar", "#f3aa62"];
+    const n = Math.min(4, (w - 20) / 312, (h - 20) / 208) * this.zoom;
+    if (n <= 0) return;
+    const extra = isPenthouse ? 0 : Math.max(0, Math.ceil(rows.length / 3) - 2);
+    const left = Math.round((w - 312 * n) / 2 + (this.pan?.x || 0));
+    const top = Math.max(18, Math.round((h - (208 + 72 * extra) * n) / 2)) + (this.pan?.y || 0);
+
+    const roomImg = isPenthouse
+      ? (this.imgs.penthouse?.complete && this.imgs.penthouse.naturalWidth ? this.imgs.penthouse : this.imgs.office)
+      : (this.imgs["room_" + this.role]?.complete && this.imgs["room_" + this.role].naturalWidth
+          ? this.imgs["room_" + this.role] : this.imgs.office);
+    if (roomImg.complete && roomImg.naturalWidth) {
+      ctx.drawImage(roomImg, left, top, Math.round(312 * n), Math.round(208 * n));
+    }
+    if (!isPenthouse) {
+      const baseExt = hashId(this.role || "office");
+      for (let k = 0; k < extra; k++) {
+        const varExt = this.imgs["ext_" + ((baseExt + k) % 3)];
+        const extImg = (varExt?.complete && varExt.naturalWidth) ? varExt : this.imgs.extension;
+        if (extImg?.complete && extImg.naturalWidth) {
+          ctx.drawImage(extImg, left, Math.round(top + (195 + 72 * k) * n), Math.round(312 * n), Math.round(72 * n));
+        }
+      }
+    }
+
+    // Placa de madeira do andar, no mesmo estilo das plaquinhas do hotel
+    const pw = 84, ph = 14, px0 = Math.round(left + 114 * n), py0 = Math.round(top + 7 * n);
+    const P = (x, y, w2, h2, c) => { ctx.fillStyle = c; ctx.fillRect(px0 + x * n, py0 + y * n, w2 * n, h2 * n); };
+    P(0, 0, pw, ph, "#24140e");
+    P(1, 1, pw - 2, ph - 2, "#5a3826");
+    P(1, 1, pw - 2, 1, "#7a4d36");
+    P(1, ph - 2, pw - 2, 1, "#3e2519");
+    for (const nx of [3, pw - 4]) P(nx, 3, 1, 1, "#e9d7b4"), P(nx, ph - 4, 1, 1, "#e9d7b4");
+    P(8, ph - 3, pw - 16, 1, col);
+    drawPixelText(ctx, label.toUpperCase(), px0 + (pw / 2) * n, py0 + 4 * n, n, "#ffe3a8", "#24140e");
+    if (isPenthouse) {
+      // Coroa pixelada dourada ao lado da placa da Cobertura
+      for (const [cx2, cy2] of [[8, 6], [10, 6], [12, 6], [8, 7], [9, 7], [10, 7], [11, 7], [12, 7], [8, 8], [9, 8], [10, 8], [11, 8], [12, 8]]) {
+        P(cx2, cy2, 1, 1, "#ffd27a");
+      }
+    }
+
+    // Monitores acesos animados (3 quadros do Agents Hotel) antes dos personagens
+    const drawMonitor = (mx, my, idxSeed) => {
+      const monFrame = Math.floor(this.elapsed * 4 + idxSeed) % 3;
+      const monImg = this.imgs["working" + monFrame]?.complete && this.imgs["working" + monFrame].naturalWidth
+        ? this.imgs["working" + monFrame]
+        : this.imgs.working;
+      if (!monImg?.complete || !monImg.naturalWidth) return;
+      const mw = monImg.naturalWidth * n;
+      const mh = monImg.naturalHeight * n;
+      ctx.drawImage(monImg, Math.round(mx - mw / 2), Math.round(my - mh), mw, mh);
+      ctx.fillStyle = "rgba(110, 231, 160, 0.08)";
+      ctx.fillRect(Math.round(mx - 12 * n), Math.round(my), Math.round(24 * n), Math.round(6 * n));
+    };
+    if (isPenthouse) {
+      if (rows[0]?.status === "trabalhando") drawMonitor(left + 156 * n, top + 99 * n, 0);
+    } else {
+      rows.forEach((row, i) => {
+        if (row.status === "trabalhando") {
+          drawMonitor(left + [49, 112, 175][i % 3] * n, top + (111 + 72 * Math.floor(i / 3) - 33) * n, i);
+        }
+      });
+    }
+
+    // Z-sort por Y
+    const drawList = (isPenthouse ? rows.slice(0, 1) : rows).map((row, i) => {
+      const act = this.actors.get(row.id);
+      if (isPenthouse) {
+        const c = this._chefe;
+        const frame = c.state === "walk" ? [0, 1, 2, 1][c.frame % 4] : c.frame;
+        return { y: top + c.y * n, x: left + c.x * n, dir: c.dir, frame, row, act };
+      }
+      if (i < 6 && act) {
+        let dir = act.dir, frame = 1;
+        if (act.state === "type") {
+          if (!act.isActive) frame = 7;
+          else {
+            const tb = toolBadge(row.tool);
+            frame = (tb?.reading ? 5 : 3) + (act.frame % 2);
+          }
+        } else if (act.state === "walk") {
+          frame = [0, 1, 2, 1][act.frame % 4];
+        }
+        return { y: top + act.y * n, x: left + act.x * n, dir, frame, row, act };
+      }
+      const x = left + [49, 112, 175][i % 3] * n;
+      const y = top + (111 + 72 * Math.floor(i / 3)) * n;
+      const busy = row.status === "trabalhando";
+      const frame = busy ? (toolBadge(row.tool)?.reading ? 5 : 3) + Math.floor(this.lastTime / 180) % 2 : 7;
+      return { y, x, dir: busy ? UP : DOWN, frame, row, act };
+    }).sort((a, b) => a.y - b.y);
+
+    const bubbles = [];
+    for (const item of drawList) {
+      const { x, y, dir, frame, row, act } = item;
+      if (x < -100 * n || x > w + 100 * n || y < -60 * n || y > h + 65 * n) continue;
+      const idx = this.cast.get(row.id) ?? 0;
+      const isBusy = row.status === "trabalhando";
+      const isSel = row.id === this.selectedId;
+      const isHov = this.hoveredHit?.kind === "seat" && this.hoveredHit.id === row.id;
+
+      // Sombra no chão + anel de seleção
+      ctx.fillStyle = isSel ? "rgba(243,170,98,0.45)" : "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(x, y - 1 * n, 7 * n, 2.5 * n, 0, 0, Math.PI * 2);
+      ctx.fill();
+      this._drawActorFrame(idx, dir, frame, x, y, n);
+      this.hitboxes.push({ kind: "seat", id: row.id, x: x - 14 * n, y: y - 34 * n, w: 28 * n, h: 48 * n });
+
+      if (isBusy) {
+        bubbles.push([x, y - 32 * n, row]);
+      } else if (act && act.errorTimer > 0) {
+        bubbles.push([x, y - 32 * n, row, "!"]);
+      }
+      if (n >= 1.5) {
+        const title = (row.title || "Sessão").slice(0, 14);
+        const py0 = Math.round(y + 4);
+        ctx.fillStyle = "#08090b";
+        ctx.strokeStyle = isSel || isHov ? "#f3aa62" : "#1e222a";
+        ctx.lineWidth = 1;
+        ctx.fillRect(Math.round(x - 45), py0, 90, 16);
+        ctx.strokeRect(Math.round(x - 45), py0, 90, 16);
+        ctx.fillStyle = isBusy ? "#6ee7a0" : "#78808e";
+        ctx.beginPath();
+        ctx.arc(x - 36, py0 + 8, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#edeff2";
+        ctx.font = "bold 9px 'Segoe UI', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(title, x - 29, py0 + 11);
+      }
+    }
+    for (const bubble of bubbles) this._thought(ctx, ...bubble);
+
+    // Vinheta em degraus (sem gradiente liso) para manter o look pixel
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    const b = Math.round(6 * n);
+    ctx.fillRect(0, 0, w, b); ctx.fillRect(0, h - b, w, b);
+    ctx.fillRect(0, b, b, h - 2 * b); ctx.fillRect(w - b, b, b, h - 2 * b);
+  }
+
+  _thought(ctx, x, y, row, symbol) {
+    drawThoughtPuff(ctx, x, y, row.tool, symbol);
+  }
+}

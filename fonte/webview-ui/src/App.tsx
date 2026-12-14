@@ -11,6 +11,7 @@ import { EditActionBar } from './components/EditActionBar.js';
 import { IntroBubble } from './components/IntroBubble.js';
 import { LoadingScene } from './components/LoadingScene.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
+import { PromptBar } from './components/PromptBar.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
 import { TerminalHideRibbon } from './components/TerminalHideRibbon.js';
@@ -407,6 +408,7 @@ function App() {
   const { select: selectTerminal } = terminalDrawer;
   const handleCardSelect = useCallback(
     (agentId: number) => {
+      window.dispatchEvent(new CustomEvent('ga-agent-select', { detail: agentId }));
       if (terminalAgentIds.includes(agentId)) {
         selectTerminal(agentId);
         return;
@@ -752,6 +754,17 @@ function App() {
 
       {/* The office radio: bottom-right, centred on a phone (the version label sits above it). */}
       {!isDebugMode && <MusicPlayer mobile={isMobile} />}
+
+      {!isDebugMode && !editor.isEditMode && (
+        <PromptBar
+          mobile={isMobile}
+          onSelectAgent={handleCardSelect}
+          onDeselect={() => {
+            officeState.selectedAgentId = null;
+            officeState.cameraFollowId = null;
+          }}
+        />
+      )}
 
       <VersionIndicator
         currentVersion={extensionVersion}

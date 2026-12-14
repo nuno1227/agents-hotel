@@ -1,5 +1,16 @@
 # Novidades do Agents Hotel
 
+## 0.8.0 — O prédio chega à IDE
+
+- Abra o hotel em uma aba pelo comando Agents Hotel: Abrir hotel. O monitor clássico continua no painel inferior.
+- Envie pedidos, acompanhe o elevador e ajuste modelos por dificuldade.
+- Personalize andares, personagens e layouts. O cenário acompanha o modo claro ou escuro do sistema.
+- Use agents-hotel.cmd para iniciar o Hotel a partir de um terminal no Windows.
+
+## 0.7.5 — Pensamentos na nuvem
+
+- O ícone da atividade agora vem acompanhado de uma frase curta em português dentro da nuvem pixel.
+
 ## 0.7.4 — Bravinho
 
 - Quando uma ferramenta do Gambiarra retorna erro, aparece uma marquinha vermelha de mangá junto à cabeça do agente por quatro segundos.

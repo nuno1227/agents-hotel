@@ -9,6 +9,16 @@ with tempfile.TemporaryDirectory() as tmp:
     stage = Path(tmp)
     shutil.copytree(root/"ide",stage,dirs_exist_ok=True,ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
     shutil.copytree(root/"escritorio-web",stage/"art")
-    for src in ["monitor.py","README.md","fonte/LICENSE"]:
+    shutil.copytree(root/"docs",stage/"docs",ignore=shutil.ignore_patterns("*.py","__pycache__"))
+    shutil.copytree(root/"escritorio-web",stage/"escritorio-web")
+    for item in ("host.py","music_search.py","presence.py"):
+        (stage/"ide").mkdir(exist_ok=True)
+        shutil.copy(root/"ide"/item,stage/"ide"/item)
+    for item in ("desktop.py","panel.py","server.ts","preferences.ts","motor/hotel.ts","motor/torre-engine.ts"):
+        target=stage/"hotel"/item
+        target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy(root/"hotel"/item,target)
+    shutil.copytree(root/"hotel/web",stage/"hotel/web")
+    for src in ["monitor.py","README.md","LICENSE"]:
         shutil.copy(root/src,stage)
     subprocess.run(["npx.cmd","--yes","@vscode/vsce","package","--no-dependencies","--out",str(root/"agents-hotel.vsix")],cwd=stage,check=True)

@@ -1,0 +1,182 @@
+#hotel-settings{
+ --paper:#f7faff;--rail:#eaf1fc;--card:#e4edfa;--edge:#cfddf1;--ink:#192f4c;--secondary:#486282;--blue:#235cb6;--selected:#d5e5ff;
+ background:var(--paper);color:var(--ink);width:min(780px,95vw);height:min(550px,91vh);max-width:none;max-height:none;border:1px solid var(--edge);border-radius:20px;box-shadow:0 24px 80px #101b343b;margin:auto;padding:0;overflow:hidden;font:14px/1.45 "Segoe UI",system-ui,sans-serif
+}
+[data-theme=dark] #hotel-settings{
+ --paper:#171f30;--rail:#121929;--card:#202c40;--edge:#32435c;--ink:#ecf3ff;--secondary:#afc2df;--blue:#92bdff;--selected:#243e61
+}
+#hotel-settings[open]{display:grid;grid-template-columns:184px minmax(0,1fr)}
+#hotel-settings::backdrop{background:#10192c66;backdrop-filter:blur(4px)}
+#hotel-settings nav{background:var(--rail);border-right:1px solid var(--edge);padding:22px 10px;display:flex;flex-direction:column;gap:5px}
+#hotel-settings strong{padding:4px 12px 16px;font-weight:650}
+#hotel-settings button{border:0;background:transparent;color:inherit;border-radius:10px;min-height:36px;padding:7px 12px;font:600 13px "Segoe UI",sans-serif;cursor:pointer}
+#hotel-settings nav button{display:flex;align-items:center;gap:10px}
+#hotel-settings button:hover,#hotel-settings [aria-pressed=true],#hotel-settings #expand{background:var(--selected);color:var(--blue)}
+#hotel-settings svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#hotel-settings .hotel-pane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+#hotel-settings header,#hotel-settings footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px}
+#hotel-settings header{border-bottom:1px solid var(--edge)}
+#hotel-settings footer{border-top:1px solid var(--edge)}
+#hotel-settings h2{font-size:20px;letter-spacing:-.4px;margin:0;color:inherit}
+#hotel-settings #dismiss{font:22px/1 system-ui;color:var(--secondary)}
+#hotel-settings #save{background:#235dbb;color:white;padding-inline:18px}
+#hotel-settings #save:hover{background:#194992}
+#hotel-settings .hotel-scroll{overflow:auto;padding:18px 24px}
+#hotel-settings .hotel-group{padding:16px;margin:16px 0;background:var(--card);border:1px solid var(--edge);border-radius:15px}
+#hotel-settings p{font-size:13px;color:var(--secondary);margin:0}
+#hotel-settings label{display:block;font-size:13px;font-weight:600;color:inherit}
+#hotel-settings :is(label,.pairs)+:is(p,label,.pairs){margin-top:12px}
+#hotel-settings :is(select,input:not([type=checkbox])){display:block;width:100%;height:38px;box-sizing:border-box;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:9px;padding:5px 10px;margin-top:6px;font:400 13px "Segoe UI",sans-serif}
+#hotel-settings .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px}
+#hotel-settings .pairs label{margin:0;min-width:0}
+#hotel-settings #expand{height:38px}
+#hotel-settings .hotel-switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#hotel-settings #smart{appearance:none;border:0;border-radius:14px;width:38px;height:22px;background:#788ba5;padding:3px;cursor:pointer;flex:none}
+#hotel-settings #smart:before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:white}
+#hotel-settings #smart:checked{background:#245fbe}
+#hotel-settings #smart:checked:before{transform:translateX(16px)}
+#hotel-settings [hidden]{display:none!important}
+#hotel-settings :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:640px){
+ #hotel-settings[open]{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ #hotel-settings nav{flex-direction:row;padding:8px}
+ #hotel-settings strong{display:none}
+ #hotel-settings .pairs{grid-template-columns:1fr}
+ #hotel-settings .hotel-scroll{padding:12px}
+}
+@supports (appearance:base-select){#hotel-settings select{display:flex;justify-content:space-between;align-items:center;gap:8px}}
+
+html[data-hotel-kit] #hotel-settings{
+ --paper:var(--bg);--rail:var(--surface);--card:var(--surface-2);--edge:var(--border);--ink:var(--text);--secondary:var(--muted);--blue:var(--accent)
+}
+html[data-hotel-kit] #hotel-settings :is(#save,#smart:checked){background:var(--action);color:var(--on-action)}
+html[data-hotel-kit] #hotel-settings #save:hover{filter:brightness(1.08)}
+
+@keyframes hotel-reveal {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes hotel-drawer {
+  from { opacity: 0; translate: 18px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes hotel-doors {
+  from { scale: 1; }
+  55% { scale: .12 1; }
+  to { scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-oc-static]) {
+    --hotel-ease: cubic-bezier(.18,.8,.24,1);
+    & .view.active, & dialog[open], & .lift-gate:not([hidden]) {
+      animation: hotel-reveal 200ms var(--hotel-ease);
+    }
+    & .room-drawer:not(.hidden) { animation: hotel-drawer 240ms var(--hotel-ease); }
+    & #lift-cab { transition: transform var(--travel, 360ms) cubic-bezier(.5,.02,.22,1); }
+    & #lift-cab[data-active="false"]:enabled span { animation: hotel-doors 520ms var(--hotel-ease) var(--travel, 0ms); }
+    & :is(.tab,.btn-ghost,.btn-primary,.filter-chip):enabled {
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, scale 180ms var(--hotel-ease), translate 180ms var(--hotel-ease);
+      &:hover { translate: 0 -1px; }
+      &:active { scale: .96; translate: 0 0; transition-duration: 65ms; }
+    }
+  }
+}
+html[data-oc-static] #lift-cab { transition: none; }
+
+/* Keep the canvas and live handoff readable side by side. */
+.masthead {min-height:50px;padding:6px 14px;gap:10px}
+.masthead .brand {font-size:15px;letter-spacing:-.02em}
+.masthead .tabs {border:0;background:transparent;gap:2px;padding:0;height:32px}
+.masthead .tab {font-size:13px;letter-spacing:0;text-transform:none;font-weight:500;padding:0 11px;border-radius:7px}
+.masthead .tab.active {background:var(--selected);color:var(--text);box-shadow:none;font-weight:600}
+.header-actions .btn-ghost:not(#concierge), .office-zoom button {
+  border-color:transparent;background:transparent;box-shadow:none;color:var(--muted)
+}
+.header-actions .btn-ghost:not(#concierge):hover,.office-zoom button:hover {background:var(--selected);color:var(--text)}
+@media(min-width:960px) {
+  .predio-stage #service-lift {
+    position:static;transform:none;flex:0 0 clamp(238px,21vw,300px);
+    max-height:100%;border:0;border-left:1px solid var(--border);
+    border-radius:0;box-shadow:none;padding:18px 14px;
+    background:var(--surface)
+  }
+  .lift-header {padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .lift-route {margin-block:16px}
+  .exec-bar {padding:10px 16px;background:var(--bg)}
+  .exec-row {max-width:1250px;margin-inline:auto;background:var(--surface);box-shadow:none;border-radius:13px}
+}
+@media(max-width:760px) {
+  .masthead .tab {padding:0 4px;font-size:12px}
+}
+
+/* Same type scale and surfaces as the host. */
+html[data-hotel-kit="ink"] {
+  --muted:#a8aebb!important;
+  --hover:#22252b!important;
+  --green:#91d8b2!important;
+}
+html[data-hotel-kit] body {font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}
+html[data-hotel-kit] :is(.masthead,.predio-topbar,.exec-bar,#service-lift) {
+  background:var(--surface);
+  border-color:var(--border);
+  color:var(--text);
+}
+html[data-hotel-kit] .masthead {min-height:54px;padding-inline:16px;border-bottom:1px solid var(--border)}
+html[data-hotel-kit] .masthead .brand {font-size:15px;font-weight:600}
+html[data-hotel-kit] .masthead :is(.tab,.btn-ghost),html[data-hotel-kit] .predio-topbar .btn-ghost {
+  font:500 13px "Segoe UI",sans-serif;border-radius:8px;letter-spacing:0;
+}
+html[data-hotel-kit] .masthead .tab:not(.active) {color:var(--muted)}
+html[data-hotel-kit] .masthead .tab:hover {background:var(--hover);color:var(--text)}
+html[data-hotel-kit] .predio-topbar {padding-inline:16px;min-height:40px}
+html[data-hotel-kit] #hotel-floor {background:var(--surface-2);color:var(--text)}
+html[data-hotel-kit] #lift-stops .lift-stop {font:500 13px "Segoe UI",sans-serif;gap:1px 8px;border-bottom:0}
+html[data-hotel-kit] #lift-stops .lift-stop b {font:500 11px "Segoe UI",sans-serif;color:var(--muted)}
+html[data-hotel-kit] .lift-route {--stop-height:52px}
+html[data-hotel-kit] .lift-stop small {font:400 12px "Segoe UI",sans-serif}
+html[data-hotel-kit] #lift-usage {font:400 12px/1.6 "Segoe UI",sans-serif;color:var(--muted);border-color:var(--border);padding-top:12px;margin-top:14px}
+html[data-hotel-kit] #service-lift .btn-ghost {
+  font:500 12px "Segoe UI",sans-serif;background:var(--surface-2);color:var(--text);border-radius:8px;flex:1
+}
+html[data-hotel-kit] #service-lift .btn-ghost:hover {background:var(--selected)}
+html[data-hotel-kit] .lift-actions {gap:8px}
+html[data-hotel-kit] .exec-row {
+  background:var(--surface-2);border-radius:16px;gap:5px;max-width:1100px;
+  border:1px solid var(--border);padding:8px 10px
+}
+html[data-hotel-kit] .exec-row:focus-within {border-color:color-mix(in srgb,var(--accent) 46%,var(--border))}
+html[data-hotel-kit] .exec-row :is(select,.btn-ghost):not(dialog *) {
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  border-radius:8px;font:500 12px "Segoe UI",sans-serif
+}
+html[data-hotel-kit] .exec-row :is(select,.btn-ghost):not(dialog *):hover {background:var(--selected);color:var(--text)}
+html[data-hotel-kit] #exec-prompt {font:400 14px "Segoe UI",sans-serif}
+html[data-hotel-kit] #exec-prompt::placeholder {color:var(--muted)}
+html[data-hotel-kit] #btn-run {font:600 13px "Segoe UI",sans-serif}
+html[data-hotel-kit] #exec-status {font:400 12px "Segoe UI",sans-serif}
+@media(min-width:800px) and (min-height:620px) {
+  html[data-hotel-kit] .exec-row {flex-wrap:wrap}
+  html[data-hotel-kit] .exec-row #exec-prompt {flex:1 1 50%;height:34px}
+  html[data-hotel-kit] .exec-row::after {content:"";display:block;order:-1;flex-basis:100%;height:0}
+  html[data-hotel-kit] .exec-row :is(#btn-run,#btn-stop) {order:-2;height:34px}
+  html[data-hotel-kit] #exec-status {margin-left:auto}
+  html[data-hotel-kit] .exec-row #exec-model {max-width:clamp(120px,16vw,220px)}
+}
+html[data-hotel-kit] #hotel-settings {--selected:inherit}
+html[data-hotel-kit] #hotel-settings #smart:checked::before {background:var(--on-action)}
+html[data-hotel-kit] #hotel-settings::backdrop {background:rgb(0 0 0 / 42%)}
+@supports (appearance:base-select) {
+  html[data-hotel-kit] #hotel-settings select {display:flex;align-items:center;justify-content:space-between}
+}
+#btn-sound[aria-pressed=true] .muted,#btn-sound[aria-pressed=false] .waves {display:none}
+:is(#btn-sound,#btn-close-ide,#btn-attach):not(.hidden) {display:inline-flex;align-items:center;justify-content:center;gap:4px}
+html[data-hotel-kit] #btn-attach {width:32px;color:var(--text)}
+html[data-hotel-kit] #btn-source-project {background:var(--surface-2);border-color:var(--border);color:var(--text)}
+html[data-hotel-kit="ink"] {
+  --bg:#000;--surface:#101113;--surface-2:#191b1f;--field:#090a0c;
+  --selected:#2b2e34;--border:#282b30;--accent:#fff;--action:#fff;
+  --on-action:#111218;--text:#edf0f4;--danger:#ff9bac;
+}
+#hotel-settings details {padding-top:12px;font-size:13px}
+#hotel-settings summary {cursor:pointer;color:var(--accent)}
+#hotel-settings #connect {margin-top:8px;background:var(--selected)}

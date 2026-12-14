@@ -12,7 +12,7 @@ OUT = ROOT / ".pixel-events.jsonl"
 SQL = """
 WITH scoped AS (
  SELECT m.* FROM session_message m JOIN session_v2 s ON s.id=m.session_id
-  WHERE replace(s.directory,char(92),'/')=? COLLATE NOCASE AND m.time_updated>=?
+  WHERE m.time_updated>=?
 )
 SELECT m.id, m.session_id, j.key, json_extract(j.value,'$.name'),
   coalesce(json_extract(j.value,'$.time.ran'),json_extract(j.value,'$.time.created')),json_extract(j.value,'$.time.completed'),m.time_updated,
@@ -37,7 +37,7 @@ def main():
     while True:
         stamp = int(time.time()*1000)
         events = []
-        for mid, sid, idx, tool, start, end, updated, kind in con.execute(SQL,(ROOT.as_posix(),since)):
+        for mid, sid, idx, tool, start, end, updated, kind in con.execute(SQL,(since,)):
             phases = [("repouso",updated)] if kind=="idle" else [("inicio",start),("fim",end)]
             for phase, at in phases:
                 if not isinstance(at,(int,float)):
