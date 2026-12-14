@@ -1,5 +1,6 @@
 const vscode = require("vscode");
 const { spawn } = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 const readline = require("node:readline");
 
@@ -13,9 +14,11 @@ exports.activate = function (ctx) {
   function mount(view, full) {
     const w = view.webview;
     w.options = {enableScripts:true, localResourceRoots:[]};
-    w.html = "<p>Preparando o Agents Hotel…</p>";
-    const folders = (vscode.workspace.workspaceFolders || []).filter(f => f.uri.scheme === "file").map(f => f.uri.fsPath);
     const root = ctx.extensionPath;
+    const css = fs.readFileSync(path.join(root,"hotel","web","hotel.css"), "utf8");
+    w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+      <style>${css}</style><div id="hotel-arrival" role="status"><strong>Agents Hotel</strong></div>`;
+    const folders = (vscode.workspace.workspaceFolders || []).filter(f => f.uri.scheme === "file").map(f => f.uri.fsPath);
     const antigravity = full && isAntigravity;
     const args = full ? [path.join(root,"hotel","panel.py")] : [path.join(root,"boot.py"), ...folders];
     if (antigravity) args.push("--antigravity");
@@ -35,7 +38,7 @@ exports.activate = function (ctx) {
       if (disposed) return;
       if (url === "busy") { busy = true; fail(); return; }
       if (!/^http:\/\/127\.0\.0\.1:\d+\/(enter|entrar)\/[\w-]+$/.test(url)) return fail();
-      w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:var(--vscode-editor-background)}</style><iframe title="Agents Hotel" allow="autoplay; encrypted-media" src="${url}"></iframe>`;
+      w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>body.vscode-dark,body.vscode-high-contrast{color-scheme:dark}body.vscode-light,body.vscode-high-contrast-light{color-scheme:light}iframe{color-scheme:inherit}html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:var(--vscode-editor-background)}</style><iframe title="Agents Hotel" allow="autoplay; encrypted-media" src="${url}"></iframe>`;
     });
   }
   ctx.subscriptions.push(vscode.commands.registerCommand("gambiarra.open", () => {

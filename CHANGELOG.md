@@ -1,5 +1,12 @@
 # Novidades do Agents Hotel
 
+## 0.8.2 — A vila chega ao aplicativo e às extensões
+
+- Os temas Ink e Cloud acompanham o sistema ou a IDE. As transições respeitam a preferência por movimento reduzido.
+- O elevador mostra o pedido e o progresso da equipe. Em janelas estreitas, use **Elevador** para abrir ou recolher o painel.
+- O log abre abaixo do cenário e fecha com **Esc**. A câmera mantém o hotel à vista durante o arraste e o zoom.
+- O Antigravity mantém o catálogo do próprio CLI. O VS Code e o aplicativo continuam com o OpenCode por padrão.
+
 ## 0.8.1 — Modelos do Antigravity
 
 - No Antigravity IDE, o Hotel consulta o catálogo da conta do CLI e envia cada etapa ao modelo escolhido via ACP.

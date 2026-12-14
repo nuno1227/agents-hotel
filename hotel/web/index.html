@@ -7,8 +7,11 @@
   <script src="./theme.js"></script>
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./concierge.css" />
+  <link rel="stylesheet" href="./tide.css" />
+  <link rel="stylesheet" href="./hotel.css" />
 </head>
 <body>
+  <div id="hotel-arrival" role="status" hidden><strong>Agents Hotel</strong></div>
   <header class="masthead">
     <div class="brand-group">
       <img class="brand-logo" src="./art/guest0.png" alt="" width="32" height="32" />
@@ -17,16 +20,16 @@
       <button type="button" id="btn-source-project" class="btn-ghost" hidden>Voltar ao original</button>
     </div>
     <nav class="tabs" aria-label="Navegação principal">
-      <button class="tab active" data-tab="predio">Prédio</button>
-      <button class="tab" data-tab="grafo">Equipes</button>
-      <button class="tab" data-tab="tarefas">Tarefas</button>
-      <button class="tab" data-tab="atividade">Atividade</button>
+      <button class="tab active" data-tab="predio"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 21V3h14v18M3 21h18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5"/></svg>Prédio</button>
+      <button class="tab" data-tab="grafo"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a3 3 0 1 1-.01 0M5 15a3 3 0 1 1-.01 0M19 15a3 3 0 1 1-.01 0M12 9v3H5v3m7-3h7v3"/></svg>Equipes</button>
+      <button class="tab" data-tab="tarefas"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 7l2 2 4-5m3 3h7M4 16l2 2 4-5m3 3h7"/></svg>Tarefas</button>
+      <button class="tab" data-tab="atividade"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Atividade</button>
     </nav>
     <div class="header-actions">
       <button id="btn-needs-you" class="btn-needs hidden" type="button" title="Etapa aguardando sua aprovação"><span class="needs-dot"></span>Precisa de você (<span id="needs-count">0</span>)</button>
-      <button class="btn-ghost" id="concierge">Hotel e IA</button>
+      <button class="btn-ghost" id="concierge"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"/></svg>Hotel e IA</button>
       <button id="btn-sound" class="btn-ghost" type="button" title="Efeitos sonoros" aria-label="Alternar efeitos sonoros"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14"/><path class="muted" d="m16 9 6 6m0-6-6 6"/></svg></button>
-      <button id="btn-search" class="btn-ghost" title="Buscar (Ctrl+K)">Buscar <kbd>Ctrl+K</kbd></button>
+      <button id="btn-search" class="btn-ghost" title="Buscar (Ctrl+K)" aria-label="Buscar (Ctrl+K)"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg></button>
       <button id="btn-project" class="btn-ghost">Escolher projeto…</button>
       <button id="btn-close-ide" class="btn-ghost hidden" type="button" title="Voltar ao IDE (Esc)"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Voltar</button>
     </div>
@@ -43,6 +46,7 @@
           <button id="office-zoom-reset" class="btn-ghost" aria-label="Restaurar zoom">100%</button>
           <button id="office-zoom-in" class="btn-ghost" aria-label="Aumentar zoom">+</button>
         </div>
+        <button class="btn-ghost" id="toggle-lift" aria-controls="service-lift" aria-expanded="true" title="Mostrar ou ocultar o elevador"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 4h18v16H3zM14 4v16"/></svg>Elevador</button>
       </div>
       <div class="predio-stage">
         <canvas id="office-canvas"></canvas><iframe hidden id="hotel-room" title="Sala interativa"></iframe>
@@ -82,6 +86,11 @@
           <button id="lift-maestro" type="button" title="Entrar na sala do Maestro"><img src="./art/guest0.png" alt="Maestro"></button>
           <div><h2>Elevador de serviço</h2><div id="lift-status" role="status"></div></div>
         </header>
+        <section class="mission">
+          <header><span id="mission-label"></span><span id="mission-count"></span></header>
+          <p id="mission-text"></p>
+          <div class="mission-track" aria-hidden="true"><div id="mission-fill"></div></div>
+        </section>
         <div class="lift-route">
           <div class="lift-shaft">
             <button id="lift-cab" type="button" aria-label="Cabine do elevador" disabled><span aria-hidden="true"></span></button>
@@ -263,15 +272,16 @@
     </section>
   </main>
 
+  <div id="exec-log-drawer" class="exec-log-drawer hidden" role="region" aria-labelledby="exec-log-title">
+    <div class="exec-log-head">
+      <span id="exec-log-title">Saída da execução</span>
+      <button type="button" id="btn-close-log" aria-label="Fechar saída da execução" class="btn-icon">×</button>
+    </div>
+    <pre id="exec-log-pre" tabindex="0" class="exec-log-pre"></pre>
+  </div>
+
   <!-- Barra fixa de execução no rodapé -->
   <footer class="exec-bar">
-    <div id="exec-log-drawer" class="exec-log-drawer hidden">
-      <div class="exec-log-head">
-        <span>Saída da execução</span>
-        <button id="btn-close-log" class="btn-icon">×</button>
-      </div>
-      <pre id="exec-log-pre" class="exec-log-pre"></pre>
-    </div>
     <div id="exec-attachments" class="exec-attachments" aria-label="Imagens anexadas"></div>
     <div class="exec-row">
       <select id="exec-team" class="exec-select" title="Equipe"></select>
@@ -316,7 +326,7 @@
       </select>
       <button id="btn-run" class="btn-primary">Iniciar</button>
       <button id="btn-stop" class="btn-danger hidden">Parar</button>
-      <button id="btn-toggle-log" class="btn-ghost small">Log</button>
+      <button id="btn-toggle-log" aria-expanded="false" aria-controls="exec-log-drawer" class="btn-ghost small">Log</button>
       <span id="exec-status" class="exec-status">Pronto</span>
       <span id="exec-error" role="alert"></span>
       <span id="connection-status" role="status"></span>

@@ -721,13 +721,29 @@ export class OfficeCanvas {
     const count = Math.max(FLOOR_COUNT, floorEntries.length);
     const extra = (count-FLOOR_COUNT)*FLOOR_STEP;
     const height = TOWER_H+extra;
-    const baseScale = Math.max(.74,Math.min(3,(h-10)/(height+19),(w-36)/182))*this.zoom;
+    const baseScale = Math.max(.74,Math.min(3,(h-22)/(height+32),(w-36)/182))*this.zoom;
     const towerWidth = TOWER_W * baseScale;
-    const offset = w>=760 && w<1120 ? -Math.max(0,(1100-w)*.16) : 0;
-    const tx = Math.round(Math.max(6,(w-towerWidth)/2+offset)+(this.pan?.x||0));
-    const ty = Math.round(Math.max(14*baseScale,(h-height*baseScale)/2+5*baseScale)+(this.pan?.y||0));
-    this._drawSky(ctx,w,h,ty+(height-2)*baseScale,baseScale);
+    const offset = w >= 480 ? 46 : 0;
+    // Keep the lobby on the hillside when zooming out. At high zoom both
+    // the roof and the entrance must still be reachable by dragging.
+    const lobbyY = (height-14)*baseScale;
+    const roof = 14*baseScale;
+    const homeY = Math.max(roof, (h-height*baseScale)/2+5*baseScale, h*.90-lobbyY);
+    const minY = h*.87-lobbyY;
+    const maxY = Math.max(roof,h*.96-lobbyY);
+    const homeX = (w-towerWidth)/2 + offset;
+    const margin = Math.min(20,w*.04);
+    const otherEdge = w-towerWidth-margin;
+    const clamp = (n,lo,hi) => Math.min(hi,Math.max(lo,n));
+    const x = clamp(homeX+(this.pan?.x||0),Math.min(margin,otherEdge),Math.max(margin,otherEdge));
+    const y = clamp(homeY+(this.pan?.y||0),minY,maxY);
+    this.pan = {x:x-homeX, y:y-homeY};
+    const tx = Math.round(x), ty = Math.round(y);
     const cx=tx+towerWidth/2;
+    const ground = Math.round(ty+lobbyY);
+    const daylight = document.documentElement.dataset.theme === "light";
+    this._drawSky(ctx,w,h);
+    this._drawEntrance(ctx,w,h,cx,ground,towerWidth,daylight);
     const tower=this.imgs.tower;
     if(tower.complete && tower.naturalWidth){
       // Reuse office storeys above the lobby. Snap shared edges to avoid seams.
@@ -773,7 +789,7 @@ export class OfficeCanvas {
         ctx.fillRect(mx2, Math.round(ty + 20 * baseScale), uLight, uLight);
       }
     }
-    const bulbPalette = ["#ffd97d", "#ff6e66", "#6ee7a0"];
+    const bulbPalette = ["#ffd97d", "#ff6e66", "#fff2cc"];
     ctx.save();
     for (let i=0; i<count*4; i++) {
       const y = Math.round(ty+(32+i*8.5)*baseScale);
@@ -823,10 +839,10 @@ export class OfficeCanvas {
     const blink = Math.sin(this.elapsed * 2.4) > 0.2;
     const anyBusy = this.sessions.some((s) => s.status === "trabalhando");
     const bx = Math.round(signX), by = Math.round(ty + 21 * baseScale);
-    ctx.fillStyle = blink ? (anyBusy ? "#6ee7a0" : "#ff5d5d") : "#3a1d1d";
+    ctx.fillStyle = blink ? (anyBusy ? "#ffbf70" : "#ff5d5d") : "#3a1d1d";
     ctx.fillRect(bx - baseScale, by - baseScale, 2 * baseScale, 2 * baseScale);
     if (blink) {
-      ctx.fillStyle = anyBusy ? "rgba(110,231,160,0.18)" : "rgba(255,93,93,0.18)";
+      ctx.fillStyle = anyBusy ? "rgba(255,172,78,0.18)" : "rgba(255,93,93,0.18)";
       ctx.fillRect(bx - 4 * baseScale, by - 4 * baseScale, 8 * baseScale, 8 * baseScale);
     }
 
@@ -866,7 +882,7 @@ export class OfficeCanvas {
         ctx.fillRect(tx + TOWER_LEFT * baseScale, ft + 2 * baseScale, (TOWER_RIGHT - TOWER_LEFT) * baseScale, 28 * baseScale);
       }
       if (busyCount || isHov) {
-        ctx.fillStyle = isHov ? "#f3aa62" : "#6ee7a0";
+        ctx.fillStyle = isHov ? "#f3aa62" : "#ffbf70";
         ctx.fillRect(tx + 22 * baseScale, ft + 4 * baseScale, 3, 23 * baseScale);
       }
 
@@ -919,31 +935,36 @@ export class OfficeCanvas {
         });
       });
 
-      const inkPlate = document.documentElement.dataset.hotelKit === "ink";
       const lightPlate = document.documentElement.dataset.theme === "light";
-      const ink = lightPlate ? "#285cad" : isHov ? "#ffde92" : color;
+      const ink = lightPlate ? "#8e421a" : "#ffca88";
+      const foreground = lightPlate ? "#471f20" : "#fff2de";
+      ctx.save();
       if (fullPlate) {
-        ctx.fillStyle = isHov ? ink : "#726787";
+        ctx.fillStyle = isHov ? ink : "#ffcd9980";
         ctx.fillRect(plateX + plateWidth, plateY + 13, 12, 1);
       }
-      ctx.fillStyle = lightPlate ? "#93afd2" : inkPlate ? (isHov ? "#cccfd6" : "#454851") : isHov ? "#967453" : "#4c466b";
-      ctx.fillRect(plateX, plateY, plateWidth, 26);
-      ctx.fillStyle = lightPlate ? (isHov ? "#d5e5fc" : "#f5f8ff") : inkPlate ? (isHov ? "#34363d" : "#181a1e") : isHov ? "#463748" : "#181a31";
-      ctx.fillRect(plateX + 1, plateY + 1, plateWidth - 2, 24);
-      ctx.fillStyle = ink;
-      ctx.fillRect(plateX, plateY + 1, 2, 24);
-      ctx.font = "bold 11px Consolas, monospace";
+      ctx.beginPath();
+      ctx.roundRect(plateX, plateY, plateWidth, 26, 9);
+      ctx.fillStyle = lightPlate ? "#fff7eaee" : "#20151cec";
+      ctx.fill();
+      ctx.strokeStyle = isHov || busyCount ? ink : lightPlate ? "#955e4480" : "#ffe4bc40";
+      ctx.stroke();
       ctx.textAlign = "left";
+      ctx.fillStyle = ink;
+      ctx.font = "600 11px Consolas, monospace";
       ctx.fillText(String(count - i).padStart(2, "0"), plateX + 7, plateY + 17);
       if (fullPlate) {
-        ctx.font = "600 12px system-ui, sans-serif";
-        ctx.fillStyle = lightPlate ? "#172d4a" : inkPlate ? "#eeeef0" : "#eee5d8";
-        ctx.fillText(`${label}${isHov ? " ›" : ""}`, plateX + 28, plateY + 17, 105);
-        if (busyCount) {
-          ctx.fillStyle = "#6ee7a0";
-          ctx.fillRect(plateX + 136, plateY + 11, 4, 4);
+        ctx.font = "500 12px system-ui, sans-serif";
+        ctx.fillStyle = foreground;
+        ctx.fillText(label, plateX + 29, plateY + 17, 99);
+        if (busyCount || isHov) {
+          ctx.fillStyle = ink;
+          ctx.beginPath();
+          ctx.arc(plateX + 134, plateY + 13, 3, 0, 2*Math.PI);
+          ctx.fill();
         }
       }
+      ctx.restore();
       if (role !== "maestro" && occ.length > 4) {
         ctx.textAlign = "center";
         ctx.fillStyle = "#f3aa62";
@@ -1014,7 +1035,7 @@ export class OfficeCanvas {
       ctx.fillStyle = "#3a2216";
       ctx.fillRect(sx + 3 * u, cy0 - 2 * u, cw - 6 * u, 2 * u);
       const blink = !moving || Math.floor(this.elapsed * 6) % 2 === 0;
-      ctx.fillStyle = moving ? (blink ? "#ffd27a" : "#7a5828") : "#6ee7a0";
+      ctx.fillStyle = moving ? (blink ? "#ffd27a" : "#7a5828") : "#ffbf70";
       ctx.fillRect(sx + 8 * u, cy0 - 2 * u, 2 * u, 2 * u);
       // Rebites de latão
       ctx.fillStyle = "#d8a254";
@@ -1047,11 +1068,11 @@ export class OfficeCanvas {
       const arriveAge = this.elapsed - this.squad.t0;
       if (!moving && arriveAge < 2.8) {
         const arrFt = ty + (FLOOR_TOP + toIdx * FLOOR_STEP) * baseScale;
-        ctx.fillStyle = "rgba(110,231,160,0.16)";
+        ctx.fillStyle = "rgba(255,172,78,0.16)";
         ctx.fillRect(tx + TOWER_LEFT * baseScale, arrFt + 2 * baseScale, (TOWER_RIGHT - TOWER_LEFT) * baseScale, 28 * baseScale);
         const floorTitle = (this.floors[this.squad.floor]?.[0] || this.squad.floor).toUpperCase();
         if (w>=1100) {
-          ctx.fillStyle="#aef9da";
+          ctx.fillStyle=daylight ? "#522737" : "#ffdeb2";
           ctx.textAlign="left";
           ctx.font="bold 11px Consolas, monospace";
           ctx.fillText(floorTitle, sx+cw+8, arrFt+19*baseScale, 120);
@@ -1061,129 +1082,192 @@ export class OfficeCanvas {
 
   }
 
-  _drawSky(ctx, w, h, groundY, s) {
-    const sky=ctx.createLinearGradient(0,0,0,h);
-    const inkSky = document.documentElement.dataset.hotelKit === "ink";
-    const day = document.documentElement.dataset.theme === "light";
-    if (day) {
-      sky.addColorStop(0, "#accdf3");
-      sky.addColorStop(.65, "#e1eeff");
-      sky.addColorStop(1, "#fff2db");
-    } else if (inkSky) {
-      sky.addColorStop(0, "#0a0b0e");
-      sky.addColorStop(.56, "#242933");
-      sky.addColorStop(.88, "#515562");
-      sky.addColorStop(1, "#66616a");
-    } else {
-      sky.addColorStop(0,"#090f29");
-      sky.addColorStop(.38,"#25275a");
-      sky.addColorStop(.67,"#624575");
-      sky.addColorStop(.83,"#b66985");
-      sky.addColorStop(1,"#e79072");
+  // Paint the landscape once per viewport. Only the lights move between frames.
+  _drawSky(ctx, w, h) {
+    const root = document.documentElement;
+    const day = root.dataset.theme === "light";
+    const key = [w,h,day,root.dataset.hotelKit].join("/");
+    if (key !== this.landscapeKey) {
+      const layer = document.createElement("canvas");
+      layer.width = w;
+      layer.height = h;
+      this._paintLandscape(layer.getContext("2d"), w, h, day);
+      this.landscape = layer;
+      this.landscapeKey = key;
+      this.calmSky = matchMedia("(prefers-reduced-motion: reduce)");
     }
-    ctx.fillStyle=sky;
-    ctx.fillRect(0,0,w,h);
-    // Backlit stepped cloud banks, independent of floor count.
-    for(let k=0;k<14;k++){
-      const x=((k*617+this.elapsed*(k%3+1))%(w+300))-150;
-      const y=Math.round(h*(.21+(k*31%47)/100));
-      ctx.fillStyle=day ? "#ffffff66" : k%2?"#ffa58b17":"#bf9af520";
-      for(let j=0;j<20;j++){
-        const rise=Math.max(1,Math.floor(6*Math.sin(j*.16)+1.5*Math.cos(j*.7+k)));
-        ctx.fillRect(Math.round(x)+j*8,y-rise*2,8,rise*2);
+    ctx.drawImage(this.landscape,0,0);
+    if (day || this.calmSky.matches || root.hasAttribute("data-oc-static")) return;
+    ctx.save();
+    const t = this.elapsed;
+    for (let i=1;i<55;i++) {
+      const x = (i*617)%w, y = (i*359)%(h*.49);
+      ctx.fillStyle = "#fff3de";
+      ctx.globalAlpha = .48 + .4*Math.sin(i*i + t*1.65);
+      ctx.fillRect(x-1,y,3,1);
+      ctx.fillRect(x,y-1,1,3);
+    }
+    const phase = (t % 15) / 1.8;
+    if (phase < 1) {
+      const x=w*(.4-.33*phase), y=h*(.02+.26*phase);
+      ctx.globalAlpha = Math.sin(phase*Math.PI)*.75;
+      const trail=ctx.createLinearGradient(x,y,x+w*.085,y-h*.067);
+      trail.addColorStop(0,"#fff6e7");
+      trail.addColorStop(1,"#ffb78000");
+      ctx.strokeStyle = trail;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x+w*.085,y-h*.067);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _paintLandscape(c,w,h,day) {
+    let seed = 1327;
+    const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+    const sky = c.createLinearGradient(0,0,0,h);
+    const stops = day ? ["#86aad6","#f8c5a1","#ffdfaf","#ffe6ad"] : ["#17162f","#593357","#da7361","#ffbd77"];
+    [0,.42,.67,.82].forEach((t,i)=>sky.addColorStop(t,stops[i]));
+    c.fillStyle = sky;
+    c.fillRect(0,0,w,h);
+    if (!day) {
+      for (let i=0;i<w*h/1800;i++) {
+        c.fillStyle = rnd()>.25 ? "#ffedd985" : "#ffeee8";
+        c.fillRect(Math.floor(w*rnd()),Math.floor(h*.59*rnd()),1,1);
       }
     }
-    // Estrelas determinísticas com cintilação
-    if (!this._stars || this._stars.w !== w || this._stars.h !== h) {
-      let seed = 1337;
-      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-      const list = [];
-      for (let k = 0; k < Math.round((w * h) / 4200); k++) list.push([rnd() * w, rnd() * h * 0.75, rnd() * 6.28, rnd() < 0.15 ? 2 : 1]);
-      this._stars = { w, h, list };
+    // Long bands of pixel clouds catch the last light above the valley.
+    for (let i=0;i<22;i++) {
+      const x = Math.round(rnd()*w), y = Math.round(h*(.22+rnd()*.37));
+      const span = Math.floor(18+rnd()*w*.13);
+      c.fillStyle = day ? "#fff4db57" : "#ffac8b29";
+      for (let k=0;k<4;k++) {
+        const left = x + Math.floor(k*span*.09+rnd()*12);
+        c.fillRect(left,y-3*k,Math.round(span*(1-k*.22)),3);
+      }
+      c.fillStyle = day ? "#fff7dca8" : "#ffb57740";
+      c.fillRect(x-10,y+3,span+22,2);
     }
-    if (!day) for (const [x, y, ph, sz] of this._stars.list) {
-      const a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(this.elapsed * 1.6 + ph));
-      ctx.fillStyle = `rgba(230,225,255,${a.toFixed(2)})`;
-      ctx.fillRect(Math.round(x), Math.round(y), sz, sz);
+    const mx=Math.round(w*.815), my=Math.round(h*.18), r=Math.max(12,Math.min(w,h)*.039);
+    const halo=c.createRadialGradient(mx,my,0,mx,my,r*4.8);
+    halo.addColorStop(0,"#fff7cc59");
+    halo.addColorStop(1,"#ffefcb00");
+    c.fillStyle=halo;
+    c.fillRect(mx-5*r,my-5*r,r*10,r*10);
+    c.fillStyle="#fff4cf";
+    c.beginPath();
+    c.arc(mx,my,r,0,Math.PI*2);
+    c.fill();
+    const ridges = day ? ["#d89b88","#af7476","#83546a","#633e53"] : ["#a35861","#733e57","#492d4a","#291f36"];
+    const hill=Math.round(h*.82);
+    for (let l=0;l<4;l++) {
+      c.fillStyle=ridges[l];
+      for(let x=0;x<w;x+=3) {
+        const u=x/w, k=13*u+l*3;
+        const y=Math.round(h*(.63+.063*l-.23*Math.abs(u-.5)+.06*Math.sin(k)+.019*Math.sin(k*3.6)+.009*Math.sin(k*9)+rnd()*.006));
+        c.fillRect(x,y,3,h-y);
+      }
     }
-
-    // Lua pixelada com halo redondo em degraus
-    const mx = Math.round(w*.82), my = Math.round(h*.16), r = 23;
-    const halo=ctx.createRadialGradient(mx,my,14,mx,my,104);
-    halo.addColorStop(0,"#ffd1ac44");halo.addColorStop(1,"#ffdec200");
-    ctx.fillStyle=halo;ctx.fillRect(mx-105,my-105,210,210);
-    for (let yy = -(r + 4); yy <= r + 4; yy += 2) {
-      for (let xx = -(r + 4); xx <= r + 4; xx += 2) {
-        const d2 = xx * xx + yy * yy;
-        if (d2 <= r * r) {
-          const lit = (xx + 5) * (xx + 5) + (yy - 3) * (yy - 3) > r * r * 0.9;
-          ctx.fillStyle = day ? "#fff9d5" : lit ? "#c9b99a" : "#f1e4c6";
-          ctx.fillRect(mx + xx, my + yy, 2, 2);
-        } else if (d2 <= (r + 4) * (r + 4)) {
-          ctx.fillStyle = "rgba(255,236,200,0.08)";
-          ctx.fillRect(mx + xx, my + yy, 2, 2);
+    // Lighted cottages on the hillside behind the hotel.
+    for (let x=0;x<w;x+=10+Math.floor(25*rnd())) {
+      const y=Math.round(hill-9-h*(.014+.021*rnd()+.011*Math.cos(x/53)));
+      const size=5+Math.floor(rnd()*6);
+      c.fillStyle=day?"#975a50":"#36243d";
+      c.fillRect(x-size,y,size*2,h-y);
+      c.fillStyle=day?"#61384b":"#20182e";
+      for(let k=0;k<size;k+=2) c.fillRect(x-size+k-2,y-k,2*(size-k+2),2);
+      c.fillStyle=day?"#f9c880":"#ffb45d";
+      for(let j=0;j<3;j++) if(rnd()>.35)c.fillRect(x-size+2+j*4,y+3,2,3);
+    }
+    const soil=c.createLinearGradient(0,hill,0,h);
+    soil.addColorStop(0,day?"#be7046":"#713b3d");
+    soil.addColorStop(1,day?"#efac58":"#362232");
+    c.fillStyle=soil;
+    c.fillRect(0,hill,w,h-hill);
+    for(let x=0;x<w;x+=4) {
+      const y=hill-Math.round(5+rnd()*9+7*Math.cos(x/45));
+      c.fillStyle=day?"#a34b31":"#502735";
+      c.fillRect(x,y,4,hill+4-y);
+      c.fillStyle=day?"#df783c":"#934238";
+      c.fillRect(x,y,4,3);
+    }
+    for (let i=0;i<w*.85;i++) {
+      const x=Math.floor(w*rnd()), y=Math.floor(hill+rnd()*(h-hill));
+      c.fillStyle=rnd()>.6?"#ffc16d77":"#39172b63";
+      c.fillRect(x,y,3+Math.floor(4*rnd()),2);
+      if(i%4===0) c.fillRect(x+2,y-3,2,3);
+    }
+    for(let j=0;j<2;j++) {
+      c.fillStyle=day?["#7f3c39","#4e2838"][j]:["#321e31","#191626"][j];
+      for(let x=0;x<w;x+=3) {
+        const edge=Math.abs(x/w-.5)*2;
+        const foot=Math.round(h*(1.04+.06*j-.21*edge**3+.017*Math.sin(x/47+j)));
+        c.fillRect(x,foot,3,h);
+        if(rnd()>.4) continue;
+        const size=Math.round(h*(.02+.18*edge**4)*(rnd()+.23)*(j+.65));
+        for(let y=0;y<size;y+=3) {
+          const b=Math.round((y*.12+2)*(1-.42*Math.cos(y*.47)));
+          c.fillRect(x-b,foot-size+y,b*2+1,4);
         }
       }
     }
+  }
 
-    // Skyline distante em duas camadas (parallax leve com o pan) e telhados nevados
-    const gy = Math.min(h, Math.round(groundY));
-    const px = (this.pan?.x || 0);
-    const layers=[[day ? "#ccddf1" : inkSky ? "#30343f" : "#563c68",.15,Math.max(55,Math.round(h*.35)),33],[day ? "#a9c4df" : inkSky ? "#21252e" : "#352b54",.25,Math.max(42,Math.round(h*.25)),47],[day ? "#7899be" : inkSky ? "#121419" : "#191a35",.5,Math.max(35,Math.round(h*.16)),91]];
-    for (const [col, par, maxH, salt] of layers) {
-      ctx.fillStyle = col;
-      let x = -40 + ((px * par) % 40);
-      let k = salt;
-      while (x < w) {
-        k = (k * 9301 + 49297) % 233280;
-        const bw = 18 + (k % 34);
-        const bh = 20 + (k % maxH);
-        ctx.fillRect(Math.round(x), gy - bh, bw, bh + 2);
-        ctx.fillStyle = day ? "#edf6ff" : inkSky ? "#404450" : par > 0.3 ? "#44547a" : "#2b3759";
-        ctx.fillRect(Math.round(x), gy - bh, bw, 1);
-        ctx.fillStyle = col;
-        if (par >= 0.25) {
-          for (let wy = gy - bh + 6; wy < gy - 6; wy += 7) {
-            for (let wx = x + 4; wx < x + bw - 4; wx += 6) {
-              if (((wx * 7 + wy * 13 + k) | 0) % 5 === 0) {
-                ctx.fillStyle=k%3 ? "#ffbf7980" : "#afcdff88";
-                ctx.fillRect(Math.round(wx), wy, 2, 2);
-                ctx.fillStyle = col;
-              }
-            }
-          }
-        }
-        x += bw + 3;
+  // The forecourt follows the lobby during pans, zooms and floor changes.
+  _drawEntrance(c,w,h,cx,ground,width,day) {
+    const unit=Math.max(1,Math.round(width/155));
+    const top=ground-5*unit;
+    if (top>h) return;
+    c.save();
+    const paving = day ? ["#d89669","#efa773","#ffbe8c"] : ["#815055","#955951","#a96a54"];
+    const brick=unit*8, row=unit*4;
+    const first=Math.max(0,Math.floor(-top/row));
+    for(let i=first;top+i*row<h;i++) {
+      const y=top+i*row;
+      const radius=Math.round(width*(i < 3 ? .87 : .125)+i*unit*1.85);
+      c.fillStyle=day?"#9c5744":"#462536";
+      c.fillRect(cx-radius,y,radius*2,row);
+      const left=Math.floor(Math.max(-cx,-radius)/brick)-1;
+      const right=Math.ceil(Math.min(w-cx,radius)/brick);
+      for(let j=left;j<=right;j++) {
+        const x=j*brick+(i%2)*unit*4;
+        const start=Math.max(-radius,x), end=Math.min(radius,x+brick-1);
+        if (end<=start) continue;
+        c.fillStyle=paving[Math.abs(13*j+7*i)%3];
+        c.fillRect(cx+start,y,end-start,row-1);
       }
     }
-    // Chão com faixa de neve
-    ctx.fillStyle = day ? "#627fa5" : "#090d18";
-    ctx.fillRect(0, gy, w, h - gy);
-    ctx.fillStyle = "#b9cce3";
-    ctx.fillRect(0, gy, w, Math.max(1, Math.round(s)));
-    ctx.fillStyle = "#e3eefb";
-    ctx.fillRect(0, gy, w, Math.max(1, Math.floor(s * 0.5)));
-
-    // Neve suave natalina em 2 camadas caindo até o chão
-    if (!this._snow || this._snow.w !== w || this._snow.h !== h) {
-      let seed = 4242;
-      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-      const list = [];
-      const count = Math.min(60, Math.max(24, Math.round((w * h) / 17000)));
-      for (let k = 0; k < count; k++) {
-        const front = k % 3 === 0;
-        list.push([rnd() * w, rnd(), (front ? 20 : 12) + rnd() * 10, rnd() * 6.28, front ? 2 : 1, (front ? 0.65 : 0.4) + rnd() * 0.25]);
+    c.fillStyle=day?"#68322877":"#260f23a6";
+    c.fillRect(cx-width*.52,ground-2*unit,width*1.04,4*unit);
+    for (const side of [-1,1]) {
+      const x=Math.round(cx+side*width*.67);
+      const y=ground+2*unit;
+      c.save();
+      c.translate(x,y);
+      c.scale(unit,unit);
+      if (!day) {
+        const glow=c.createRadialGradient(0,-23,1,0,-23,25);
+        glow.addColorStop(0,"#ffbe4e90");
+        glow.addColorStop(1,"#ff894000");
+        c.fillStyle=glow;
+        c.fillRect(-25,-48,50,50);
       }
-      this._snow = { w, h, list };
+      c.fillStyle="#2a1925";
+      c.fillRect(-4,-2,8,3);
+      c.fillRect(-2,-5,4,4);
+      c.fillRect(-1,-21,2,17);
+      c.fillRect(-4,-27,8,9);
+      c.fillRect(-5,-27,10,2);
+      c.fillRect(-3,-29,6,2);
+      c.fillRect(-1,-31,2,3);
+      c.fillStyle="#da8040";
+      c.fillRect(-3,-25,6,6);
+      c.fillStyle=day?"#ffda8f":"#fff8bf";
+      c.fillRect(-2,-25,4,5);
+      c.restore();
     }
-    if (gy > 20) {
-      for (const [sx0, y0, spd, ph, sz, alpha] of this._snow.list) {
-        const sy = (y0 * gy + this.elapsed * spd) % gy;
-        const sx = (sx0 + Math.sin(this.elapsed * 0.9 + ph) * 8 + w) % w;
-        ctx.fillStyle = `rgba(235,244,255,${alpha.toFixed(2)})`;
-        ctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
-      }
-    }
+    c.restore();
   }
 
   _renderRoom(ctx, w, h) {
@@ -1312,7 +1396,7 @@ export class OfficeCanvas {
         ctx.lineWidth = 1;
         ctx.fillRect(Math.round(x - 45), py0, 90, 16);
         ctx.strokeRect(Math.round(x - 45), py0, 90, 16);
-        ctx.fillStyle = isBusy ? "#6ee7a0" : "#78808e";
+        ctx.fillStyle = isBusy ? "#ffbf70" : "#78808e";
         ctx.beginPath();
         ctx.arc(x - 36, py0 + 8, 3, 0, Math.PI * 2);
         ctx.fill();

@@ -25,7 +25,7 @@ Escreva um pedido e veja a equipe trabalhar. Cada andar tem uma especialidade. N
 | VS Code | [Instale a extensão](#pela-extensão) e abra **Agents Hotel: Abrir hotel**. | OpenCode local |
 | Outra IDE com terminal no Windows | [Execute o lançador](#pelo-terminal) para abrir o painel no navegador. | OpenCode por padrão ou Antigravity com `--antigravity` |
 
-A vila da capa faz parte da integração do **NZ Code**. Este repositório distribui a extensão e o lançador independentes, que têm interface própria. As contas, as salas e o histórico do NZ Code ficam separados.
+O aplicativo independente e as extensões usam a mesma vila, o elevador e as animações do NZ Code. A aparência acompanha o tema claro ou escuro do sistema ou da IDE. As contas, as salas e o histórico do NZ Code ficam separados.
 
 ## Primeiro pedido
 

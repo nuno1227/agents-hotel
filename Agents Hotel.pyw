@@ -9,8 +9,20 @@ from hotel.desktop import start
 
 window=tk.Tk()
 window.title("Agents Hotel")
-label=tk.Label(window,text="Preparando o hotel…",padx=36,pady=16)
+window.configure(bg="#100e12",padx=24,pady=20)
+window.resizable(False,False)
+tk.Label(window,text="Agents Hotel",font=("Segoe UI Semibold",18),
+         fg="#fff5e9",bg="#100e12").pack()
+label=tk.Label(window,text="Preparando o hotel…",font=("Segoe UI",10),
+               fg="#cfbfc1",bg="#100e12",pady=8)
 label.pack()
+
+def action(text,command,primary=False):
+    tk.Button(window,text=text,command=command,width=30,pady=7,relief="flat",bd=0,
+              bg="#ffbd78" if primary else "#231f25",fg="#100e12" if primary else "#fff5e9",
+              activebackground="#402d27",activeforeground="#ffbd78",
+              font=("Segoe UI Semibold",10),cursor="hand2").pack(fill="x",pady=3)
+
 cancel=Event()
 results=Queue()
 def pick(q):
@@ -28,12 +40,13 @@ def ready():
         messagebox.showerror("Agents Hotel",str(url),parent=window)
         window.destroy()
         return
-    label.config(text="Agents Hotel aberto • serviço local")
-    tk.Button(window,text="Abrir hotel",command=lambda:webbrowser.open(url)).pack()
-    tk.Button(window,text="Monitor clássico",command=lambda:webbrowser.open(url.replace("/entrar/","/enter/"))).pack(pady=6)
+    source="Antigravity" if os.getenv("AGENTS_HOTEL_HOST")=="antigravity" else "OpenCode"
+    label.config(text=f"Serviço local ativo · {source}")
+    action("Abrir hotel",lambda:webbrowser.open(url),primary=True)
+    action("Monitor clássico",lambda:webbrowser.open(url.replace("/entrar/","/enter/")))
     def close():
         if messagebox.askyesno("Agents Hotel","Encerrar o hotel e interromper os agentes em execução?"):window.destroy()
-    tk.Button(window,text="Encerrar",command=close).pack(pady=8)
+    action("Encerrar",close)
     window.protocol("WM_DELETE_WINDOW",close)
     window.after(100,lambda:webbrowser.open(url))
 with ExitStack() as stack:

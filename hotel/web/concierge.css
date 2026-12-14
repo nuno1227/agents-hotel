@@ -111,9 +111,9 @@ html[data-oc-static] #lift-cab { transition: none; }
 
 /* Same type scale and surfaces as the host. */
 html[data-hotel-kit="ink"] {
-  --muted:#a8aebb!important;
-  --hover:#22252b!important;
-  --green:#91d8b2!important;
+  --muted:#cfbfc1!important;
+  --hover:#30262c!important;
+  --green:#f7d598!important;
 }
 html[data-hotel-kit] body {font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}
 html[data-hotel-kit] :is(.masthead,.predio-topbar,.exec-bar,#service-lift) {
@@ -172,11 +172,6 @@ html[data-hotel-kit] #hotel-settings::backdrop {background:rgb(0 0 0 / 42%)}
 :is(#btn-sound,#btn-close-ide,#btn-attach):not(.hidden) {display:inline-flex;align-items:center;justify-content:center;gap:4px}
 html[data-hotel-kit] #btn-attach {width:32px;color:var(--text)}
 html[data-hotel-kit] #btn-source-project {background:var(--surface-2);border-color:var(--border);color:var(--text)}
-html[data-hotel-kit="ink"] {
-  --bg:#000;--surface:#101113;--surface-2:#191b1f;--field:#090a0c;
-  --selected:#2b2e34;--border:#282b30;--accent:#fff;--action:#fff;
-  --on-action:#111218;--text:#edf0f4;--danger:#ff9bac;
-}
 #hotel-settings details {padding-top:12px;font-size:13px}
 #hotel-settings summary {cursor:pointer;color:var(--accent)}
 #hotel-settings #connect {margin-top:8px;background:var(--selected)}

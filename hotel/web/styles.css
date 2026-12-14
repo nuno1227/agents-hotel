@@ -881,35 +881,44 @@ select, input, textarea { color-scheme: dark; }
   white-space: nowrap;
 }
 .exec-log-drawer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 210px;
-  background: var(--bg);
-  border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
+  flex: 0 0 clamp(96px, 24dvh, 250px);
+  min-height: 0;
+  margin: 8px 12px 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
 }
 .exec-log-head {
-  padding: 6px 16px;
-  background: var(--surface);
+  padding: 5px 10px 5px 16px;
   border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
 }
 .exec-log-pre {
   flex: 1;
+  min-height: 0;
   margin: 0;
   padding: 10px 16px;
-  overflow-y: auto;
-  font-family: Consolas, monospace;
-  font-size: 11px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  font: 12px/1.55 var(--log-font, monospace);
   color: var(--text);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.exec-log-pre:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#btn-toggle-log[aria-expanded=true] {color:var(--accent);background:var(--tide)}
+@media (max-height:520px) {
+  .exec-log-drawer {flex-basis: min(100px,22dvh);margin-top:3px}
+  .exec-log-head {padding-block:1px}
 }
 
 /* Modal */

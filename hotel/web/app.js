@@ -1369,8 +1369,17 @@ $("btn-stop").addEventListener("click", async () => {
   await api("/api/stop", { method: "POST", body: JSON.stringify({ id: state.run.id }) });
   poll();
 });
-$("btn-toggle-log").addEventListener("click", () => $("exec-log-drawer").classList.toggle("hidden"));
-$("btn-close-log").addEventListener("click", () => $("exec-log-drawer").classList.add("hidden"));
+function setLogOpen(open) {
+  $("exec-log-drawer").classList.toggle("hidden", !open);
+  $("btn-toggle-log").setAttribute("aria-expanded", String(open));
+  if (!open) $("btn-toggle-log").focus({preventScroll:true});
+}
+$("btn-toggle-log").addEventListener("click", () => setLogOpen($("exec-log-drawer").classList.contains("hidden")));
+$("btn-close-log").addEventListener("click", () => setLogOpen(false));
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]") &&
+      !$("exec-log-drawer").classList.contains("hidden")) setLogOpen(false);
+});
 
 function renderExecBar() {
   if (!state) return;
@@ -1421,7 +1430,13 @@ function renderExecBar() {
       "janela de texto "+ms(m.last == null ? null : m.last-m.first), "espera "+ms(m.idle)].join(" · ")
   })
   if (run.route) timing.unshift("Fluxo "+run.route)
-  $("exec-log-pre").textContent = [...timing,...(run.output_tail || [])].join("\n") || "Sem saída ainda.";
+  const output = [...timing,...(run.output_tail || [])].join("\n") || "Sem saída ainda.";
+  const log = $("exec-log-pre");
+  if (log.textContent !== output) {
+    const follow = log.clientHeight > 0 && log.scrollHeight - log.scrollTop - log.clientHeight < 6;
+    log.textContent = output;
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
   if (isRunning) {
     $("exec-status").textContent = run.planning ? "Chefe montando a equipe…" : `Em andamento · ${describeRun(run).current || run.team || "Equipe"}…`;
     $("exec-status").style.color = "var(--green)";
@@ -1696,8 +1711,25 @@ $("btn-needs-you").onclick = () => {
   renderLift();
 };
 
+const liftToggle = $("toggle-lift");
+const compactLift = window.matchMedia("(max-width: 959px)");
+let showLift = !compactLift.matches;
+function syncLift() {
+  liftToggle.hidden = Boolean(office.role);
+  liftToggle.setAttribute("aria-expanded", String(showLift && !office.role));
+  $("service-lift").hidden = Boolean(office.role) || !showLift;
+}
+liftToggle.onclick = () => {
+  showLift = !showLift;
+  syncLift();
+};
+compactLift.addEventListener("change", () => {
+  showLift = !compactLift.matches;
+  syncLift();
+});
+
 function renderLift() {
-  $("service-lift").hidden = Boolean(office.role);
+  syncLift();
   if (office.role) return;
   const runs = state.graph_runs || [];
   const run = runs.find(item => item.id === contextFor(selectedTaskId).run?.id && item.active && item.awaiting)
@@ -1710,11 +1742,17 @@ function renderLift() {
   const transfer = inputs.length ? `${inputs.map(([r]) => liftFloor(r)).join(" + ")} → ${liftFloor(destination)}` : "";
   const delivery = run?.delivery;
   const usage = runUsage(run);
-  const key = JSON.stringify([state.project, run?.id, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
+  const key = JSON.stringify([state.project, run?.id, run?.prompt, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
     usage.input, usage.output, usage.cost, run?.fix_rounds,
     route.map(([r, s]) => [r, liftFloor(r), s?.status, s?.error, s?.inputs, s?.output, s?.log?.length, s?.log?.[s.log.length - 1]])]);
   if (key === liftViewKey) return;
   liftViewKey = key;
+  const done = steps.filter(([role, step]) => step.status === "done" && !(role === "revisor" && pendingReview(run))).length;
+  $("mission-label").textContent = !run ? "Primeiro pedido" : run.active ? "Em andamento" : "Último pedido";
+  $("mission-count").textContent = steps.length ? done + " / " + steps.length + " etapas" : "";
+  $("mission-text").textContent = run?.prompt || "Escreva um pedido abaixo para reunir a equipe.";
+  $("mission-fill").style.width = (steps.length ? done * 100 / steps.length : 0) + "%";
+  $("mission-fill").parentElement.hidden = !steps.length;
 
   const stops = $("lift-stops");
   stops.replaceChildren(...route.map(([role, step], index) => {
@@ -1916,5 +1954,12 @@ async function poll() {
   }
 }
 
-poll();
+const arrival = $("hotel-arrival");
+arrival.hidden = false;
+const timeout = setTimeout(() => arrival.remove(), 10000);
+poll().finally(() => {
+  clearTimeout(timeout);
+  arrival.classList.add("ready");
+  setTimeout(() => arrival.remove(), 300);
+});
 setInterval(poll, 1000);

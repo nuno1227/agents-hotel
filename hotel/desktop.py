@@ -81,7 +81,7 @@ class Hotel(host.Host):
             return self.reply(file.read_bytes(),200,self.guess_type(str(file)))
         if path=="/sala":
             html=(host.ART/"index.html").read_text(encoding="utf8")
-            return self.reply(html.replace("<head>",'<head><script src="/hotel/sala.js"></script>').encode(),200,"text/html; charset=utf-8")
+            return self.reply(html.replace("<head>",'<head><link rel="stylesheet" href="/hotel/hotel.css"><script src="/hotel/theme.js"></script><script src="/hotel/sala.js"></script>').encode(),200,"text/html; charset=utf-8")
         if not path.startswith("/api/") and path!="/andar":
             return super().do_GET() if self.command=="GET" else super().do_POST()
         if not hmac.compare_digest(self.headers.get("Authorization",""),"Bearer "+host.token):

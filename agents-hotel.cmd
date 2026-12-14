@@ -1,7 +1,7 @@
 @echo off
 setlocal
 if /i "%~1"=="--version" (
-  echo Agents Hotel 0.8.1
+  echo Agents Hotel 0.8.2
   exit /b 0
 )
 pushd "%~dp0" || exit /b 1

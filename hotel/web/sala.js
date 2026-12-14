@@ -4,6 +4,14 @@ localStorage.setItem("gambiarra-agent:seen","0.7.5");
 const floor = new URLSearchParams(location.search).get("floor");
 const css=document.createElement("style");
 css.textContent=".absolute.left-10.bottom-76.z-30,.absolute.left-10.right-10.bottom-10.z-30:has(.pixel-panel){display:none!important}";
+css.textContent+=`
+:root[data-theme] .pixel-panel{border-radius:14px;border-width:1px;box-shadow:0 5px 18px #10193222}
+:root[data-theme] .pixel-panel button{border-radius:8px}
+:root[data-theme=light] .pixel-panel{--color-bg:#f6f9ff;--color-border:#c5d4e9;--color-text:#20354f;--color-text-muted:#4d6584;color:#20354f;background:#f6f9ff}
+`;
+css.textContent+=`
+html[data-hotel-kit] .pixel-panel{--color-bg:var(--surface);--color-border:var(--border);--color-text:var(--text);--color-text-muted:var(--muted);color:var(--text);background:var(--surface);border-color:var(--border)}
+`;
 document.head.append(css);
 window.addEventListener("message",event=>{
   if(event.data?.type==="agentCreated"){
