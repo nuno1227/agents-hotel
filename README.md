@@ -6,11 +6,11 @@
 
 [Baixar extensão para VS Code e Antigravity](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Abrir pelo terminal](#pelo-terminal) · [Baixar NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe)
 
-[![Agents Hotel 1.4.0 ao entardecer com aviso de aprovação em outro projeto.](docs/hotel-140-predio.png)](docs/hotel-140-predio.png)
+[![Agents Hotel 1.5.0 ao entardecer com aviso de aprovação em outro projeto.](docs/hotel-150-predio.png)](docs/hotel-150-predio.png)
 
-*Agents Hotel 1.4.0 · Projeto de demonstração com um alerta de aprovação do hotel Estação.*
+*Agents Hotel 1.5.0 · Projeto de demonstração com um alerta de aprovação do hotel Parque.*
 
-[Ver a mesa-redonda](docs/hotel-140-mesa.png) · [Explorar a cidade](docs/hotel-140-cidade.png) · [Visitar a cafeteria](docs/hotel-140-cafe.png) · [Novidades](CHANGELOG.md)
+[Ver a mesa-redonda](docs/hotel-140-mesa.png) · [Explorar a cidade](docs/hotel-150-cidade.png) · [Visitar a cafeteria](docs/hotel-140-cafe.png) · [Novidades](CHANGELOG.md)
 
 </div>
 
@@ -29,11 +29,33 @@ A interface acompanha o tema do sistema ou da IDE. O cenário segue o horário l
 
 ## Novidades da extensão e do aplicativo independente
 
+### Modo Diretor · 1.5.0
+
+Abra **Diretor** ao lado de **Cidade**. A estrela fixa os hotéis favoritos no início da lista. As capturas usam projetos e valores de demonstração.
+
+![Projetos, equipes e consumo no Diretor](docs/hotel-150-diretor.png)
+
+| Aba | O que fazer |
+| --- | --- |
+| Projetos | Veja quantas equipes estão ocupadas, quem aguarda aprovação e qual hotel teve problemas. |
+| Entregas | Consulte as últimas 150 entregas da instância, marque uma entrega como lida ou abra a tarefa. |
+| Fila | Pause novos inícios no hotel atual, arraste pedidos, escolha uma das quatro prioridades ou indique qual pedido precisa terminar antes. |
+| Consumo | Defina limites diários de tokens e chamadas para o hotel e para a cidade. Verifique a média histórica antes de começar. |
+| Memória | Salve convenções, aceite sugestões com base nos pedidos anteriores e escolha se erros recentes podem ajudar o próximo agente. |
+
+**Controle de gastos.** Ao atingir um limite, abra a fila para autorizar um pedido específico. Zero desativa o limite. A contabilização usa os dados disponíveis no motor local. O total pode divergir da fatura do provedor, especialmente quando uma rodada atravessa a meia-noite, há tentativas repetidas ou faltam medições. Pedidos em andamento continuam. A estimativa usa uma média, sem garantia de preço.
+
+**Antes de restaurar.** Na entrega do hotel aberto, clique em **Arquivos → Comparar**. A captura guarda cópias locais de textos existentes antes da edição direta, com limites aproximados de 5 mil entradas, 16 MB no total e 500 KB por arquivo. Ignora pastas ocultas, saídas de compilação comuns e alguns nomes sensíveis. Trate essas cópias como dados privados. Confira os dois lados antes de substituir um arquivo. Alterações detectadas após a captura final bloqueiam a restauração. Alterações externas durante a rodada podem entrar na comparação. Use Git ou backups para o projeto completo.
+
+**Filas e segurança.** Uma pasta temporariamente indisponível recebe duas novas tentativas antes da intervenção manual. Pedidos dependentes aguardam a conclusão bem-sucedida. Se a dependência foi cancelada, remova o vínculo. Ao trocar de projeto, o modo volta para **Só analisar**. Conceder acesso de escrita à mesma pasta extra pode impedir edições simultâneas em dois hotéis, inclusive ao compartilhar Documents ou o Vault.
+
+**Cidade e reunião.** Alterne entre mapa e lista. Use + e − para ajustar a quantidade de prédios. Na mesa, escolha **Cinema** para destacar a fala ou **Leitura** para liberar espaço. Os pareceres abertos permanecem visíveis quando uma nova fala chega.
+
 ### Uma equipe por projeto
 
 Inicie um pedido no primeiro hotel. Em **Cidade**, abra outro projeto, escolha o modelo e envie um segundo pedido. O primeiro continua trabalhando enquanto o painel estiver aberto. Volte à cidade para acompanhar as janelas acesas, as etapas e as filas. Quando uma equipe precisar de você, clique no aviso para abrir o hotel certo.
 
-![Cidade com projetos simultâneos, filas e uma aprovação pendente](docs/hotel-140-cidade.png)
+![Cidade com projetos simultâneos, filas e uma aprovação pendente](docs/hotel-150-cidade.png)
 
 A imagem mostra uma cidade de demonstração. Em **Cidade → Limite global**, escolha de 1 a 6 execuções em paralelo, com 3 por padrão. O limite vale para os hotéis da mesma instância. Cada alternativa de uma proposta ocupa uma vaga. Reduzir o limite preserva o trabalho em andamento. O consumo em tokens depende dos pedidos, modelos e agentes acionados.
 
@@ -96,7 +118,7 @@ Durante as pausas, os personagens conversam, leem, descansam e procuram itens da
 | --- | --- |
 | **Só analisar** | Para entender o projeto antes de editar. É a opção inicial do Hotel independente. |
 | **Propor em uma cópia** | Para revisar a mudança separadamente antes de aplicá-la. Instale o Git para trabalhar com cópias. |
-| **Editar original** | Para permitir alterações e comandos na pasta escolhida. É a opção inicial no NZ Code. Confira a pasta antes de confirmar. |
+| **Editar original** | Para permitir alterações e comandos na pasta escolhida. Ao trocar de projeto, selecione novamente este modo. Confira a pasta antes de confirmar. |
 
 Use projetos confiáveis e salve as alterações anteriores no Git. O provedor pode receber o pedido e o conteúdo necessário para executá-lo. Evite incluir senhas ou chaves.
 

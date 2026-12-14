@@ -22,6 +22,12 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
   const table=setupTable({dialog,api,get,flush,poll,selectTask,compose});
   const backdrop=Object.create(office);
   const nav=q("nav"),buttons={},lots=q(".lots"),message=q("footer");
+  let capacity=5,zoom=1,listMode=false;
+  function resize(){
+    const count=Math.max(1,Math.min(5,Math.floor(dialog.clientWidth/(139*zoom))));
+    if(count!==capacity){capacity=count;page=Math.floor(page/count)*count;lastKey="";if(dialog.open)refresh()}
+  }
+  new ResizeObserver(resize).observe(dialog);
   let tab="city",project,city=[],page=0,preview,ambient=false,frame,lastKey="",people=[],previousTime=0;
   for(const [id,label] of Object.entries(labels)){
     buttons[id]=button(label,()=>open(id));
@@ -70,7 +76,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     sync(get());
     buttons[id].scrollIntoView({block:"nearest",inline:"nearest"});
   }
-  dialog.onclose=()=>{cancelAnimationFrame(frame);preview=null};
+  dialog.onclose=()=>{dialog.classList.remove("compact","cinema");cancelAnimationFrame(frame);preview=null};
   q("header button").onclick=()=>dialog.close();
   $("district-open").onclick=()=>open();
   const name=h=>h.sign||h.path.split(/[\\/]/).filter(Boolean).pop()||h.path;
@@ -141,7 +147,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     }
   }
   function renderLots(){
-    const hotels=city.slice(page,page+5);
+    const hotels=city.slice(page,page+capacity);
     lots.style.setProperty("--count",hotels.length||1);
     for(const [i,h] of hotels.entries()){
       const s=statuses.get(keyOf(h.path));
@@ -150,16 +156,21 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       b.style.left=(i+.5)/hotels.length*100+"%";
       b.title=h.path;
       b.setAttribute("aria-current",String(same(h.path)));
+      const recent=get().director?.finished?.find(r=>keyOf(r.project)===keyOf(h.path));
+      if(!s&&recent){
+        b.append(node("span",recent.error?"Pendência":"Entregue"));
+        b.lastChild.className="city-signal";b.lastChild.dataset.kind=recent.error?"attention":"busy";
+      }
       if(s&&(s.active||s.queued||s.attention)){
         const badge=node("span","");
         badge.className="city-signal";
         badge.dataset.kind=s.attention?"attention":s.active?"busy":"queue";
-        const text=s.attention?"Sua vez":s.active?(s.total?s.done+"/"+s.total+" etapas":"Iniciando"):"Fila · "+s.queued;
+        const text=s.attention?(s.attention.includes("comando")?"Comando":s.attention.includes("aprova")?"Aprovar":s.attention.includes("orçamento")?"Orçamento":"Sua vez"):s.active?(s.total?s.done+"/"+s.total+" etapas":"Iniciando"):"Fila · "+s.queued;
         badge.append(node("strong",text));
         const bar=node("i","");
         if(s.total&&s.active)bar.style.setProperty("--progress",Math.min(100,s.done*100/s.total)+"%");
         else if(s.active&&!s.attention)bar.className="pending";
-        badge.append(bar);
+        badge.append(bar);if(s.active&&s.queued)badge.append(node("small","+"+s.queued+" na fila"));
         const info=[name(h),s.attention,text,s.active?s.active+" em andamento":"",s.queued?s.queued+" na fila":""].filter(Boolean).join(" · ");
         b.title=info+"\n"+h.path;b.setAttribute("aria-label",info);
         b.append(badge);
@@ -187,6 +198,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
         if(!await flush()){message.textContent="Confira o rascunho e as permissões antes de trocar de hotel.";return}
         if(from!==project)return;
         const next=await api("/api/project",{method:"POST",body:JSON.stringify({path:h.path})});
+        if(!office.still)office.canvas?.animate?.([{opacity:.4,transform:"scale(.985)"},{opacity:1,transform:"scale(1)"}],{duration:380});
         office.enterFloor(null);apply(next);poll();
       }
       dialog.close();
@@ -204,7 +216,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     }
     if(tab!=="city")return;
     const bounds=canvas.getBoundingClientRect();
-    const hotels=city.slice(page,page+5);
+    const hotels=city.slice(page,page+capacity);
     const index=(e.clientX-bounds.left)/bounds.width*hotels.length;
     if(Math.abs(index%1-.5)*384/hotels.length<25&&hotels[Math.floor(index)])visit(hotels[Math.floor(index)]);
   };
@@ -212,24 +224,34 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     const state=get(),meeting=office.meeting;
     const round=tab==="meeting"&&selectedRound();
     table(round);
+    dialog.classList.toggle("city-list",tab==="city"&&listMode);
+    if(tab!=="meeting"){dialog.classList.remove("cinema","compact")}
     dialog.classList.toggle("at-table",!!round);
     people=office.residents.filter(p=>tab==="lobby"||tab==="style"?p.id==="maestro":
       tab==="meeting"?meeting?.roles.includes(p.id):p.room===tab);
     // The concierge and barista are scenery. They never create sessions or calls.
     dashboard.hidden=tab!=="city"||!state.cityLimit;
     dialog.classList.toggle("city-still",!!office.still);
-    const key=tab==="city"?JSON.stringify([tab,page,city,state.cityStatus]):JSON.stringify([tab,page,city,people,round?.active,state.graph_runs?.[0]?.id,meeting?.run.id,meeting?.title,meeting?.roles,meeting?.run.awaiting?.wave]);
+    const key=tab==="city"?JSON.stringify([tab,page,capacity,listMode,city,state.cityStatus,state.director?.latest]):JSON.stringify([tab,page,city,people,round?.active,state.graph_runs?.[0]?.id,meeting?.run.id,meeting?.title,meeting?.roles,meeting?.run.awaiting?.wave]);
     if(key===lastKey||tab==="style"&&lastKey)return;
     lastKey=key;
     for(const id in buttons)buttons[id].setAttribute("aria-pressed",String(tab===id));
     canvas.style.cursor=tab==="city"||(["rest","cafe"].includes(tab)&&people.length)?"pointer":"default";
     q("header strong").textContent=tab==="city"?"Vale dos hotéis":labels[tab];
+    const focus=lots.contains(document.activeElement)?document.activeElement.title:null;
     main.replaceChildren();lots.replaceChildren();
     if(tab==="city"){
-      renderLots();
-      if(page)main.append(button("‹ Anteriores",()=>{page-=5;refresh()}));
-      main.append(node("small",(city.length? (page+1)+"–"+Math.min(page+5,city.length)+" de "+city.length+" · ":"")+"Escolha um hotel para abrir a pasta."));
-      if(page+5<city.length)main.append(button("Mais ›",()=>{page+=5;refresh()}));
+      if(!listMode)renderLots();
+      else for(const h of city.slice(page,page+capacity)){
+        const s=statuses.get(keyOf(h.path));
+        main.append(button(name(h)+" · "+(s?.attention||(s?.active?s.done+"/"+s.total+" etapas":"Livre"))+" · "+(s?.queued||0)+" na fila",()=>visit(h,!!s?.attention)));
+      }
+      main.append(button(listMode?"Mapa":"Lista",()=>{listMode=!listMode;lastKey="";refresh()}));
+      if(!listMode)main.append(button("−",()=>{zoom=Math.max(.9,zoom-.4);resize()}),button("+",()=>{zoom=Math.min(3,zoom+.4);resize()}));
+      if(focus)Array.from(lots.children).find(b=>b.title.split("\n").at(-1)===focus.split("\n").at(-1))?.focus({preventScroll:true});
+      if(page)main.append(button("‹ Anteriores",()=>{page-=capacity;refresh()}));
+      main.append(node("small",(city.length? (page+1)+"–"+Math.min(page+capacity,city.length)+" de "+city.length+" · ":"")+"Escolha um hotel para abrir a pasta."));
+      if(page+capacity<city.length)main.append(button("Mais ›",()=>{page+=capacity;refresh()}));
       main.append(button("Abrir projeto…",()=>{dialog.close();$("btn-project").click()}));
     }else if(tab==="style"){
       preview={...office.property};
@@ -252,6 +274,8 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       if(state.graph_runs?.length)main.append(button("Último pedido",()=>{dialog.close();selectTask(state.graph_runs[0].id)}));
     }else if(tab==="meeting"){
       main.append(node("small",round?(round.active?"Mesa em andamento":"Mesa encerrada"):meeting?meeting.title+" · "+meeting.roles.map(r=>state.floors[r]?.[0]||r).join(" → "):"Análise, Arquitetura e Planejamento comparam alternativas sem editar arquivos."));
+      main.append(button("Cinema",()=>{dialog.classList.remove("compact");dialog.classList.toggle("cinema")}),
+        button("Leitura",()=>{dialog.classList.remove("cinema");dialog.classList.toggle("compact")}));
       main.append(button("Nova mesa-redonda",()=>compose("__round__")));
       if(round||meeting)main.append(button("Ver pareceres",()=>{dialog.close();selectTask(round?.id||meeting.run.id)}));
       main.append(button("Reunião rápida",()=>compose("__meeting__")));
@@ -282,7 +306,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       return;
     }
     if(tab==="city"||tab==="style"){
-      const hotels=preview?[preview]:city.slice(page,page+5);
+      const hotels=preview?[preview]:city.slice(page,page+capacity);
       ctx.fillStyle="#423345";ctx.fillRect(0,128,w,38);
       ctx.fillStyle="#ca8868";ctx.fillRect(0,128,w,4);
       ctx.fillStyle="#846070";ctx.fillRect(0,150,w,2);
@@ -364,9 +388,19 @@ function boardroom(c,office,run,t){
     const x=xs[j],y=j===1?99:126;
     rect(x-20,y-45,40,43,ink);rect(x-18,y-46,36,41,"#ae5e57");
     rect(x-16,y-43,32,36,"#743348");rect(x-17,y-4,34,5,ink);
-    if(j===focus)oval(x,y-32,32,32,"#ffbe5338");
+    if(j===focus){
+      oval(x,y-32,32,32,"#ffbe5338");
+      const hand=Math.round(3*Math.sin(t*5));
+      rect(x+(j===2?-24:18),y-28+hand,6,8,"#f9c58f");
+      rect(x+(j===2?-24:18),y-21+hand,6,4,gold);
+    }
     const actor=office.residents.find(a=>a.id===roles[j]);
     sprite(c,office.imgs.motion,actor?.idx??j,x,y,[2,0,3][j],j===focus?5+Math.floor(t*3)%2:1,3);
+  }
+  if(c.canvas.closest(".cinema")&&focus>=0&&t){
+    const center=xs[focus];
+    office.camX=(office.camX??192)*.85+center*.15;
+    c.translate(office.camX,82);c.scale(1.09,1.09);c.translate(-office.camX,-82);
   }
   seat(1);
   oval(192,111,98,33,ink);oval(192,107,98,33,"#7b3c39");
@@ -380,7 +414,17 @@ function boardroom(c,office,run,t){
   c.textAlign="center";
   roles.forEach((id,j)=>{
     const vote=turns.find(a=>a.role===id&&a.vote)?.vote;
-    const x=143+j*49,y=j===1?85:94;
+    const x=143+j*49;
+    office.voteTimes??=new Map();
+    const voteKey=run?.id+":"+id;
+    if(vote&&!office.voteTimes.has(voteKey)){
+      if(office.voteTimes.size>60)office.voteTimes.clear();
+      office.voteTimes.set(voteKey,t);
+    }
+    const age=t-(office.voteTimes.get(voteKey)??0);
+    const lift=vote&&t&&age<1.2?Math.round(10*Math.sin(age/1.2*Math.PI)):0;
+    const y=(j===1?85:94)-lift;
+    if(lift){rect(x-3,y+20,6,lift,"#f9b77c");rect(x-5,y+18,10,4,"#ffdfa8")}
     rect(x-11,y+3,23,21,ink);rect(x-11,y,23,21,vote==="B"?"#ade3fc":vote?gold:"#ffe9c9");
     if(vote){c.fillStyle=ink;c.font="bold 16px monospace";c.fillText(vote,x,y+16)}
     else for(let k=0;k<3;k++)rect(x-7,y+5+4*k,14-2*k,2,"#bc8d75");

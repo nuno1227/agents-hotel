@@ -91,3 +91,48 @@
   #district .city-dashboard strong {font-size:12px}
   #district .city-dashboard small {font-size:11px}
 }
+#director{color:var(--text,#fff3e2);background:var(--surface,#221d26);width:min(890px,96vw);max-width:96vw;max-height:91dvh;padding:0;margin:auto;border-radius:20px;border:1px solid var(--border);box-shadow:0 32px 100px #13081d88;font-size:13px}
+#director::backdrop{background:#130b1b88;backdrop-filter:blur(7px)}
+#director header,#director nav,#director article,#director .dir-summary{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#director header{padding:18px 18px 10px}
+#director header strong{font-size:19px}
+#director header small{flex:1;min-width:40px;overflow:hidden;text-overflow:ellipsis}
+#director nav{padding:4px 18px 14px;border-bottom:1px solid var(--border)}
+#director section{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:16px 18px}
+#director article{padding:14px;border:1px solid var(--border);border-radius:14px;background:#b7825010}
+#director .dir-meta{flex:1 1 220px;overflow-wrap:anywhere;display:grid;gap:6px}
+#director small{font-size:12px;color:var(--muted);line-height:1.5}
+#director :is(button,select,input,textarea){background:var(--surface);border:1px solid var(--border);border-radius:9px;color:inherit;font:inherit;max-width:100%;padding:8px 11px}
+#director :is(button,select){cursor:pointer}
+#director button:hover{border-color:#dd935a}
+#director :is(button[aria-pressed=true],.primary){background:#ffc383;color:#351e2d;border-color:transparent}
+#director .dir-star{font-size:18px;color:#d88947}
+#director article[data-state=active]{border-left:4px solid #efa259}
+#director article[data-state=error],#director article[data-state=wait]{border-left:4px solid #ef7794}
+#director .dir-summary{background:linear-gradient(120deg,#35223c,#663446);color:#fff0da;border-radius:14px;padding:16px;justify-content:space-between}
+#director label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#director input[type=number]{width:110px}
+#director .dir-status:not(:empty){padding:12px 18px;background:#d7775822}
+#director .dir-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:10px}
+#director pre{font-size:12px;padding:10px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-height:46vh;border-radius:12px;background:#b9855922}
+#director-open{flex-shrink:0}
+#district .skyline:has(.city-lot) canvas,#district .lots:has(.city-lot){min-width:0!important}
+#district.city-list .skyline{display:none}
+#district.city-list main{display:grid;grid-template-columns:minmax(0,1fr)}
+#district.city-list main button{white-space:normal;text-align:left;overflow-wrap:anywhere}
+#district.cinema{width:min(1190px,97vw);max-height:98dvh}
+#district.cinema canvas{width:min(100%,115vh)}
+#district.cinema nav{display:none}
+#district.compact .skyline{display:none}
+#district .transcript .catch-up{position:sticky;bottom:0}
+@media(max-width:520px){#director section,#director header,#director nav{padding:10px}#director :is(button,select){padding:7px;font-size:12px}#district .lots .city-lot .city-signal{font-size:10px;padding:4px}#director-open{padding-inline:6px}}
+@media(prefers-reduced-motion:no-preference){#director[open],#district .skyline.arrive{animation:district-in .32s ease-out}#director button{transition:background .2s,border-color .2s}}
+
+#director-open.over{background:#ffbd83;color:#341f30}
+#director .dir-hotel{width:32px;height:32px;border-radius:3px;position:relative;background:repeating-linear-gradient(0deg,#49253a 0 3px,transparent 3px 7px),repeating-linear-gradient(90deg,#ac685c 0 3px,#ffdc99 3px 7px);filter:hue-rotate(var(--hue));box-shadow:inset 0 -6px #52314b}
+#director .dir-hotel:before{content:"";position:absolute;inset:-4px 5px auto;height:4px;background:#b77055}
+#director .dir-hotel:after{content:"";position:absolute;inset:auto 11px 0;height:8px;background:#ffdca0}
+#director .dir-star{margin-left:auto}
+#director article[draggable=true]{cursor:grab}
+#director .dir-status{overflow-wrap:anywhere}
+#district .city-signal small{color:#ffe1a0;display:block;font-size:10px}

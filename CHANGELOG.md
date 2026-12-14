@@ -1,5 +1,13 @@
 # Novidades do Agents Hotel
 
+## 1.5.0
+
+- Modo Diretor com favoritos, entregas persistentes, prioridades, dependências e pausa por hotel.
+- Limites de chamadas e tokens, uso diário por modelo e preferências locais.
+- Comparação e restauração de arquivos de texto existentes em edições diretas.
+- Cidade adaptativa, mapa e lista, atividades dos personagens e mesa com Cinema e Leitura.
+- Correções de caminhos equivalentes, escopo de edição, agendamentos indisponíveis, contador global e proteção de pastas extras.
+
 ## 1.4.0
 
 - Execuções simultâneas em projetos independentes, seleção de modelo e fila por pasta.

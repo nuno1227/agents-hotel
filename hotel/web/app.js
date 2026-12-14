@@ -1,3 +1,4 @@
+import {setupDirector} from "./director.js";
 import { mountUndo } from "./undo.js";
 import { setupHealth } from "./health.js";
 import { setupDistrict } from "./district.js";
@@ -71,6 +72,7 @@ const showRoom=setupRooms(office,()=>state,async (role,message)=>{
   poll();
   return {ok:true,queued:!!result.run?.queued};
 },id=>{selectedRoomAgentId=id;office.selectAgent(id);renderPredioUI()});
+const syncDirector=setupDirector({get:()=>state,api,apply:applyState,poll,selectTask,flush:()=>desk.flush()});
 const district=setupDistrict({office,api,get:()=>state,flush:()=>desk.flush(),apply:applyState,poll,selectTask});
 $("exec-team").addEventListener("change",()=>{
   if(["__meeting__","__round__"].includes($("exec-team").value)){
@@ -1538,7 +1540,7 @@ function renderExecBar() {
   const isRunning = Boolean(run.active);
   $("btn-run").classList.remove("hidden");
   const busy = state.graph_runs.filter(r => r.active).length;
-  $("btn-run").textContent = $("exec-at").value ? "Agendar" : isRunning ? `Enviar (${busy}/3)` : "Iniciar";
+  $("btn-run").textContent = $("exec-at").value ? "Agendar" : (state.cityStatus?.some(h=>h.active)||isRunning) ? `Enviar (${state.cityStatus?.reduce((s,h)=>s+h.active,0)??busy}/${state.cityLimit??3})` : "Iniciar";
   $("btn-stop").classList.toggle("hidden", busy !== 1);
   const timing = (run.timings || []).map(m=>{
     const ms = n=> n == null ? "—" : n+"ms"
@@ -2023,10 +2025,16 @@ function showCommand(request) {
 
 function applyState(next) {
   if(next.project!==state?.project){
+    if(state){
+      $("exec-mode").value="read";
+      $("exec-gate").checked=false;
+      $("exec-memory").checked=$("exec-memory").defaultChecked;
+      updateAlternatives();
+    }
     ++saveSequence;modelDirty=false;modelSaving=false;
   }else{
     next.cityStatus??=state?.cityStatus;
-    next.cityLimit??=state?.cityLimit;
+    next.cityLimit??=state?.cityLimit;next.director??=state?.director;
   }
   if(!Object.hasOwn(next,"commandRequest") && !next.hotel && next.project===state?.project)next.commandRequest=state?.commandRequest;
   showCommand(next.commandRequest);
@@ -2082,6 +2090,11 @@ function applyState(next) {
   const activeRun = focusRun(state.graph_runs||[]) || null;
   office.setRun(activeRun);
   district.sync(state);
+  if(state.director?.latest&&office.lastResult&&state.director.latest!==office.lastResult&&state.director.finished?.[0]?.project===state.project){
+    office.resultAt=office.elapsed;office.resultError=state.director.finished?.[0]?.error;office._wake();
+  }
+  if(state.director)office.lastResult=state.director.latest||"empty";
+  syncDirector(state);
 
   const awaitingRuns = (state.graph_runs || []).filter((r) => r.active && r.awaiting);
   $("needs-count").textContent = String(awaitingRuns.length);

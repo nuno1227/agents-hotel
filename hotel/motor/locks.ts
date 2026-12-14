@@ -10,19 +10,16 @@ function identity(path:string){
 }
 
 // Coordinate independent IDE hosts. Store only hashes in the shared temp registry.
-export function claimFiles(root:string, files:Iterable<string>, options:{tree?:boolean}={}){
+export function claimFiles(root:string, files:Iterable<string>, options:{tree?:boolean;extra?:string}={}){
   const owner=randomUUID()
   const base=realpathSync.native(root)
-  const db=new Database(join(tmpdir(),"agents-hotel-writers.sqlite"))
+
   // A tree writer can create a file anywhere under its root. Lock the entire
   // subtree while still allowing sibling projects to work in parallel.
-  const ancestors=new Set<string>()
-  for(let current=base;;current=dirname(current)){
-    ancestors.add(identity(current))
-    if(dirname(current)===current)break
-  }
+  const bases=options.extra?[base,realpathSync.native(options.extra)]:[base]
   const targets=new Map([[identity(base),"pasta do projeto"]])
   for(const file of files)targets.set(identity(resolve(base,file)),file)
+  const db=new Database(join(tmpdir(),"agents-hotel-writers.sqlite"))
   try{
     db.exec("PRAGMA busy_timeout=3000")
     db.exec("CREATE TABLE IF NOT EXISTS claims (target TEXT PRIMARY KEY, owner TEXT, pid INTEGER)")
@@ -37,7 +34,13 @@ export function claimFiles(root:string, files:Iterable<string>, options:{tree?:b
       }
       db.exec("DELETE FROM roots WHERE owner NOT IN (SELECT owner FROM claims)")
       const roots=db.query("SELECT target, ownRoot, wholeTree FROM roots").all() as {target:string;ownRoot:number;wholeTree:number}[]
-      const key=identity(base)
+      for(const folder of bases){
+      const ancestors=new Set<string>()
+      for(let current=folder;;current=dirname(current)){
+        ancestors.add(identity(current))
+        if(dirname(current)===current)break
+      }
+      const key=identity(folder)
       for(const row of roots){
         if((options.tree && row.target===key && !row.ownRoot) ||
             (row.wholeTree && row.ownRoot && ancestors.has(row.target)))
@@ -45,6 +48,7 @@ export function claimFiles(root:string, files:Iterable<string>, options:{tree?:b
       }
       const addRoot=db.query("INSERT INTO roots VALUES(?,?,?,?)")
       for(const node of ancestors)addRoot.run(node,owner,Number(node===key),Number(!!options.tree))
+      }
       const insert=db.query("INSERT OR IGNORE INTO claims VALUES(?,?,?)")
       for(const [target,label] of targets){
         if(!insert.run(target,owner,process.pid).changes)

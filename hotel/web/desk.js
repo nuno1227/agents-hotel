@@ -333,8 +333,15 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
     }
     if(incoming){previewSelection(incoming);incoming=null}
   }
+  let lastDelivery;
   let otherAlerts=new Map();
   function sync(next){
+    if(next.director){
+      const latest=next.director.finished?.[0];
+      if(lastDelivery!==undefined && next.director.latest!==lastDelivery && latest&&!latest.read&&latest.project!==next.project)
+        notify(latest.error?"review":"complete");
+      lastDelivery=next.director.latest||"";
+    }
     if(next.cityStatus){
       const alerts=new Map();
       for(const h of next.cityStatus){

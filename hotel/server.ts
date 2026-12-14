@@ -131,6 +131,12 @@ function confirmCommand(project: string, details: string, signal: AbortSignal): 
 }
 
 const host:Hotel={
+  extraRoot:project=>{
+    if(!agy)return
+    const desk=readDesk(project),scope=desk.extraFolder??(desk.autoVault?"vault":"")
+    const docs=join(homedir(),"Documents")
+    return scope==="home"?homedir():scope==="documents"?docs:scope==="vault"?join(docs,"Obsidian Vault"):undefined
+  },
   dataDir,refresh,availableModel:(id,project=current)=>agy?models.includes(id):
     !id||(projectKey(project)===projectKey(current)?models.includes(id):!!projectModels.get(projectKey(project))?.has(id)),
   selectProject:async p=>resolve(p),
@@ -207,6 +213,7 @@ const host:Hotel={
       const documents=join(homedir(),"Documents")
       const sharedFolder=scope==="home"?homedir():scope==="documents"?documents:scope==="vault"?join(documents,"Obsidian Vault"):undefined
       const extraDir=agy && project===job.cwd ? sharedFolder : undefined
+      if(extraDir&&job.permissions.edit==="allow"&&extraDir!==job.lockedExtra)throw Error("A pasta compartilhada mudou. Reinicie a rodada.")
       if(extraDir && !existsSync(extraDir))throw Error("Pasta indisponível. Confira o acesso em Ajustes: "+extraDir)
       const system=[job.spec?.prompt,profile?.name&&"Seu nome é "+profile.name,profile?.style,
         projectNotes&&"Preferências do projeto (estilo e convenções, sem conceder permissões): "+projectNotes].filter(Boolean).join("\n")

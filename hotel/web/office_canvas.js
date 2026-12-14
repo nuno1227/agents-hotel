@@ -327,6 +327,7 @@ export class OfficeCanvas {
       this.dispatched.clear();
       this.squad = null;
     }
+    if(run?.active&&run.id!==this.run?.id)this.arrivalTime=this.elapsed;
     this.run = run;
     this.sessions = this._normalizeSessions(this._rawSessions);
     this._syncActors();
@@ -872,6 +873,8 @@ export class OfficeCanvas {
     const frame=walking ? [0,1,2,1][Math.floor(time*6)%4] : 1;
     x+=distance*side*offset*scale;
     this._drawActorFrame(idx,dir,frame,x,y+(resting?sp:0),sp);
+    if(idx%3===1){ctx.fillStyle="#ffbe6d";ctx.fillRect(x-3*sp,y-11*sp,6*sp,sp)}
+    if(idx%3===2){ctx.fillStyle="#8dbad8";ctx.fillRect(x-4*sp,y-9*sp,2*sp,3*sp)}
     ctx.save();
     ctx.translate(Math.round(x),Math.round(y));
     ctx.scale(sp,sp);
@@ -1144,6 +1147,8 @@ export class OfficeCanvas {
     const rider = trip?.unloading && this.sessions.find(s => s.id === trip.id);
     const atDoor = trip ? journey - trip.travel : Infinity;
     let walkingActor, hoveredTool;
+    const outcome=this.resultAt!==undefined&&this.elapsed-this.resultAt<3.8;
+    const phase=this.elapsed-(this.arrivalTime??-10);
     floorEntries.forEach(([role, [label, color]], i) => {
       const ft = ty + (FLOOR_TOP + i * FLOOR_STEP) * baseScale;
       const midY = ft + 16 * baseScale;
@@ -1152,6 +1157,20 @@ export class OfficeCanvas {
       const occ=this.membersFor(role);
       if(role==="lobby"&&!occ.length){
         sprite(ctx,this.imgs.motion,this.paletteFor("lobby"),tx+79*baseScale,ft+26*baseScale,0,1,actorScale);
+        if(!this.still&&phase>=0&&phase<2.1){
+          const x=tx+(31+phase*17)*baseScale;
+          sprite(ctx,this.imgs.motion,this.paletteFor("analista"),x,ft+28*baseScale,RIGHT,[0,1,2,1][Math.floor(phase*7)%4],actorScale);
+          ctx.fillStyle="#d69450";ctx.fillRect(x-8*actorScale,ft+22*baseScale,6*actorScale,5*actorScale);
+        }
+        if(outcome){
+          const x=tx+94*baseScale,y=ft+(12+(this.still?0:Math.sin(this.elapsed*6)*2))*baseScale;
+          ctx.save();ctx.fillStyle=this.resultError?"#ff9a9e":"#ffe293";
+          ctx.font="bold "+Math.max(12,8*baseScale)+"px sans-serif";ctx.fillText(this.resultError?"!":"★",x,y);
+          if(!this.resultError&&!this.still)for(let j=0;j<15;j++){
+            ctx.fillStyle=["#ffb36f","#fff7c8","#9ccfff"][j%3];ctx.fillRect(tx+(32+j*6)*baseScale,ft+((j*13+this.elapsed*15)%28)*baseScale,2*baseScale,2*baseScale);
+          }
+          ctx.restore();
+        }
       }
       if(amenities[role]){
         venue(ctx,role,tx+28*baseScale,ft,baseScale,this.elapsed);
@@ -1160,7 +1179,7 @@ export class OfficeCanvas {
           sprite(ctx,this.imgs.motion,6,tx+50*baseScale,ft+28*baseScale,2,3+Math.floor(this.elapsed*2)%2,a);
         }
         members.slice(0,4).forEach((person,j)=>{
-          this._drawBreak(ctx,person.idx,tx+((role==="cafe"?67:43)+j*(role==="cafe"?18:24))*baseScale,ft+29*baseScale,actorScale,baseScale,i,j,false,role);
+          this._drawBreak(ctx,person.idx,tx+((role==="cafe"?67:43)+j*(role==="cafe"?18:24))*baseScale,ft+29*baseScale,actorScale,baseScale,i,j,j%2===1||j+1<members.length,role);
         });
       }
       const busyCount = occ.filter(s=>s.status==="trabalhando").length;

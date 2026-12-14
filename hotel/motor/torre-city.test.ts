@@ -69,8 +69,11 @@ test("cidade: hotéis independentes, limites, escopo e bloqueio de pastas sobrep
     pending.get(a)!()
     await wait(()=>pending.has(nested))
     pending.get(nested)!()
-    await wait(()=>pending.has(alias))
-    pending.get(alias)!()
+    // A junction now resolves to the original project before dispatch.
+    await wait(()=>pending.has(a))
+    expect(manager.graphHistory(alias).map(r=>r.id)).toEqual(manager.graphHistory(a).map(r=>r.id))
+    expect(manager.graphHistory(alias)).toHaveLength(3)
+    pending.get(a)!()
     await wait(()=>manager.cityStatus().length===0)
     expect(manager.getProject()).toBe(b)
   } finally {
@@ -81,3 +84,49 @@ test("cidade: hotéis independentes, limites, escopo e bloqueio de pastas sobrep
     rmSync(root,{recursive:true,force:true})
   }
 },60000)
+
+import {checkpoint,inspectPoint} from "./points"
+import {writeFileSync,readFileSync} from "node:fs"
+test("diretor preserva prioridades, impede ciclos e exige a pasta certa",()=>{
+ const temp=mkdtempSync(join(tmpdir(),"director-")),project=join(temp,"p")
+ mkdirSync(project)
+ try{
+  const mgr=new TorreManager(join(temp,"data"))
+  mgr.setProject(project)
+  mgr.director({project,action:"policy",calls:3,globalCalls:4,tokens:0,globalTokens:0,paused:true})
+  const first=mgr.startRun({mode:"read",prompt:"primeiro"})
+  const second=mgr.startRun({mode:"read",prompt:"segundo"})
+  mgr.director({project,action:"queue",id:second.id,priority:3,depends:first.id})
+  expect(mgr.directorState().queue[0].id).toBe(second.id)
+  expect(()=>mgr.director({project,action:"queue",id:first.id,depends:second.id})).toThrow()
+  expect(()=>mgr.director({project:temp,action:"queue",id:first.id})).toThrow()
+  expect(mgr.cityStatus()[0].active).toBe(0)
+  expect(new TorreManager(join(temp,"data")).directorState().local.paused).toBe(true)
+ }finally{rmSync(temp,{recursive:true,force:true})}
+})
+test("ponto seletivo recusa alterações externas",()=>{
+ const temp=mkdtempSync(join(tmpdir(),"point-")),project=join(temp,"p"),id="1".repeat(32)
+ mkdirSync(project)
+ try{
+  for(const name of ["a.md","b.md",".env"])writeFileSync(join(project,name),"antes")
+  const end=checkpoint(temp,id,project)
+  for(const name of ["a.md","b.md",".env"])writeFileSync(join(project,name),"depois")
+  end()
+  writeFileSync(join(project,"b.md"),"externo")
+  expect(()=>inspectPoint(temp,project,id,"b.md",true)).toThrow()
+  expect(()=>inspectPoint(temp,project,id,".env",true)).toThrow()
+  inspectPoint(temp,project,id,"a.md",true)
+  expect(readFileSync(join(project,"a.md"),"utf8")).toBe("antes")
+  expect(readFileSync(join(project,"b.md"),"utf8")).toBe("externo")
+ }finally{rmSync(temp,{recursive:true,force:true})}
+})
+
+import {claimFiles} from "./locks"
+test("dois hotéis não reservam o mesmo Vault",()=>{
+ const temp=mkdtempSync(join(tmpdir(),"shared-")),vault=join(temp,"vault")
+ for(const name of ["solar","lunar","vault"])mkdirSync(join(temp,name))
+ const release=claimFiles(join(temp,"solar"),[],{tree:true,extra:vault})
+ try{
+  expect(()=>claimFiles(join(temp,"lunar"),[],{tree:true,extra:vault})).toThrow()
+ }finally{release();rmSync(temp,{recursive:true,force:true})}
+})

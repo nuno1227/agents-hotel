@@ -2,6 +2,7 @@ import { TorreManager, sameProject, saveTeam, deleteTeam, saveAgent, clearMemory
 import { undoRun } from "../undo"
 
 export interface Hotel {
+  extraRoot?:(project:string)=>string|undefined
   availableModel?: (id:string, project?:string) => boolean
   refresh?: () => Promise<void>
   dataDir: string
@@ -14,6 +15,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 
 export function conectar(host: Hotel, initialProject?: string) {
   const mgr = new TorreManager(host.dataDir, () => { throw new Error("CLI desativada nesta integração") }, { initialProject })
+  mgr.extraRoot=host.extraRoot
   mgr.sessions = host.sessions
   mgr.availableModel = host.availableModel
   mgr.native = Object.assign(host.execute.bind(host), { portable: true })
@@ -22,13 +24,14 @@ export function conectar(host: Hotel, initialProject?: string) {
     const project = mgr.getProject()
     const {rows, models} = await host.snapshot(project)
     if (!sameProject(project,mgr.getProject())) throw new Error("Projeto alterado")
-    return {...mgr.statePayload(rows, models),cityStatus:mgr.cityStatus(),cityLimit:mgr.cityLimit}
+    return {...mgr.statePayload(rows, models),cityStatus:mgr.cityStatus(),cityLimit:mgr.cityLimit,director:mgr.directorSummary()}
   }
   return async (method: string, path: string, body: Record<string, unknown> = {}): Promise<unknown> => {
     const action = path.replace(/^\/_larpcode\/torre\//, "")
     if (method === "GET" && action === "state") return state()
     if (method !== "POST") throw new Error("Método inválido")
     switch (action) {
+      case "director":return mgr.director(body)
       case "city-limit":
         if(typeof body.limit!=="number")throw Error("Limite inválido.")
         mgr.setCityLimit(body.limit)

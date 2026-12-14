@@ -27,9 +27,10 @@ export function setupTable({dialog,api,get,flush,poll,selectTask,compose}){
       no.onclick=()=>modal.close();yes.onclick=()=>modal.close("yes");modal.showModal();
     });
   }
+  let currentId="";
   function render(run){
     area.hidden=!run;
-    if(!run){key="";return}
+    if(!run){key="";currentId="";return}
     const id=run.id,project=run.project,turns=run.discussion||[];
     const next=JSON.stringify([id,turns.length,run.active,run.awaiting?.wave,run.pauseRequested,run.error]);
     const speaker=Object.keys(names).find(role=>run.steps?.[role]?.status==="running");
@@ -41,6 +42,11 @@ export function setupTable({dialog,api,get,flush,poll,selectTask,compose}){
     }
     key=next;
     const summary=minutes(run);
+    const previous=currentId===id?area.querySelector(".transcript"):null;
+    currentId=id;
+    const pinned=!previous||previous.scrollHeight-previous.scrollTop-previous.clientHeight<18;
+    const top=previous?.scrollTop||0;
+    const expanded=previous?[...previous.querySelectorAll("details")].map(d=>d.open):[];
     area.replaceChildren();
     const line=el("div",""),info=el("div","");
     info.className="score";info.setAttribute("role","status");
@@ -73,14 +79,20 @@ export function setupTable({dialog,api,get,flush,poll,selectTask,compose}){
     };
     const transcript=el("div","");transcript.className="transcript";
     transcript.append(el("strong",run.prompt));
-    for(const t of turns){
-      const block=el("details","");block.open=t===turns.at(-1);
+    for(const [i,t] of turns.entries()){
+      const block=el("details","");block.open=expanded[i]??(t===turns.at(-1));
       block.append(el("summary",names[t.role]+(t.vote?" · Voto "+t.vote:"")),el("p",t.text.replace(/\*\*/g,"")));
       transcript.append(block);
     }
     area.append(info,live,transcript);
     requestAnimationFrame(()=>{
-      if(transcript.isConnected)transcript.scrollTop=transcript.scrollHeight;
+      if(!transcript.isConnected)return;
+      transcript.scrollTop=pinned?transcript.scrollHeight:top;
+      if(!pinned&&turns.length>expanded.length){
+        const jump=el("button","Novas falas ↓");jump.className="catch-up";
+        jump.onclick=()=>{jump.remove();transcript.scrollTop=transcript.scrollHeight};
+        transcript.prepend(jump);jump.style.top="0";
+      }
     });
     if(run.active&&run.awaiting){
       const input=el("textarea","");input.className="input";input.maxLength=2000;
