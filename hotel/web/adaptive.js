@@ -20,12 +20,26 @@ focus.addEventListener("click", () => {
 document.addEventListener("fullscreenchange", () => {
   if (!document.fullscreenElement) setImmersive(false);
 });
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !event.defaultPrevented && document.body.classList.contains("immersive") &&
-      !document.querySelector("dialog[open]")) {
-    event.preventDefault();
-    setImmersive(false);
-  }
+function exitOnEscape(event) {
+  if (event.key !== "Escape" || event.repeat || event.isComposing || event.defaultPrevented ||
+      !document.body.classList.contains("immersive") || document.querySelector("dialog[open], :popover-open")) return;
+  const target = event.target;
+  if (target.isContentEditable || target.closest?.("input, textarea, select:open")) return;
+  event.preventDefault();
+  setImmersive(false);
+}
+document.addEventListener("keydown", exitOnEscape);
+
+// Key events stay inside /sala. Its layout tools handle Esc in stages without
+// cancelling the event, so leave it to the room while the editor is mounted.
+const room = document.getElementById("hotel-room");
+room.addEventListener("load", () => {
+  const doc = room.contentDocument;
+  doc?.defaultView.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || room.hidden ||
+        doc.querySelector('dialog[open], :popover-open, [aria-expanded="true"], button[title="Place furniture"]')) return;
+    exitOnEscape(event);
+  });
 });
 // A result in global search can switch to another tab while focused.
 new MutationObserver(() => {
