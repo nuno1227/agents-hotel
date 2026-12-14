@@ -20,7 +20,7 @@ test("fila manual e execução interrompida exigem confirmação e perdem as aut
   let available = false
   const host = {
     dataDir:root, selectProject:async (p:string)=>p, snapshot:async ()=>({rows:[],models:["local/teste"]}),
-    availableModel:()=>available,
+    availableModel:(id:string)=>available && id==="local/teste",
     sessions:{parent:async()=>"novo",child:async(job:any)=>job.parentID+"/filho"},
     execute:async(job:any)=>{ calls.push(job); return {text:"ok",input:0,output:0,cost:0} },
   }
@@ -42,6 +42,12 @@ test("fila manual e execução interrompida exigem confirmação e perdem as aut
     await expect(recover("fila",root)).rejects.toThrow("Projeto")
     await expect(recover("fila")).rejects.toThrow("Modelo")
     available = true
+    const profile = join(project,"opencode.json")
+    writeFileSync(profile,JSON.stringify({agent:{"torre-engenheiro":{model:"local/expirado"}}}))
+    await expect(recover("fila")).rejects.toThrow("Modelo")
+    expect((await state()).recovery).toHaveLength(2)
+    expect(calls).toHaveLength(0)
+    writeFileSync(profile,"{}")
     await recover("fila")
     await expect(recover("fila")).rejects.toThrow("pendente")
     await recover(abandoned.id)
@@ -57,6 +63,87 @@ test("fila manual e execução interrompida exigem confirmação e perdem as aut
     await restarted("POST","graph/retry",{id:run.id,role:"engenheiro"})
     for(let i=0;i<100 && (await restarted("GET","state") as any).graph_runs.some((r:any)=>r.active);i++) await Bun.sleep(20)
     expect(calls.at(-1).sessionID).toBe("outro/filho")
+  } finally {rmSync(root,{recursive:true,force:true})}
+})
+
+test("repetir revisão valida o perfil, descarta o alternativo indisponível e mantém o parecer pendente", async () => {
+  const root = mkdtempSync(join(tmpdir(),"hotel-retry-"))
+  const project = join(root,"app")
+  mkdirSync(project)
+  try {
+    const calls:string[] = []
+    let parents = 0
+    const api = conectar({
+      dataDir:root, selectProject:async p=>p, snapshot:async ()=>({rows:[],models:[]}),
+      availableModel:id=>id==="local/base",
+      sessions:{parent:async()=>String(++parents),child:async j=>j.agent},
+      execute:async job=>{
+        calls.push(job.model)
+        return {text:"Parecer: CORRIGIR\nPENDÊNCIA EXTERNA: Conferir no celular",input:1,output:1,cost:0}
+      },
+    },project)
+    const run = newRun(project,{name:"qa",roles:["engenheiro","revisor"],deps:{engenheiro:[],revisor:["engenheiro"]},
+      waves:[["engenheiro"],["revisor"]]},"Editar","local/base",{mode:"edit"})
+    run.active=false
+    run.reviewModels=["local/expirado"]
+    run.steps.engenheiro.status=run.steps.revisor.status="done"
+    run.steps.revisor.verdict="approve"
+    const runs = join(root,"torre","runs")
+    mkdirSync(runs,{recursive:true})
+    writeFileSync(join(runs,run.id+".json"),JSON.stringify(run))
+    const retry = ()=>api("POST","graph/retry",{id:run.id,role:"revisor"})
+    const profile = join(project,"opencode.json")
+    writeFileSync(profile,JSON.stringify({agent:{"torre-revisor":{model:"local/expirado"}}}))
+    await expect(retry()).rejects.toThrow("Modelo")
+    expect(parents).toBe(0)
+    writeFileSync(profile,"{}")
+    await retry()
+    const result = async()=>(await api("GET","state") as any).graph_runs[0]
+    for(let i=0;i<100 && (await result()).active;i++) await Bun.sleep(20)
+    const updated=await result()
+    expect(updated.steps.revisor.verdict).toBe("fix")
+    expect(updated.review_history.at(-1).verdict).toBe("fix")
+    expect(updated.error).toContain("Conferir no celular")
+    expect(calls).toEqual(["local/base"])
+    expect(updated.reviewModels).toEqual([])
+  } finally {rmSync(root,{recursive:true,force:true})}
+})
+
+test("alternativa concluída na tentativa anterior não remove o novo pedido recuperado da fila", async () => {
+  const root = mkdtempSync(join(tmpdir(),"hotel-bestof-"))
+  const project = join(root,"app")
+  mkdirSync(project)
+  try {
+    const manager = new TorreManager(root,undefined,{initialProject:project})
+    mkdirSync(manager.runsDir,{recursive:true})
+    for (const index of [1,2]) {
+      const run = newRun(project,loadTeam(project,"@engenheiro"),"Proposta","local/base",{mode:"propose"})
+      run.requestId="anterior"
+      run.variant={index,count:2,group:"grupo",base:"",focus:""}
+      run.active=index===2
+      if (!run.active) run.finished_at=Date.now()/1000
+      writeFileSync(join(manager.runsDir,run.id+".json"),JSON.stringify(run))
+    }
+    manager.restoreAgenda()
+    let release!:()=>void
+    const waiting = new Promise<void>(resolve=>{release=resolve})
+    manager.native=Object.assign(async(job:any)=>{
+      job.opened("ocupado")
+      await waiting
+      return {text:"ok",input:1,output:1,cost:0}
+    },{portable:true})
+    manager.startRun({team:"@analista",mode:"edit",prompt:"Ocupado"})
+    const queued=manager.recover("anterior")
+    const restored=new TorreManager(root,undefined,{initialProject:project})
+    restored.restoreAgenda()
+    const items=restored.statePayload([],[]).recovery.filter(item=>item.prompt==="Proposta")
+    manager.removeQueued(queued.id)
+    release()
+    for(let i=0;i<100 && manager.graphHistory(project).some(run=>run.active);i++) await Bun.sleep(20)
+    expect(queued.id).not.toBe("anterior")
+    expect(items).toHaveLength(1)
+    expect(items[0].bestOf).toBe(2)
+    expect(items[0].id).toBe(queued.id)
   } finally {rmSync(root,{recursive:true,force:true})}
 })
 

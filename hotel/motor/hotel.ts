@@ -14,6 +14,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 export function conectar(host: Hotel, initialProject?: string) {
   const mgr = new TorreManager(host.dataDir, () => { throw new Error("CLI desativada nesta integração") }, { initialProject })
   mgr.sessions = host.sessions
+  mgr.availableModel = host.availableModel
   mgr.native = Object.assign(host.execute.bind(host), { portable: true })
   mgr.restoreAgenda()
   const state = async () => {
@@ -105,7 +106,7 @@ export function conectar(host: Hotel, initialProject?: string) {
           const runId = typeof body.id === "string" ? body.id : ""
           const role = typeof body.role === "string" ? body.role : ""
           if (body.project !== undefined && !sameProject(body.project,mgr.getProject())) throw Error("Projeto alterado.")
-          return ({ ok: true, run: mgr.retryGraph(runId, role, host.availableModel) })
+          return ({ ok: true, run: mgr.retryGraph(runId, role) })
       }
       case "graph/approve": {
           const decision = typeof body.decision === "string" ? body.decision : ""
@@ -121,7 +122,7 @@ export function conectar(host: Hotel, initialProject?: string) {
       }
       case "queue/recover":
         if (!sameProject(body.project,mgr.getProject())) throw Error("Projeto alterado.")
-        return {ok:true, run:mgr.recover(String(body.id), host.availableModel)}
+        return {ok:true, run:mgr.recover(String(body.id))}
       case "queue/remove": {
         const id = typeof body.id === "string" ? body.id : ""
         mgr.removeQueued(id)

@@ -984,6 +984,7 @@ function toolAction(input: unknown) {
 }
 
 export class TorreManager {
+  availableModel?: (model:string) => boolean
   native?: NativeRunner
   sessions?: {
     parent: (project: string, title: string) => Promise<string>
@@ -1398,18 +1399,28 @@ export class TorreManager {
     } catch (e) { this.queueErrors.push(String(e)) }
   }
 
-  recover(id: string, available?: (model:string) => boolean) {
+  private validateModels(model:string, roles:string[], available = this.availableModel) {
+    if (!available) return
+    if (!available(model)) throw Error("Modelo indisponível. Confira a fonte do pedido.")
+    const agents = loadAgents(this.project)
+    for (const role of roles) {
+      const spec = agents["torre-"+role]
+      if (isRecord(spec) && spec.model && (typeof spec.model !== "string" || !available(spec.model)))
+        throw Error("Modelo indisponível no perfil de " + role + ". Confira a fonte do agente.")
+    }
+  }
+
+  recover(id: string, available = this.availableModel) {
     const item = this.recovery.get(id)
     if (!item || !sameProject(item.project,this.project)) throw Error("Pedido pendente não encontrado neste projeto.")
-    if (available && !available(item.model)) throw Error("Modelo indisponível. Confira a fonte do pedido.")
     if (!["edit","read","propose"].includes(item.mode)) throw Error("Modo inválido.")
     const files = this.checkAttachments(item.files)
     const result = this.startRun({
       requestId:id, recovered:true, team:item.team, prompt:item.prompt, mode:item.mode,
-      model:item.model, reviewModels:item.reviewModels?.filter(m => !available || available(m)),
+      model:item.model, reviewModels:item.reviewModels,
       bestOf:item.bestOf, memory:item.memory === true, gate:item.gate === true, files,
       integration:item.integration === "manual" ? "manual" : "approve",
-    })
+    }, false, available)
     this.recovery.delete(id)
     this.persistAgenda()
     return result
@@ -1506,7 +1517,7 @@ export class TorreManager {
     memory?: boolean
     attachments?: unknown
     files?: string[]
-  }, fromQueue = false) {
+  }, fromQueue = false, available = this.availableModel) {
     const savedFiles = input.attachments ? saveAttachments(this.attachmentsDir, input.attachments) : []
     const files = [...(input.files ?? []), ...savedFiles]
     const prompt = (input.prompt ?? "").trim() || (files.length > 0 ? "Analise as imagens anexadas." : "")
@@ -1516,11 +1527,19 @@ export class TorreManager {
     if (!["approve","manual","auto"].includes(integration)) throw new Error("Integração inválida.")
     const team = (input.team ?? "").trim() || "__chefe__"
     const model = (input.model ?? this.model).trim()
-    const reviewModels = input.reviewModels?.filter(id => typeof id === "string" && /^[^\s/]+\/\S+$/.test(id)).slice(0, 40)
+    const reviewModels = input.reviewModels?.filter(id => typeof id === "string" && /^[^\s/]+\/\S+$/.test(id) &&
+      (!input.recovered || !available || available(id))).slice(0, 40)
     const gate = Boolean(input.gate)
     const memory = input.memory ?? true
 
     const count = input.bestOf ?? 1
+    if (input.recovered && available) {
+      const route = routeFor(prompt,!!files.length || count > 1 || integration === "auto",gate)
+      const roles = team === "__chefe__" ? automatic(route,mode).roles : loadTeam(this.project,team).roles
+      if (team === "__chefe__" && route === "complexo") roles.push("chefe")
+      if (count > 1) roles.push("juiz")
+      this.validateModels(model,roles,available)
+    }
     if (!input.routine && input.scheduledAt === undefined) {
       const matches = (other: QueuedTask | TorreRun | null) => other &&
         sameProject(other.project,this.project) && other.mode === mode && other.model === model &&
@@ -1537,7 +1556,8 @@ export class TorreManager {
         integration, routine:input.routine,
         bestOf: count,
         reviewModels,
-        id: input.requestId ?? randomUUID().replaceAll("-", ""),
+        // New queue attempts must not match a completed sibling of an older batch.
+        id: randomUUID().replaceAll("-", ""),
         recovered:input.recovered,
         project: this.project,
         team,
@@ -1559,6 +1579,7 @@ export class TorreManager {
         return { queued: true, scheduledAt: item.scheduledAt, id: item.id }
       }
       this.queue.push(item)
+      if (input.recovered && input.requestId) this.recovery.delete(input.requestId)
       this.persistAgenda()
       return { queued: true, position: this.queue.length, id: item.id }
     }
@@ -1586,7 +1607,7 @@ export class TorreManager {
     return structuredClone(runs[0])
   }
 
-  retryGraph(runId: string, role: string, available?: (model:string) => boolean) {
+  retryGraph(runId: string, role: string, available = this.availableModel) {
     if (this.applying) throw new Error("Integração em andamento.")
     if (this.lanes.size) throw new Error("Já existe uma execução em andamento.")
     const run = this.graphHistory(this.project).find((r) => r.id === runId)
@@ -1598,8 +1619,9 @@ export class TorreManager {
     if (run.applied) throw new Error("Proposta já integrada.")
     if (this.recovery.has(run.requestId ?? run.variant?.group ?? run.id))
       throw Error("Confira o pedido interrompido na fila de recuperação.")
+    this.validateModels(run.model,run.variant ? [role,"juiz"] : [role],available)
+    if (available) run.reviewModels = run.reviewModels?.filter(id => available(id))
     if (this.native?.portable) {
-      if (available && !available(run.model)) throw Error("Modelo indisponível. Confira a fonte do pedido.")
       this.checkAttachments(run.files)
       if (run.workspace && (!sameProject(run.workspace,path.resolve(this.runsDir,"work-"+run.id)) ||
         !sameProject(realpathSync.native(run.workspace),path.resolve(this.runsDir,"work-"+run.id))))
@@ -1759,6 +1781,7 @@ export class TorreManager {
   private dispatch(run: TorreRun, only?: string, planning = false, openParent = this.parentFor(run), terminal = false) {
     const lane = new TorreManager(this.dataDir, this.spawnFn, { stopGraceMs: this.stopGraceMs })
     lane.native = this.native
+    lane.availableModel = this.availableModel
     lane.sessions = this.sessions
     lane.openParent = openParent
     if (run.variant) lane.siblings = () => this.graphHistory(run.project)
@@ -1868,6 +1891,11 @@ export class TorreManager {
     m.model = model
     try {
       const run = this.activeRun!
+      if (run.recovered && this.availableModel && !this.availableModel(model)) {
+        target.status = "failed"
+        target.error = "Modelo indisponível para esta etapa. Confira a fonte do agente."
+        return
+      }
       if (this.sessions && !this.cancelled) {
         if (!run.parentSessionID) throw new Error("Rodada sem sessão principal.")
         const title = run.variant ? "Alternativa " + run.variant.index + " · " + tag : tag
@@ -2486,11 +2514,19 @@ export class TorreManager {
         }
 
         if (role === "engenheiro" && edit && step.status === "done" && !/^PROMOVER\s*$/m.test(step.output)) await validate()
-        if (role === "revisor" && edit && step.status === "done") {
+        if (role === "revisor" && run.mode === "edit" && step.status === "done" && (edit || only)) {
           if (invalid) step.output = "Parecer: CORRIGIR\n"+run.validation
-          if (!reviewVerdict(step.output)) {
+          step.verdict = reviewVerdict(step.output)
+          if (!step.verdict) {
             step.status = "failed"
             step.error = "Parecer ausente."
+          } else if (only) {
+            run.review_history.push({round:run.fix_rounds+1,verdict:step.verdict,review:step.output})
+            if (step.verdict === "fix") {
+              const pending = step.output.match(/^PENDÊNCIA EXTERNA:[ \t]*(\S[^\r\n]*)/im)?.[1]?.trim()
+              run.error = pending ? "Verificação pendente — " + pending.slice(0,300)
+                : "Revisão pendente. Veja o parecer em Qualidade."
+            }
           }
         }
         if (role === "revisor" && run.workspace && run.candidate) {
