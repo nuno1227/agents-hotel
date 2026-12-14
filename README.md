@@ -17,7 +17,8 @@ Escreva um pedido e acompanhe o trabalho de cada especialista. O elevador mostra
 | Ambiente | Como abrir | De onde vêm os modelos |
 | --- | --- | --- |
 | [NZ Code para Windows](https://github.com/nuno1227/nzcode) | **Agents Hotel** na barra lateral, já incluído | Provedores conectados na IDE |
-| VS Code ou Antigravity IDE para Windows | Instale o VSIX e abra **Agents Hotel: Abrir hotel** | OpenCode local |
+| Antigravity IDE para Windows | Instale o VSIX e abra **Agents Hotel: Abrir hotel** | Antigravity CLI (`agy`) |
+| VS Code para Windows | Instale o VSIX e abra **Agents Hotel: Abrir hotel** | OpenCode local |
 | Outra IDE com terminal local no Windows | Rode o lançador abaixo. O painel abre no navegador | OpenCode local |
 | Monitor clássico | **Agents Hotel: Monitor clássico** na paleta de comandos | Acompanha atividade local sem iniciar uma equipe |
 
@@ -25,7 +26,13 @@ O NZ Code tem uma integração própria. A extensão e o lançador funcionam de 
 
 ## Comece em poucos minutos
 
-Para a versão independente ou a extensão, use Windows x64 com Python 3.11 ou superior, Tk e o lançador `py`, Bun e OpenCode disponíveis no terminal. Instale o Git para trabalhar com cópias. Confira os comandos antes de abrir a IDE.
+Para a versão independente ou a extensão, use Windows x64 com Python 3.11 ou superior, Tk, o lançador `py` e Bun. Instale o Git para trabalhar com cópias.
+
+**Antigravity IDE** · Instale o Antigravity CLI e confira a conta com `agy models`. Se necessário, entre com `agy login`. Escolha o modelo na barra do Hotel. O catálogo e a execução usam o CLI do Antigravity, sem iniciar o OpenCode. A conta do CLI e a seleção do chat da IDE podem ser diferentes.
+
+A partir da extensão 0.8.1, novos terminais integrados herdam essa preferência após a ativação. Para selecionar a mesma fonte em outro terminal, execute `.\agents-hotel.cmd --antigravity`. A lista de modelos, os agendamentos e o histórico do motor ficam separados dos do OpenCode. O Hotel usa o modo de planejamento para análise e permite edições só na etapa de desenvolvimento autorizada. Solicitações de permissão interativas são recusadas. Tarefas que dependam dessas permissões podem ficar incompletas.
+
+**VS Code e terminal comum** · Instale também o OpenCode e confira os comandos abaixo.
 
 ```powershell
 py -3 -c "import tkinter"

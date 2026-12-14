@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## Antigravity IDE
+
+A extensão inicia o painel com `--antigravity`. É preciso Bun e Antigravity CLI com suporte a ACP. Confira `agy models` e use `agy login` se necessário. O modo Antigravity mantém suas preferências e rodadas em uma subpasta própria. As orientações sobre OpenCode abaixo são para o modo independente padrão e o VS Code.
+
 ## Primeiro pedido
 
 1. Escolha a pasta do projeto. Na primeira abertura, o Hotel usa uma pasta vazia em %LOCALAPPDATA%/Agents Hotel/Projetos.

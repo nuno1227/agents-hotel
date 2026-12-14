@@ -1,5 +1,11 @@
 # Novidades do Agents Hotel
 
+## 0.8.1 — Modelos do Antigravity
+
+- No Antigravity IDE, o Hotel consulta o catálogo da conta do CLI e envia cada etapa ao modelo escolhido via ACP.
+- A conexão com o OpenCode continua disponível no VS Code e no lançador comum.
+- Use o botão de atualizar modelos após mudar de conta. Sem acesso ao Antigravity, o Hotel exibe um aviso e não troca de provedor.
+
 ## 0.8.0 — O prédio chega à IDE
 
 - Abra o hotel em uma aba pelo comando Agents Hotel: Abrir hotel. O monitor clássico continua no painel inferior.

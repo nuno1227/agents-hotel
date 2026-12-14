@@ -22,7 +22,7 @@ def choose(reply):
 if __name__ == "__main__":
     with ExitStack() as stack:
         try:
-            print(start(stack, choose), flush=True)
+            print(start(stack, choose, antigravity="--antigravity" in sys.argv[1:]), flush=True)
         except RuntimeError as error:
             if "já está aberto" in str(error):
                 print("busy", flush=True)

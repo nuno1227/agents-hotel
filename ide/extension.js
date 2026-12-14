@@ -4,6 +4,11 @@ const path = require("node:path");
 const readline = require("node:readline");
 
 exports.activate = function (ctx) {
+  const isAntigravity = /antigravity/i.test(vscode.env.appName + " " + vscode.env.uriScheme);
+  if (isAntigravity) {
+    ctx.environmentVariableCollection.replace("AGENTS_HOTEL_HOST", "antigravity");
+    ctx.environmentVariableCollection.description = "Usar os modelos do Antigravity nos novos terminais do Hotel.";
+  }
   let hotel;
   function mount(view, full) {
     const w = view.webview;
@@ -11,7 +16,9 @@ exports.activate = function (ctx) {
     w.html = "<p>Preparando o Agents Hotel…</p>";
     const folders = (vscode.workspace.workspaceFolders || []).filter(f => f.uri.scheme === "file").map(f => f.uri.fsPath);
     const root = ctx.extensionPath;
+    const antigravity = full && isAntigravity;
     const args = full ? [path.join(root,"hotel","panel.py")] : [path.join(root,"boot.py"), ...folders];
+    if (antigravity) args.push("--antigravity");
     const child = spawn("py", ["-3","-I",...args], {cwd:root,windowsHide:true,stdio:["pipe","pipe","ignore"]});
     let disposed = false, busy = false;
     view.onDidDispose(() => { disposed = true; child.stdin.end(); });
@@ -19,6 +26,7 @@ exports.activate = function (ctx) {
     const fail = () => {
       if (!disposed) w.html = busy
         ? "<p>O Hotel já está aberto. Use a janela ativa ou encerre-a antes de abrir outra.</p>"
+        : antigravity ? "<p>Não foi possível iniciar o Hotel. Confira Python 3 com Tk, Bun e o Antigravity CLI (agy). Execute agy login e agy models no terminal e reabra a aba.</p>"
         : "<p>Não foi possível iniciar. Confira Python 3 com Tk, Bun e OpenCode no PATH e reabra a aba.</p>";
     };
     child.once("error",fail);

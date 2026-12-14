@@ -1,3 +1,4 @@
+import os
 import tkinter as tk
 from tkinter import filedialog,messagebox
 from contextlib import ExitStack
@@ -15,7 +16,7 @@ results=Queue()
 def pick(q):
     window.after(0,lambda:q.put(filedialog.askdirectory(parent=window,mustexist=True)))
 def prepare(stack):
-    try:results.put(start(stack,pick,cancel))
+    try:results.put(start(stack,pick,cancel,antigravity=os.getenv("AGENTS_HOTEL_HOST")=="antigravity"))
     except Exception as error:results.put(error)
 def ready():
     try:

@@ -2,7 +2,7 @@
   "name": "gambiarra-agent",
   "displayName": "Agents Hotel",
   "publisher": "nuno1227",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Hotel de agentes com equipes, salas e monitor clássico.",
   "repository": {
     "type": "git",
@@ -13,6 +13,7 @@
   },
   "main": "./extension.js",
   "activationEvents": [
+    "onStartupFinished",
     "onView:gambiarra.office"
   ],
   "contributes": {

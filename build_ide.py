@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for item in ("host.py","music_search.py","presence.py"):
         (stage/"ide").mkdir(exist_ok=True)
         shutil.copy(root/"ide"/item,stage/"ide"/item)
-    for item in ("desktop.py","panel.py","server.ts","preferences.ts","motor/hotel.ts","motor/torre-engine.ts"):
+    for item in ("desktop.py","panel.py","antigravity.ts","server.ts","preferences.ts","motor/hotel.ts","motor/torre-engine.ts"):
         target=stage/"hotel"/item
         target.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy(root/"hotel"/item,target)

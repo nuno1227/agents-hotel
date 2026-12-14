@@ -1107,8 +1107,9 @@ function renderModels(current) {
   const picker = $("exec-model");
   const src=state?.hotel?.provider;
   const ids = src ? state.hotel.models.filter(id=>id.startsWith(src+"/")) : [...new Set([...ideModels, ...(state?.models || []), current].filter(Boolean))].sort();
-  if(src&&!ids.includes(current))current=ids[0]||"";
-  const key = JSON.stringify([src,ids]);
+  if(src&&!ids.includes(current))current=src==="antigravity"?"":ids[0]||"";
+  const labels=state?.hotel?.labels||{};
+  const key = JSON.stringify([src,ids,labels]);
   if (key !== modelKey) {
     const groups = new Map();
     for (const id of ids) {
@@ -1116,16 +1117,17 @@ function renderModels(current) {
       const provider = slash < 0 ? "Outros" : id.slice(0,slash);
       if (!groups.has(provider)) {
         const group = document.createElement("optgroup");
-        group.label = provider;
+        group.label = provider==="antigravity"?"Antigravity":provider;
         groups.set(provider,group);
       }
-      groups.get(provider).append(new Option(id.slice(slash+1),id));
+      groups.get(provider).append(new Option(labels[id]||id.slice(slash+1),id));
     }
     picker.replaceChildren(new Option(src?"Selecione um modelo":"Modelo padrão",""), ...groups.values());
     modelKey = key;
   }
   if (picker.value !== current) picker.value = current;
   picker.title = current || "Modelo padrão";
+  $("model-origin").hidden=state?.hotel?.source!=="antigravity";
 }
 
 async function commitModel() {
@@ -1134,7 +1136,7 @@ async function commitModel() {
   modelSaving = true;
   try {
     const res = await api("/api/model", { method: "POST", body: JSON.stringify({ model: val }) });
-    if (res.state) state = res.state;
+    if (res.state) applyState(res.state);
     if ($("exec-model").value.trim() === val) modelDirty = false;
   } catch (_) {
     // mantém modelDirty para não perder o que o usuário digitou
@@ -1399,7 +1401,7 @@ function renderExecBar() {
   }
   if ([...savedSel.options].some((o) => o.value === curSaved)) savedSel.value = curSaved;
 
-  if (state.project !== modelProject && !state.models_loading) {
+  if (state.hotel?.source !== "antigravity" && state.project !== modelProject && !state.models_loading) {
     modelProject = state.project;
     $("btn-refresh-models").click();
   }

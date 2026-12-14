@@ -117,7 +117,7 @@ class Hotel(host.Host):
         except Exception as e:return self.reply(json.dumps({"error":str(e)}).encode(),400)
     do_GET=do_POST=route
 
-def start(stack,pick,cancel=None):
+def start(stack,pick,cancel=None,*,antigravity=False):
     work=DATA/"Projetos"
     work.mkdir(parents=True,exist_ok=True)
     # A second engine would restore the same scheduled tasks twice.
@@ -163,8 +163,17 @@ def start(stack,pick,cancel=None):
         return shutil.which(name+".exe") or fallback
     cli=executable("opencode",Path(os.environ.get("APPDATA",""))/"npm/node_modules/opencode-ai/bin/opencode.exe")
     bun=executable("bun",Path.home()/".bun/bin/bun.exe")
-    addr=launch([cli,"serve","--hostname","127.0.0.1","--port","0"],{"OPENCODE_SERVER_PASSWORD":SECRET,"OPENCODE_SERVER_USERNAME":"opencode"},r"http://127\.0\.0\.1:\d+","OpenCode")
-    port=int(launch([bun,ROOT/"hotel/server.ts"],{"HOTEL_DATA":str(DATA),"HOTEL_SECRET":SECRET,"HOTEL_AI":addr},r"^\d{1,5}$","Motor do Hotel"))
+    engine_data=DATA
+    agy=""
+    if antigravity:
+        agy=shutil.which("agy.exe") or str(Path(os.environ["LOCALAPPDATA"])/"agy/bin/agy.exe")
+        if not Path(agy).is_file():raise RuntimeError("Instale o Antigravity CLI (agy).")
+        engine_data=DATA/"antigravity"
+        engine_data.mkdir(exist_ok=True)
+        addr=""
+    else:
+        addr=launch([cli,"serve","--hostname","127.0.0.1","--port","0"],{"OPENCODE_SERVER_PASSWORD":SECRET,"OPENCODE_SERVER_USERNAME":"opencode"},r"http://127\.0\.0\.1:\d+","OpenCode")
+    port=int(launch([bun,ROOT/"hotel/server.ts"],{"HOTEL_DATA":str(engine_data),"HOTEL_AGY":agy,"HOTEL_SECRET":SECRET,"HOTEL_AI":addr},r"^\d{1,5}$","Motor do Hotel"))
     http=host.ThreadingHTTPServer(("127.0.0.1",0),Hotel)
     http.engine=f"http://127.0.0.1:{port}"
     http.pick=pick

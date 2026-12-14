@@ -15,6 +15,7 @@ export function configureHotel(api,state,poll){
  <p>Escolha quais modelos a equipe pode usar.</p>
  <div class="hotel-group">
  <label>Provedor<select id="source"></select></label>
+ <p hidden id="agy-info">Modelos do Antigravity CLI. Use agy login para conectar a conta e ↻ para atualizar a lista.</p>
  <details><summary>Conectar outra conta com chave de API</summary>
  <p>A chave será salva pelo OpenCode local e substituirá a credencial atual desse provedor. Para login pelo navegador, use opencode auth login.</p>
  <select aria-label="Provedor" id="vendor"></select><input id="token" placeholder="Chave de API" autocomplete="off" type="password"><button id="connect">Conectar conta</button></details>
@@ -57,7 +58,7 @@ export function configureHotel(api,state,poll){
  function options(){
    const ids=cfg.models.filter(m=>!el("source").value||m.startsWith(el("source").value+"/"))
    for(const id of Object.keys(tiers)){
-     el(id).replaceChildren(new Option(id==="reserva"?"Sem substituição":"Usar padrão",""),...ids.map(m=>new Option(m,m)))
+     el(id).replaceChildren(new Option(id==="reserva"?"Sem substituição":"Usar padrão",""),...ids.map(m=>new Option(cfg.labels?.[m]||m,m)))
      el(id).value=ids.includes(cfg.tiers[id])?cfg.tiers[id]:""
    }
    el("tiers").hidden=false
@@ -106,6 +107,11 @@ export function configureHotel(api,state,poll){
    cfg=structuredClone(state().hotel);msg("")
    el("source").replaceChildren(new Option("Todos os conectados",""),...[...new Set(cfg.models.map(m=>m.split("/")[0]))].map(v=>new Option(v,v)))
    el("vendor").replaceChildren(...cfg.providers.sort().map(v=>new Option(v,v)))
+   const native=cfg.source==="antigravity"
+   dialog.querySelector("details").hidden=native
+   el("agy-info").hidden=!native
+   el("source").disabled=native
+   if(native)el("source").replaceChildren(new Option("Antigravity","antigravity"))
    el("source").value=cfg.provider;el("smart").checked=cfg.smart;options()
    const floors=Object.entries(state().floors)
    el("floor").replaceChildren(...floors.map(([id,[name]])=>new Option(name,id)))

@@ -1,3 +1,4 @@
+import { discover,runAntigravity } from "./antigravity"
 import { preferences } from "./preferences"
 import { createHash } from "node:crypto"
 import { mkdirSync,readFileSync,writeFileSync,rmSync } from "node:fs"
@@ -9,9 +10,12 @@ import { resolve } from "node:path"
 const dataDir = process.env.HOTEL_DATA!
 const secret = process.env.HOTEL_SECRET!
 const endpoint = process.env.HOTEL_AI!
+const agy=process.env.HOTEL_AGY||""
+let labels:Record<string,string>={}
+delete process.env.HOTEL_AGY
 delete process.env.HOTEL_SECRET
 delete process.env.HOTEL_AI
-if (!secret || !dataDir || !endpoint.startsWith("http://127.0.0.1:")) throw Error("Use o iniciador do Hotel")
+if (!secret || !dataDir || (!agy && !endpoint?.startsWith("http://127.0.0.1:"))) throw Error("Use o iniciador do Hotel")
 const prefs=preferences(dataDir)
 let providers:string[]=[]
 const sessions = new Map<string,SessionRow>()
@@ -19,6 +23,7 @@ const roots = new Map<string,string>()
 let models:string[]=[]
 let warning=""
 async function request(dir:string,path:string,body?:unknown,signal?:AbortSignal) {
+  if(agy)throw Error("OpenCode indisponível no Antigravity")
   const url=new URL(path,endpoint)
   url.searchParams.set("directory",dir)
   const res=await fetch(url,{method:body?"POST":"GET",headers:{
@@ -29,6 +34,19 @@ async function request(dir:string,path:string,body?:unknown,signal?:AbortSignal)
 }
 let current = process.cwd()
 async function refresh(){
+  if(agy){
+    providers=["antigravity"]
+    warning="Consultando modelos do Antigravity…"
+    try{
+      labels=await discover(agy)
+      models=Object.keys(labels)
+      warning=""
+    }catch{
+      labels={};models=[]
+      warning="Não foi possível carregar modelos. Confira agy login e agy models no terminal e atualize a lista."
+    }
+    return
+  }
   try {
     const directory=current
     const list=await request(directory,"/provider",undefined,AbortSignal.timeout(20000))
@@ -48,17 +66,18 @@ const host:Hotel={
   dataDir,refresh,
   selectProject:async p=>resolve(p),
   snapshot:async project=>{
-    if(current!==project){current=project; models=[]; void refresh()}
+    if(current!==project){current=project; if(!agy){models=[]; void refresh()}}
     return {models,rows:[...sessions.values()].filter(s=>roots.get(s.parent_id!)===project).slice(-100)}
   },
   sessions:{
     parent:async(project,title)=>{
-      const parent=await request(project,"/session",{title})
+      const parent=agy?{id:crypto.randomUUID()}:await request(project,"/session",{title})
       roots.set(parent.id,project)
       return parent.id
     },
     child:async job=>{
       if(!roots.has(job.parentID)){
+        if(agy)throw Error("Rodada anterior encerrada. Inicie uma nova rodada no Antigravity.")
         const parent=await request(current,"/session/"+job.parentID)
         if(parent.id!==job.parentID || resolve(parent.directory)!==resolve(current))throw Error("Conversa de outro projeto")
         roots.set(parent.id,current)
@@ -67,7 +86,7 @@ const host:Hotel={
       if(!project) throw Error("A conversa principal não está disponível. Inicie uma nova rodada.")
       const directory=job.workspace||project
       const permission=Object.entries(job.permissions).map(([permission,value])=>({permission,pattern:"*",action:value==="allow"?"allow":"deny"}))
-      const child=await request(directory,"/session",{parentID:job.parentID,title:job.title,permission})
+      const child=agy?{id:crypto.randomUUID(),parentID:job.parentID}:await request(directory,"/session",{parentID:job.parentID,title:job.title,permission})
       if(child.parentID!==job.parentID) throw Error("OpenCode não confirmou a subsessão.")
       sessions.set(child.id,{id:child.id,parent_id:job.parentID,agent:job.agent,title:job.title,directory,
         time_busy:Date.now(),time_updated:Date.now(),time_idle:null,idle_outcome:null,reply_data:null})
@@ -80,9 +99,9 @@ const host:Hotel={
     job.opened(id)
     const path="/session/"+id
     const cancel=()=>void request(job.cwd,path+"/abort",{}).catch(()=>{})
-    job.signal.addEventListener("abort",cancel,{once:true})
+    if(!agy)job.signal.addEventListener("abort",cancel,{once:true})
     let done=false,reading=false
-    const timer=setInterval(async()=>{
+    const timer=agy?undefined:setInterval(async()=>{
       if(reading)return
       reading=true
       try {
@@ -110,12 +129,14 @@ const host:Hotel={
         if(historyText.length)parts[0].text="Histórico deste personagem (somente contexto):\n"+historyText.join("\n")+"\nPedido atual:\n"+job.message
       }
       const system=[job.spec?.prompt,profile?.name&&"Seu nome é "+profile.name,profile?.style].filter(Boolean).join("\n")
-      const res=await request(job.cwd,path+"/message",{agent:"build",system,parts,
+      if(agy && !models.includes(job.model))throw Error("Modelo fora do catálogo do Antigravity. Confira a seleção e o perfil do agente.")
+      const res=agy?await runAntigravity({exe:agy,cwd:job.cwd,signal:job.signal,model:job.model,
+        parts,system,edit:job.permissions.edit==="allow",progress:parts=>update(row,parts)}):await request(job.cwd,path+"/message",{agent:"build",system,parts,
         model:job.model?{providerID:job.model.slice(0,slash),modelID:job.model.slice(slash+1)}:undefined},job.signal)
       if(res.info.error) throw Error(res.info.error.data?.message || res.info.error.name)
       update(row,res.parts)
       row.idle_outcome="succeeded"
-      const history=await request(job.cwd,path+"/message",undefined,AbortSignal.timeout(5000)).catch(()=>[res])
+      const history=agy?[res]:await request(job.cwd,path+"/message",undefined,AbortSignal.timeout(5000)).catch(()=>[res])
       const totals=history.reduce((a:any,m:any)=>{
         const t=m.info.tokens
         a.input+=t?.input||0;a.output+=t?.output||0;a.cost+=m.info.cost||0
@@ -142,10 +163,11 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       const key=new URL(req.url).pathname.slice(5)
       const body=req.method==="POST"?await req.json():{}
       if(req.method==="POST" && key==="settings"){
-        prefs.save(body,models)
+        prefs.save(agy?{...body,provider:"antigravity"}:body,models)
         return Response.json({ok:true})
       }
       if(req.method==="POST" && key==="account"){
+        if(agy)throw Error("Use agy login no terminal.")
         if(!providers.includes(body.provider)||!body.key?.trim())throw Error("Confira a fonte e a chave")
         const r=await fetch(endpoint+"/auth/"+encodeURIComponent(body.provider),{method:"PUT",
           headers:{authorization:"Basic "+btoa("opencode:"+secret),"content-type":"application/json"},
@@ -154,8 +176,11 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
         await refresh()
         return Response.json({ok:true})
       }
+      if(agy && key==="model" && body.model && !models.includes(body.model))throw Error("Modelo indisponível no Antigravity.")
       if(key==="run"){
+        if(agy && !models.length)throw Error(warning||"Atualize os modelos do Antigravity.")
         prefs.route(body,models)
+        if(agy && !models.includes(body.model))throw Error("Selecione um modelo do Antigravity.")
         const id=String(body.team||"").slice(1)
         if(id.startsWith("extra-")&&prefs.value.profiles[id])body.team="@"+prefs.value.profiles[id].role+":"+id
       }
@@ -165,7 +190,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
         for(const role of roles)rmSync(join(dataDir,"conversas",createHash("sha256").update(JSON.stringify([result.state.project,role])).digest("hex")+".json"),{force:true})
       }
       if(key==="state"){
-        result.hotel={...prefs.value,providers,models}
+        result.hotel={...prefs.value,providers,models,labels,...(agy?{source:"antigravity",provider:"antigravity"}:{})}
         for(const [id,p] of Object.entries(prefs.value.profiles) as [string,any][]){
           if(id.startsWith("extra-"))result.floors[id]=[p.name||"Estúdio","#78d4cc"]
         }

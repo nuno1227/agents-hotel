@@ -180,3 +180,5 @@ html[data-hotel-kit="ink"] {
 #hotel-settings details {padding-top:12px;font-size:13px}
 #hotel-settings summary {cursor:pointer;color:var(--accent)}
 #hotel-settings #connect {margin-top:8px;background:var(--selected)}
+#model-origin:not([hidden]) {font:500 12px "Segoe UI",sans-serif;color:var(--muted);padding-inline:6px;white-space:nowrap}
+@media(max-width:800px){#model-origin:not([hidden]){font-size:11px;padding-inline:2px}}
