@@ -1,4 +1,4 @@
-// Motor 60 FPS do Prédio, Maestro Orbital e Sala (portado de characters.ts + tileMap.ts)
+// Prédio, Maestro Orbital e Sala (portado de characters.ts + tileMap.ts)
 
 const TOWER_W = 164;
 const TOWER_H = 348;
@@ -48,7 +48,7 @@ const SEAT_TILES = [
   [2, 9], [6, 9], [10, 9],
 ];
 
-const READING_TOOLS = new Set(["read", "grep", "glob", "list", "view_file", "find_by_name", "grep_search"]);
+const READING_TOOLS = new Set(["read", "read_file", "grep", "glob", "list", "view_file", "find_by_name", "grep_search", "search"]);
 
 // Geometry and pixel stamps from Agents Hotel's ThoughtPuff.tsx.
 const PUFF_STAMPS = {
@@ -196,6 +196,7 @@ export class OfficeCanvas {
     this.onSelectAgent = onSelectAgent;
 
     this.floors = {};
+    this.order = [];
     this._rawSessions = [];
     this.sessions = [];
     this.role = null;
@@ -212,6 +213,9 @@ export class OfficeCanvas {
     this.onLiftChange = onLiftChange;
     this.waiting = new Map();
     this.dispatched = new Set();
+    this.weather = "off";
+    this.attention = false;
+    this.highlightRole = null;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.chefeCast = Math.floor(Math.random() * 15);
     this._chefe = {
@@ -239,11 +243,59 @@ export class OfficeCanvas {
 
     this._bindEvents();
     this._loop = this._loop.bind(this);
-    this._raf = requestAnimationFrame(this._loop);
+    this._wake = () => {
+      clearTimeout(this._timer);
+      if (!this._raf && !document.hidden) this._raf = requestAnimationFrame(this._loop);
+    };
+    this._size = new ResizeObserver(this._wake);
+    this._size.observe(canvas);
+    this._theme = new MutationObserver(this._wake);
+    this._theme.observe(document.documentElement, {attributeFilter:["data-oc-static","data-theme","data-hotel-kit"]});
+    document.addEventListener("visibilitychange", this._wake);
+    this.reducedMotion.addEventListener("change", this._wake);
+    for (const image of Object.values(this.imgs)) image.onload = this._wake;
+    this._wake();
   }
 
   destroy() {
+    clearTimeout(this._timer);
     cancelAnimationFrame(this._raf);
+    this._size.disconnect();
+    this._theme.disconnect();
+    document.removeEventListener("visibilitychange", this._wake);
+    this.reducedMotion.removeEventListener("change", this._wake);
+    for (const image of Object.values(this.imgs)) image.onload = null;
+  }
+
+  get still() {
+    return this.reducedMotion.matches || document.documentElement.hasAttribute("data-oc-static");
+  }
+
+  floorNumber(role) {
+    const i = this.order.indexOf(role);
+    return i < 0 ? "—" : String(this.order.length - i).padStart(2, "0");
+  }
+
+  set highlightRole(value) {
+    this._highlightRole = value;
+    this._wake?.();
+  }
+
+  get highlightRole() {
+    return this._highlightRole;
+  }
+
+  activity(person, role) {
+    const actor = this.actors.get(person.id);
+    if (person.status === "failed" || person.tool_status === "error") return "error";
+    if ((this.attention || this.run?.awaiting) && role === "maestro") return "attention";
+    if (person.status === "waiting") return "attention";
+    if (person.status !== "trabalhando") return actor?.celebrateUntil > performance.now() ? "done" : "idle";
+    const job = window.hotelProfiles?.[role]?.role || role;
+    if (job === "revisor") return "review";
+    if (job === "analista" || job === "planejador" || job === "arquiteto" ||
+        (job !== "engenheiro" && toolBadge(person.tool)?.reading)) return "read";
+    return "code";
   }
 
   _normalizeSessions(raw) {
@@ -263,6 +315,7 @@ export class OfficeCanvas {
   }
 
   setRun(run) {
+    this._wake();
     if (run?.id !== this.run?.id || !run?.active) {
       this.waiting.clear();
       this.dispatched.clear();
@@ -298,7 +351,7 @@ export class OfficeCanvas {
   }
 
   _advanceLift(notify = true) {
-    const instant = this.reducedMotion.matches || document.documentElement.hasAttribute("data-oc-static");
+    const instant = this.still;
     const current = this.squad;
     if (current?.unloading && !instant && this.elapsed - current.t0 < current.travel + STOP_TIME) return;
     if (current) current.unloading = false;
@@ -307,7 +360,7 @@ export class OfficeCanvas {
     if (instant) this.waiting.clear();
     else this.waiting.delete(next.key);
     const from = current?.floor || "lobby";
-    const order = Object.keys(this.floors).filter(role => role !== "lobby").concat("lobby");
+    const order = this.order;
     const distance = Math.abs(order.indexOf(from) - order.indexOf(next.floor));
     const travel = instant ? 0 : Math.min(0.96, 0.32 + distance * 0.12);
     this.squad = {...next, from, travel, t0:this.elapsed, unloading:!instant};
@@ -315,6 +368,7 @@ export class OfficeCanvas {
   }
 
   cycleChefeCast() {
+    this._wake();
     this.chefeCast = (this.chefeCast + 1) % 15;
     const chefe = this.sessions[0];
     if (chefe) this.cast.set(chefe.id, this.chefeCast);
@@ -322,7 +376,9 @@ export class OfficeCanvas {
   }
 
   setState({ floors, sessions }) {
+    this._wake();
     this.floors = floors || {};
+    this.order = Object.keys(this.floors).sort((a,b) => Number(a === "lobby") - Number(b === "lobby"));
     this._rawSessions = sessions || [];
     this.sessions = this._normalizeSessions(this._rawSessions);
     const ids = new Set(this.sessions.map((s) => s.id));
@@ -354,6 +410,7 @@ export class OfficeCanvas {
   }
 
   enterFloor(role) {
+    this._wake();
     this.pan = {x: 0, y: 0};
     this.role = role || null;
     this.zoom = this.targetZoom = 1;
@@ -361,10 +418,12 @@ export class OfficeCanvas {
   }
 
   selectAgent(sid) {
+    this._wake();
     this.selectedId = sid;
   }
 
   changeZoom(delta) {
+    this._wake();
     this.targetZoom = delta ? Math.min(3, Math.max(0.5, this.targetZoom + delta)) : 1;
     if (!delta) this.pan = {x: 0, y: 0};
     this.onZoom?.(this.targetZoom);
@@ -408,14 +467,16 @@ export class OfficeCanvas {
             wanderTimer: 0.4 + Math.random() * 2.0,
             wanderCount: 0,
             wanderLimit: 3 + Math.floor(Math.random() * 4),
-            errorTimer: s.tool_status === "error" ? 4.0 : 0,
+            celebrateUntil: 0,
           });
         } else {
           const act = this.actors.get(s.id);
           act.sc = sc; act.sr = sr; act.sx = sx; act.sy = sy;
           if (act.isActive && !isBusy) act.seatTimer = -1;
+          if (act.isActive && ["done","succeeded"].includes(s.status)) {
+            act.celebrateUntil = performance.now() + 2200;
+          } else if (isBusy || s.status === "failed") act.celebrateUntil = 0;
           act.isActive = isBusy;
-          if (s.tool_status === "error" && act.errorTimer <= 0) act.errorTimer = 4.0;
         }
       });
     }
@@ -426,7 +487,6 @@ export class OfficeCanvas {
 
   _updateActor(ch, dt) {
     ch.frameTimer += dt;
-    if (ch.errorTimer > 0) ch.errorTimer = Math.max(0, ch.errorTimer - dt);
 
     if (ch.state === "type") {
       if (ch.frameTimer >= TYPE_FRAME_DUR) {
@@ -532,6 +592,7 @@ export class OfficeCanvas {
       this.hoveredHit = null;
       this.canvas.style.cursor = "grabbing";
       this.pan = {x: drag.x + dx, y: drag.y + dy};
+      this._wake();
     });
     this.canvas.addEventListener("lostpointercapture", () => {
       drag = null;
@@ -550,8 +611,13 @@ export class OfficeCanvas {
           break;
         }
       }
+      if (hit?.id !== this.hoveredHit?.id) this._wake();
       this.hoveredHit = hit;
       this.canvas.style.cursor = hit ? "pointer" : "grab";
+    });
+    this.canvas.addEventListener("mouseleave", () => {
+      this.hoveredHit = null;
+      this._wake();
     });
 
     this.canvas.addEventListener("click", (e) => {
@@ -690,26 +756,23 @@ export class OfficeCanvas {
   }
 
   _loop(now) {
+    this._raf = null;
+    if (document.hidden || this.canvas.hidden || !this.canvas.offsetWidth) return;
+    const still = this.still;
     const dt = Math.min(0.1, Math.max(0.004, (now - this.lastTime) / 1000));
     this.lastTime = now;
-    if (this.canvas.hidden || !this.canvas.offsetWidth) {
-      this._raf = requestAnimationFrame(this._loop);
-      return;
-    }
     if (this.targetZoom !== this.zoom) {
       const gap = this.targetZoom - this.zoom;
-      const instant = document.documentElement.hasAttribute("data-oc-static") ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      this.zoom = instant || Math.abs(gap) < .001
+      this.zoom = still || Math.abs(gap) < .001
         ? this.targetZoom : this.zoom + gap * (1 - Math.exp(-22 * dt));
     }
-    this.elapsed += dt;
+    if (!still) this.elapsed += dt;
     if (this.squad?.unloading || this.waiting.size) this._advanceLift();
 
-    if (this.role === "maestro") {
+    if (this.role === "maestro" && !still) {
       const chefe = this.sessions[0];
       this._updateChefe(dt, chefe?.status === "trabalhando");
-    } else if (this.role) {
+    } else if (this.role && !still) {
       for (const s of this.sessions) {
         if (this.groupOf(s) === this.role && this.actors.has(s.id)) {
           this._updateActor(this.actors.get(s.id), dt);
@@ -717,7 +780,18 @@ export class OfficeCanvas {
       }
     }
     this._render();
-    this._raf = requestAnimationFrame(this._loop);
+    // ResizeObserver resumes a hidden tab or floor. Idle lights need only 10 fps.
+    if (still) {
+      // A static success badge expires even when no state update follows it.
+      const next = Math.min(...Array.from(this.actors.values(), a => a.celebrateUntil > now ? a.celebrateUntil : Infinity));
+      if (Number.isFinite(next)) this._timer = setTimeout(this._wake, next-now);
+      return;
+    }
+    if (this.zoom !== this.targetZoom || this.squad?.unloading || this.role) this._wake();
+    else {
+      const active = this.weather === "rain" || this.sessions.some(s => s.status === "trabalhando" || this.actors.get(s.id)?.celebrateUntil > now);
+      this._timer = setTimeout(this._wake, active ? 25 : 84);
+    }
   }
 
   _drawActorFrame(idx, dir, frame, x, y, scale) {
@@ -728,6 +802,73 @@ export class OfficeCanvas {
     const dw = 16 * scale;
     const dh = 32 * scale;
     this.ctx.drawImage(atlas, sx, sy, 16, 32, Math.round(x - dw / 2), Math.round(y - dh), dw, dh);
+  }
+
+  _drawGuest(ctx, idx, mood, x, y, scale, idleDir = DOWN, idleFrame = 1) {
+    const beat = Math.floor(this.elapsed * 3.5 + idx) % 2;
+    const jump = mood === "done" && !this.still ? Math.round(3 * Math.abs(Math.sin(this.elapsed * 7))) : 0;
+    const reading = mood === "read" || mood === "review";
+    const dir = mood === "idle" ? idleDir : mood === "code" ? RIGHT : DOWN;
+    const frame = mood === "idle" ? idleFrame : reading ? 5 + beat : mood === "code" ? 3 + beat : 1;
+    this._drawActorFrame(idx,dir,frame,x,y-jump*scale,scale);
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y-jump*scale));
+    ctx.scale(scale,scale);
+    const pixel = (color,x,y,w=1,h=1) => {
+      ctx.fillStyle=color;
+      ctx.fillRect(x,y,w,h);
+    };
+    const dark="#321c28", gold="#ffd47c", paper="#fff4ce";
+    if (mood === "code") {
+      pixel("#68e9ff24",0,-20,14,15);
+      pixel(dark,5,-17,9,10);
+      pixel("#193956",6,-16,7,7);
+      pixel("#8cf4e6",7,-15,4);
+      pixel(gold,8,-13,4);
+      pixel("#8cf4e6",7,-11,2+beat*3);
+      pixel("#94614a",3,-7,12,2);
+      pixel(dark,11,-5,2,5);
+    } else if (reading) {
+      const review=mood==="review";
+      pixel(review ? "#b5733e" : dark,-5,-13,10,review?11:8);
+      pixel(paper,-4,-12,8,review?9:6);
+      if (review) {
+        pixel("#647080",-2,-14,4,3);
+        for(let k=0;k<2;k++) {
+          pixel("#995d46",0,-10+k*4,3);
+          if (k && !beat) break;
+          pixel("#187850",-3,-10+k*4,1,2);
+          pixel("#187850",-2,-10+k*4,2);
+        }
+      } else {
+        pixel("#b39874",beat-1,-12,1,6);
+        for (const line of [-11,-9]) {
+          pixel("#9f7453",-3,line,2);
+          pixel("#9f7453",1,line,2);
+        }
+      }
+    } else if (mood === "attention" || mood === "error") {
+      const worried=mood==="error";
+      pixel(dark,5,-27-beat,8,10);
+      pixel(worried ? "#ff927e" : gold,6,-26-beat,6,8);
+      pixel(dark,8,-25-beat,2,4);
+      pixel(dark,8,-20-beat,2);
+      if (worried) {
+        pixel("#a7ebff",-7,-20+beat,2,3);
+        pixel("#69c6fa",-8,-18+beat,3,2);
+        pixel(dark,-2,-14,4);
+        pixel(dark,-3,-13);
+        pixel(dark,2,-13);
+      }
+    } else if (mood === "done") {
+      for (const side of [-1,1]) {
+        const h=-21+side*beat*2;
+        pixel(gold,side*9-2,h,5);
+        pixel(paper,side*9,h-2,1,5);
+        pixel("#8af6ad",side*6,-25,2,2);
+      }
+    }
+    ctx.restore();
   }
 
   _render() {
@@ -755,7 +896,7 @@ export class OfficeCanvas {
   }
 
   _renderOverview(ctx, w, h) {
-    const floorEntries=Object.entries(this.floors).sort(([a],[b])=>Number(a==="lobby")-Number(b==="lobby"));
+    const floorEntries=this.order.map(role => [role,this.floors[role]]);
     const count = Math.max(FLOOR_COUNT, floorEntries.length);
     const extra = (count-FLOOR_COUNT)*FLOOR_STEP;
     const height = TOWER_H+extra;
@@ -888,7 +1029,7 @@ export class OfficeCanvas {
     const trip = this.squad;
     const rider = trip?.unloading && this.sessions.find(s => s.id === trip.id);
     const atDoor = trip ? journey - trip.travel : Infinity;
-    let walkingActor;
+    let walkingActor, hoveredTool;
     floorEntries.forEach(([role, [label, color]], i) => {
       const ft = ty + (FLOOR_TOP + i * FLOOR_STEP) * baseScale;
       const midY = ft + 16 * baseScale;
@@ -896,27 +1037,38 @@ export class OfficeCanvas {
         .filter((s) => this.groupOf(s) === role)
         .sort((a, b) => (a.status !== "trabalhando") - (b.status !== "trabalhando"));
       const busyCount = occ.filter((s) => s.status === "trabalhando").length;
-      const isHov = this.hoveredHit?.kind === "floor" && this.hoveredHit.id === role;
+      const isHov = role === this.highlightRole || role === this.hoveredHit?.role ||
+        (this.hoveredHit?.kind === "floor" && this.hoveredHit.id === role);
 
       const edge = Math.round(tx + TOWER_LEFT * baseScale);
       const fullPlate = edge >= 164;
-      const plateX = fullPlate ? edge - 156 : edge + 3;
+      const plateX = fullPlate ? edge - 156 : Math.max(1, edge - 29);
       const plateY = Math.round(midY - 13);
       const plateWidth = fullPlate ? 144 : 26;
       this.hitboxes.push({
         kind: "floor",
         id: role,
-        x: fullPlate ? plateX : edge,
+        x: plateX,
         y: ft,
-        w: tx + TOWER_RIGHT * baseScale - (fullPlate ? plateX : edge),
+        w: tx + TOWER_RIGHT * baseScale - plateX,
         h: 31 * baseScale,
       });
 
       if (busyCount) {
-        // Janelas acesas: brilho pulsante no andar que está trabalhando
-        const pulse = 0.10 + 0.07 * Math.sin(this.elapsed * 3 + i);
-        ctx.fillStyle = `rgba(255,214,140,${pulse.toFixed(3)})`;
-        ctx.fillRect(tx + TOWER_LEFT * baseScale, ft + 2 * baseScale, (TOWER_RIGHT - TOWER_LEFT) * baseScale, 28 * baseScale);
+        // Warm ceiling strips and stepped pools of lamplight.
+        ctx.save();
+        ctx.translate(edge,ft);
+        ctx.scale(baseScale,baseScale);
+        ctx.fillStyle = "#ffc16822";
+        ctx.fillRect(0,2,107,28);
+        ctx.globalAlpha = .88 + .12 * Math.sin(this.elapsed * 2 + i);
+        for (const x of [24,79]) {
+          ctx.fillStyle = "#ffad4428";
+          for (let k=0;k<4;k++) ctx.fillRect(x-8-5*k,3+5*k,16+10*k,5);
+          ctx.fillStyle = "#fff2aa";
+          ctx.fillRect(x-7,2,14,2);
+        }
+        ctx.restore();
       }
       if (isHov) {
         ctx.fillStyle = "rgba(243,170,98,0.08)";
@@ -933,6 +1085,7 @@ export class OfficeCanvas {
         const py = ty + (FLOOR_TOP + i * FLOOR_STEP + 29) * baseScale;
         const sp = baseScale >= 2.8 ? 3 : baseScale >= 1.8 ? 2 : 1;
         let drawX = px;
+        const mood = this.activity(s,role);
         if (this.waiting.get(s.tripKey)?.id === s.id) return;
         if (s === rider && atDoor < DOOR_TIME + WALK_IN_TIME) {
           if (atDoor < DOOR_TIME) return;
@@ -940,14 +1093,15 @@ export class OfficeCanvas {
           const start = Math.round(tx + 154 * baseScale) + 9 * Math.max(1, Math.round(baseScale));
           drawX = start + (px - start) * t;
           walkingActor = {idx, frame:[0,1,2,1][Math.floor(t*12)%4], x:drawX, y:py, sp};
-        } else if (s.status === "trabalhando") {
-          const f = 3 + Math.floor(this.elapsed * 3.5 + idx) % 2;
-          this._drawActorFrame(idx, UP, f, drawX, py, sp);
-          this._thought(ctx, drawX, py - 22, s);
+        } else if (mood !== "idle") {
+          this._drawGuest(ctx,idx,mood,px,py,sp);
+          if (this.hoveredHit?.id === s.id && (s.status === "trabalhando" || mood === "error")) {
+            hoveredTool=[px,Math.max(28,py-25*sp),s,mood==="error"];
+          }
         } else if (role === "maestro") {
           const p = (this.elapsed * 4 + idx * 3) % 48;
           let dir = DOWN, f = 1, dx = 0;
-          if (p >= 28) {
+          if (!this.still && p >= 28) {
             const step = p - 28;
             dir = step < 10 ? RIGHT : LEFT;
             f = [0, 1, 2, 1][Math.floor(step * 0.9) % 4];
@@ -958,7 +1112,14 @@ export class OfficeCanvas {
         } else {
           const p = (this.elapsed * 6 + idx * 3) % 64;
           let dir = DOWN, f = 1, dx = 0;
-          if (p >= 8 && p < 32) {
+          const chatting = !this.still && occ.length > 1 && this.elapsed%10 < 3;
+          if (chatting) {
+            dir = j%2 ? LEFT : RIGHT;
+            if ((j%2) === Math.floor(this.elapsed*2)%2) {
+              ctx.fillStyle="#ffe1a6";
+              for (let k=0;k<3;k++) ctx.fillRect(px+(k-1)*3*sp,py-26*sp,2*sp,sp);
+            }
+          } else if (!this.still && p >= 8 && p < 32) {
             const step = p - 8;
             dir = step < 12 ? RIGHT : LEFT;
             f = [0, 1, 2, 1][Math.floor(step * 1.4) % 4];
@@ -995,7 +1156,7 @@ export class OfficeCanvas {
       ctx.textAlign = "left";
       ctx.fillStyle = ink;
       ctx.font = "600 11px Consolas, monospace";
-      ctx.fillText(String(count - i).padStart(2, "0"), plateX + 7, plateY + 17);
+      ctx.fillText(this.floorNumber(role), plateX + 7, plateY + 17);
       if (fullPlate) {
         ctx.font = "500 12px system-ui, sans-serif";
         ctx.fillStyle = foreground;
@@ -1015,6 +1176,7 @@ export class OfficeCanvas {
       }
     });
 
+    if (hoveredTool) this._thought(ctx,...hoveredTool);
     if (this.squad) {
       const order = floorEntries.map(([r]) => r);
       const toIdx = Math.max(0, order.indexOf(this.squad.floor));
@@ -1156,12 +1318,41 @@ export class OfficeCanvas {
       this._paintLandscape(layer.getContext("2d"), w, h, day);
       this.landscape = layer;
       this.landscapeKey = key;
-      this.calmSky = matchMedia("(prefers-reduced-motion: reduce)");
     }
     ctx.drawImage(this.landscape,0,0);
-    if (day || this.calmSky.matches || root.hasAttribute("data-oc-static")) return;
+    if (this.still || this.weather === "off") return;
     ctx.save();
     const t = this.elapsed;
+    if (this.weather === "rain") {
+      ctx.fillStyle = "#24375336";
+      ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = "#cce9ff75";
+      const drops = Math.min(220,Math.ceil(w*h/3300));
+      for (let i=0;i<drops;i++) {
+        const speed=120+32*(i%4);
+        const x=Math.floor((i*613 + t*speed*.25)%w);
+        const y=Math.floor((i*317 + t*speed)%h);
+        for (let j=0;j<2+i%2;j++) ctx.fillRect(x+j,y+j*3,1,3);
+      }
+      ctx.restore();
+      return;
+    }
+    if (this.weather === "fog") {
+      const mist=ctx.createLinearGradient(0,h*.25,0,h);
+      mist.addColorStop(0,"#e3dbff00");
+      mist.addColorStop(.65,"#e3dbff65");
+      mist.addColorStop(1,"#e3dbff00");
+      ctx.fillStyle=mist;
+      ctx.fillRect(0,0,w,h);
+      ctx.fillStyle="#f9e9ff14";
+      for (let i=0;i<25;i++) {
+        const x=Math.round((i*419+t*(8+i%4))%(w*1.5)-w*.5);
+        const y=Math.round(h*(.44+(i*17%39)*.01));
+        for (let k=0;k<3;k++) ctx.fillRect(x+k*15,y-k*5,w*.33-k*18,5);
+      }
+      ctx.restore();
+      return;
+    }
     for (let i=1;i<55;i++) {
       const x = (i*617)%w, y = (i*359)%(h*.49);
       ctx.fillStyle = "#fff3de";
@@ -1169,7 +1360,7 @@ export class OfficeCanvas {
       ctx.fillRect(x-1,y,3,1);
       ctx.fillRect(x,y-1,1,3);
     }
-    const phase = (t % 15) / 1.8;
+    const phase = (t % 7) / 1.8;
     if (phase < 1) {
       const x=w*(.4-.33*phase), y=h*(.02+.26*phase);
       ctx.globalAlpha = Math.sin(phase*Math.PI)*.75;
@@ -1424,7 +1615,7 @@ export class OfficeCanvas {
       const x = left + [49, 112, 175][i % 3] * n;
       const y = top + (111 + 72 * Math.floor(i / 3)) * n;
       const busy = row.status === "trabalhando";
-      const frame = busy ? (toolBadge(row.tool)?.reading ? 5 : 3) + Math.floor(this.lastTime / 180) % 2 : 7;
+      const frame = busy ? (toolBadge(row.tool)?.reading ? 5 : 3) + Math.floor(this.elapsed * 5) % 2 : 7;
       return { y, x, dir: busy ? UP : DOWN, frame, row, act };
     }).sort((a, b) => a.y - b.y);
 
@@ -1442,13 +1633,14 @@ export class OfficeCanvas {
       ctx.beginPath();
       ctx.ellipse(x, y - 1 * n, 7 * n, 2.5 * n, 0, 0, Math.PI * 2);
       ctx.fill();
-      this._drawActorFrame(idx, dir, frame, x, y, n);
+      const mood = this.activity(row,this.role);
+      this._drawGuest(ctx,idx,mood,x,y,n,dir,frame);
       this.hitboxes.push({ kind: "seat", id: row.id, x: x - 14 * n, y: y - 34 * n, w: 28 * n, h: 48 * n });
 
-      if (isBusy) {
-        bubbles.push([x, y - 32 * n, row]);
-      } else if (act && act.errorTimer > 0) {
+      if (mood === "error") {
         bubbles.push([x, y - 32 * n, row, "!"]);
+      } else if (isBusy) {
+        bubbles.push([x, y - 32 * n, row]);
       }
       if (n >= 1.5) {
         const title = (row.title || "Sessão").slice(0, 14);
