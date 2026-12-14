@@ -1,18 +1,25 @@
 export function setupRooms(office,getState,send,select){
   const room=document.getElementById("hotel-room"), selector=document.getElementById("hotel-floor");
   selector.onchange=()=>office.onEnterFloor(selector.value||null);
+  window.hotelAway=role=>{
+    const member=office.residents?.find(r=>r.id===role);
+    return member && member.room!==role ? member.room : "";
+  };
   window.hotelGuests=role=>{
-    const state=getState(),name=state.floors[role]?.[0]||role;
-    const members=office.sessions.filter(s=>office.groupOf(s)===role);
-    const active=members.filter(s=>s.status==="trabalhando");
-    // Use existing guests only. More recent sessions keep their place while teammates work.
-    const guests=[...active,...members.filter(s=>s.status!=="trabalhando")].slice(0,Math.max(4,active.length));
-    if(!guests.length)guests.push({});
+    const state=getState();
+    if(office.role!==role||!state?.floors[role])return [];
+    const source=state.hotel?.profiles?.[role]?.name||state.floors[role][0];
+    const guests=office.membersFor(role);
+    // A representative without history can receive prompts, but never clone
+    // someone who is on another floor. Lobby staff are always present.
+    if(!guests.length&&!window.hotelAway(role))guests.push({});
     return guests.map((s,i)=>{
       const mood=office.activity(s,role);
+      const palette=office.cast.get(s.id)??office.paletteFor(role);
       return {
-        target:s.id,source:state.hotel?.profiles[role]?.name||name,session:"desktop:"+role+":"+i,id:[s.id,s.status,s.tool,mood].join(":"),
-        tool:s.tool||(mood==="code"?"Edit":"Read"),activity:s.status==="trabalhando"?"inicio":"repouso",
+        target:s.id,source,palette,session:"desktop:"+JSON.stringify([role,source,palette,i]),
+        id:[s.id,s.status,s.tool,mood].join(":"),
+        tool:s.tool||(mood==="code"?"Edit":mood==="terminal"?"Bash":"Read"),activity:s.status==="trabalhando"?"inicio":"repouso",
         errorAt:mood==="error" ? Date.now() : undefined,
         promptable:true,promptHint:"Novo pedido para esta sala",cwd:state.project,at:Date.now()
       };

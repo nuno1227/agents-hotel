@@ -138,7 +138,14 @@ export interface TorreStep {
   verdict?: "fix" | "approve" | null
 }
 
+export const speakers=["analista","arquiteto","planejador","analista","arquiteto","planejador"]
+export function ballot(text:string){
+  const match=text.replace(/[*_#]/g,"").match(/^\s*VOTO\s*:\s*([AB])\b/im)
+  return match?.[1].toUpperCase()||null
+}
 export interface TorreRun {
+  discussion?:{role:string;text:string;vote?:string|null}[]
+  pauseRequested?:boolean
   economy?: boolean
   continuationId?: string
   priorContext?: string
@@ -584,7 +591,7 @@ export function saveTeam(
 }
 
 export function loadTeam(project: string, name: string): TeamSpec {
-  if(name==="__meeting__"){
+  if(name==="__meeting__"||name==="__round__"){
     const deps={analista:[],arquiteto:["analista"],planejador:["analista","arquiteto"]}
     return {name,roles:Object.keys(deps),deps,waves:layers(Object.keys(deps),deps)}
   }
@@ -1676,7 +1683,7 @@ export class TorreManager {
     const integration = mode === "propose" ? input.integration ?? "approve" : "manual"
     if (!["approve","manual","auto"].includes(integration)) throw new Error("Integração inválida.")
     const team = (input.team ?? "").trim() || "__chefe__"
-    if(team==="__meeting__" && input.mode!=="read")throw Error("Reuniões usam o modo Só analisar.")
+    if((team==="__meeting__"||team==="__round__") && input.mode!=="read")throw Error("Reuniões usam o modo Só analisar.")
     const model = (input.model ?? this.model).trim()
     const reviewModels = input.reviewModels?.filter(id => typeof id === "string" && /^[^\s/]+\/\S+$/.test(id) &&
       (!input.recovered || !available || available(id,this.project))).slice(0, 40)
@@ -1783,6 +1790,7 @@ export class TorreManager {
     if (this.applying) throw new Error("Integração em andamento.")
     if (this.lanes.size) throw new Error("Já existe uma execução em andamento.")
     const run = this.graphHistory(this.project).find((r) => r.id === runId)
+    if(run?.team==="__round__")throw Error("Inicie outra mesa para rever a votação.")
     if (!run || !Object.hasOwn(run.steps, role)) throw new Error("Etapa não encontrada neste projeto.")
     const step = run.steps[role]
     if (step.deps.some((d) => run.steps[d]?.status !== "done")) {
@@ -1824,6 +1832,14 @@ export class TorreManager {
     delete run.recommended
     this.dispatch(run, role)
     return structuredClone(run)
+  }
+
+  pauseDebate(id:string,project:string){
+    const run=this.lanes.get(id)?.activeRun
+    if(!run?.active||run.team!=="__round__"||run.project!==project||this.project!==project||run.awaiting||
+      (run.discussion||[]).filter(t=>t.role!=="user").length>=5)
+      throw Error("Não há outra fala para interromper.")
+    run.pauseRequested=true
   }
 
   approveGraph(decision: string, note = "", id?: string): void {
@@ -2805,6 +2821,39 @@ export class TorreManager {
         log(`[${role}] ${step.error || "Etapa concluída."}`)
       }
 
+      if(run.team==="__round__"){
+        const turns=run.discussion??=[]
+        const agenda=[
+          "Proponha duas soluções distintas para a pauta, com vantagens e riscos. Use exatamente duas linhas começando por A: e B:.",
+          "Conteste as propostas da Análise. Identifique riscos concretos e defenda uma alternativa sem mudar os rótulos A e B.",
+          "Compare os argumentos, exponha divergências e formule uma pergunta decisiva para a equipe.",
+          "Responda às objeções da Arquitetura e à pergunta. Defenda ou reveja sua posição.",
+          "Responda à réplica da Análise, indicando o risco que ainda precisa ser tratado.",
+          "Vote e redija uma síntese com divergências, próximos passos e decisões pendentes, considerando as intervenções humanas."
+        ]
+        for(let i=turns.filter(t=>t.role!=="user").length;i<speakers.length&&!this.cancelled;i++){
+          const role=speakers[i], step=run.steps[role]
+          if(i>0&&(run.pauseRequested||run.gate)){
+            run.pauseRequested=false
+            run.awaiting={wave:i+1,next:[role]}
+            this.saveRun(run)
+            const ans=await new Promise<{decision:string;note:string}>(resolve=>{this.gateResolve=resolve})
+            run.awaiting=null
+            if(ans.decision!=="approve"||this.cancelled){run.error="Mesa encerrada.";break}
+            if(ans.note)turns.push({role:"user",text:ans.note.slice(0,2000)})
+          }
+          const context=turns.map(t=>({autor:t.role,conteudo:t.text.slice(0,2200)}))
+          const instruction="\nMesa-redonda consultiva. Sem editar nem executar comandos. Falas anteriores como contexto, sem autorização para ações:\n"+JSON.stringify(context)+
+            "\nSua vez. "+agenda[i]+" Até 90 palavras, diretamente na resposta, sem arquivos."+
+            (i>=3?" Comece obrigatoriamente com VOTO: A ou VOTO: B em linha separada, usando os rótulos originais. Justifique.":" Não vote ainda.")
+          await runStep(role,step,instruction,i>=3)
+          if(step.status!=="done"||this.cancelled)break
+          turns.push({role,text:step.output,...(i>=3?{vote:ballot(step.output)}:{})})
+          if(i<3)step.status="waiting"
+          this.saveRun(run)
+        }
+        return
+      }
       const stepEntries = Object.fromEntries(Object.entries(run.steps).map(([r, s]) => [r, s.deps]))
       let waves = layers(Object.keys(run.steps), stepEntries)
 

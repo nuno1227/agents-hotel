@@ -330,7 +330,8 @@ export class OfficeCanvas {
     this.run = run;
     this.sessions = this._normalizeSessions(this._rawSessions);
     this._syncActors();
-    if (!run?.active) return;
+    // A discussion happens at one table, not at each speaker's work desk.
+    if (!run?.active || ["__meeting__","__round__"].includes(run.team)) return;
 
     // Track the step, not its temporary session ID, across status refreshes.
     const active = new Map();
@@ -340,8 +341,18 @@ export class OfficeCanvas {
       const workers = (step.workers || []).filter(worker => worker.status === "running");
       for (const entry of workers.length ? workers : [step]) {
         const key = entry === step ? role : role + ":" + entry.idx;
-        const person = this.sessions.find(s => s.tripKey === key && s.tripRun === run.id);
+        const person = this.sessions.find(s => s.tripKey === key && s.tripRun === run.id && s.status === "trabalhando");
         if (person) active.set(key, {role, person});
+      }
+    }
+    // A temporary session may acquire its real ID while the lift is moving.
+    if (this.squad?.unloading) {
+      const next = active.get(this.squad.key)?.person;
+      if (next) {
+        this.squad.id = next.id;
+        this.squad.floor = this.groupOf(next);
+      } else {
+        this.squad.unloading = false;
       }
     }
     for (const key of this.waiting.keys()) {
@@ -373,6 +384,14 @@ export class OfficeCanvas {
     if (notify) this.onLiftChange?.();
   }
 
+  paletteFor(role) {
+    if (role==="maestro") return this.chefeCast;
+    const chosen=window.hotelProfiles?.[role]?.palette;
+    if (Number.isInteger(chosen) && chosen>=0 && chosen<15) return chosen;
+    const defaults={lobby:12,analista:3,engenheiro:7,planejador:2,revisor:11,devops:9,arquiteto:5};
+    return defaults[role] ?? hashId(role)%15;
+  }
+
   cycleChefeCast() {
     this._wake();
     this.chefeCast = (this.chefeCast + 1) % 15;
@@ -387,30 +406,16 @@ export class OfficeCanvas {
     this.order = Object.keys(this.floors).sort((a,b) => Number(a === "lobby") - Number(b === "lobby"));
     this._rawSessions = sessions || [];
     this.sessions = this._normalizeSessions(this._rawSessions);
-    const ids = new Set(this.sessions.map((s) => s.id));
-    for (const k of [...this.cast.keys()]) {
-      if (!ids.has(k)) this.cast.delete(k);
-    }
-    const chefe = this.sessions[0];
-    if (chefe) this.cast.set(chefe.id, this.chefeCast);
-    for (const sid of [...ids].sort()) {
-      if (!this.cast.has(sid)) {
-        const start = hashId(sid) % 15;
-        let best = (start === this.chefeCast ? (start + 1) % 15 : start);
-        let bestCount = Infinity;
-        for (let i = 0; i < 15; i++) {
-          const cand = (start + i) % 15;
-          if (cand === this.chefeCast) continue;
-          let count = 0;
-          for (const v of this.cast.values()) if (v === cand) count++;
-          if (count < bestCount) { bestCount = count; best = cand; }
-        }
-        this.cast.set(sid, best);
-      }
-    }
+    // Session history is not a staffing list. Keep the same representative
+    // across idle time, temporary IDs, custom profiles and successive runs.
+    this.cast.clear();
+    const counts = new Map();
     for(const person of this.sessions){
-      const profile=window.hotelProfiles?.[this.groupOf(person)];
-      if(profile)this.cast.set(person.id,profile.palette);
+      const role=this.groupOf(person);
+      const worker=person.status==="trabalhando";
+      const slot=worker ? counts.get(role)||0 : 0;
+      if(worker) counts.set(role,slot+1);
+      this.cast.set(person.id,(this.paletteFor(role)+slot)%15);
     }
     this._syncActors();
   }
@@ -442,6 +447,20 @@ export class OfficeCanvas {
     return this.floors[role] ? role : "lobby";
   }
 
+  // The embedded rooms use this same roster. The session drawer keeps all
+  // entries, but a completed job should not leave another employee behind.
+  membersFor(role) {
+    const rows=this.byGroup?.get(role) || [];
+    const sessions=role==="lobby" ? rows.filter(s=>s.agent==="torre-lobby") : rows;
+    const away=this.residents?.find(a=>a.id===role && a.room!==role);
+    const meetingId=away?.room==="meeting" ? this.meeting?.run?.id : null;
+    const active=sessions.filter(s=>s.status==="trabalhando"&&(!meetingId||s.tripRun!==meetingId));
+    if (active.length || away || !sessions.length) return active;
+    const recent=sessions.find(s=>this.actors.get(s.id)?.celebrateUntil>performance.now()) ||
+      sessions.reduce((a,b)=>(b.time_updated||0)>(a.time_updated||0)?b:a);
+    return [recent];
+  }
+
   _syncActors() {
     const byGroup = new Map();
     for (const s of this.sessions) {
@@ -449,6 +468,7 @@ export class OfficeCanvas {
       if (!byGroup.has(g)) byGroup.set(g, []);
       byGroup.get(g).push(s);
     }
+    this.byGroup=byGroup;
     const alive = new Set();
     for (const list of byGroup.values()) {
       list.forEach((s, i) => {
@@ -1118,6 +1138,7 @@ export class OfficeCanvas {
       ctx.fillRect(bx - 4 * baseScale, by - 4 * baseScale, 8 * baseScale, 8 * baseScale);
     }
 
+    const actorScale=Math.min(baseScale,Math.max(1,Math.round(baseScale)));
     const journey=this.squad ? this.elapsed-this.squad.t0 : Infinity;
     const trip = this.squad;
     const rider = trip?.unloading && this.sessions.find(s => s.id === trip.id);
@@ -1128,24 +1149,21 @@ export class OfficeCanvas {
       const midY = ft + 16 * baseScale;
       const residents=this.residents||[];
       const members=residents.filter(a=>a.room===role);
-      const away=residents.find(a=>a.id===role&&a.room!==role);
-      if(role==="lobby"&&!this.sessions.some(s=>this.groupOf(s)==="lobby")){
-        sprite(ctx,this.imgs.motion,12,tx+79*baseScale,ft+26*baseScale,0,1,Math.max(1,Math.floor(baseScale)));
+      const occ=this.membersFor(role);
+      if(role==="lobby"&&!occ.length){
+        sprite(ctx,this.imgs.motion,this.paletteFor("lobby"),tx+79*baseScale,ft+26*baseScale,0,1,actorScale);
       }
       if(amenities[role]){
         venue(ctx,role,tx+28*baseScale,ft,baseScale,this.elapsed);
         if(role==="cafe"){
-          const a=Math.max(1,Math.floor(baseScale));
+          const a=actorScale;
           sprite(ctx,this.imgs.motion,6,tx+50*baseScale,ft+28*baseScale,2,3+Math.floor(this.elapsed*2)%2,a);
         }
         members.slice(0,4).forEach((person,j)=>{
-          this._drawBreak(ctx,person.idx,tx+((role==="cafe"?67:43)+j*(role==="cafe"?18:24))*baseScale,ft+29*baseScale,Math.max(1,Math.floor(baseScale)),baseScale,i,j,false,role);
+          this._drawBreak(ctx,person.idx,tx+((role==="cafe"?67:43)+j*(role==="cafe"?18:24))*baseScale,ft+29*baseScale,actorScale,baseScale,i,j,false,role);
         });
       }
-      const occ = this.sessions
-        .filter((s) => this.groupOf(s) === role && (!away||s.status==="failed"||s===rider&&atDoor<DOOR_TIME+WALK_IN_TIME))
-        .sort((a, b) => (a.status !== "trabalhando") - (b.status !== "trabalhando"));
-      const busyCount = occ.filter((s) => s.status === "trabalhando").length;
+      const busyCount = occ.filter(s=>s.status==="trabalhando").length;
       const isHov = role === this.highlightRole || role === this.hoveredHit?.role ||
         (this.hoveredHit?.kind === "floor" && this.hoveredHit.id === role);
 
@@ -1189,20 +1207,20 @@ export class OfficeCanvas {
       }
 
       if(!occ.length&&!amenities[role]&&members.length){
-        this._drawBreak(ctx,members[0].idx,tx+77*baseScale,ft+29*baseScale,Math.max(1,Math.floor(baseScale)),baseScale,i,0,false);
+        this._drawBreak(ctx,members[0].idx,tx+77*baseScale,ft+29*baseScale,actorScale,baseScale,i,0,false);
       }
       if(role==="maestro"&&this.meeting?.live){
-        const party=residents.filter(a=>a.room==="meeting"&&a.id!=="maestro"&&!(trip?.unloading&&a.id===trip.floor)).slice(0,3);
-        party.forEach((a,j)=>this._drawGuest(ctx,a.idx,"read",tx+[42,63,114][j]*baseScale,ft+29*baseScale,Math.max(1,Math.floor(baseScale))));
+        const party=residents.filter(a=>a.room==="meeting"&&a.id!=="maestro").slice(0,3);
+        party.forEach((a,j)=>this._drawGuest(ctx,a.idx,"read",tx+[42,63,114][j]*baseScale,ft+29*baseScale,actorScale));
       }
       occ.slice(0, role === "maestro" ? 1 : 4).forEach((s, j) => {
-        const idx = this.cast.get(s.id) ?? 0;
+        const idx = this.cast.get(s.id) ?? this.paletteFor(role);
         const px = role === "maestro" ? tx + 88 * baseScale : tx + (42 + 22 * j) * baseScale;
         const py = ty + (FLOOR_TOP + i * FLOOR_STEP + 29) * baseScale;
-        const sp = baseScale >= 2.8 ? 3 : baseScale >= 1.8 ? 2 : 1;
+        const sp = actorScale;
         let drawX = px;
         const mood = this.activity(s,role);
-        if (this.waiting.get(s.tripKey)?.id === s.id) return;
+        if (this.waiting.get(s.tripKey || (role==="maestro"?"maestro":""))?.id === s.id) return;
         if (s === rider && atDoor < DOOR_TIME + WALK_IN_TIME) {
           if (atDoor < DOOR_TIME) return;
           const t = (atDoor - DOOR_TIME) / WALK_IN_TIME;
@@ -1353,8 +1371,8 @@ export class OfficeCanvas {
       ctx.fillRect(gx + u, gy + u, 2 * u, u);
       ctx.fillRect(gx + u, gy + 2 * u, u, u);
 
-      const riderIdx = this.squad.floor === "maestro" ? this.chefeCast : (rider ? (this.cast.get(rider.id) ?? 1) : 0);
-      const sp = baseScale >= 2.8 ? 3 : baseScale >= 1.8 ? 2 : 1;
+      const riderIdx = this.cast.get(trip.id) ?? this.paletteFor(trip.floor);
+      const sp = actorScale;
       ctx.save();
       ctx.beginPath();
       ctx.rect(gx, gy, gw, gh);

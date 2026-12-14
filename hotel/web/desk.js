@@ -319,7 +319,7 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
         spec.value=saved.spec||"";
         if([...$("exec-team").options].some(o=>o.value===saved.team)){
           $("exec-team").value=saved.team;
-          if(saved.team==="__meeting__")$("exec-team").dispatchEvent(new Event("change"));
+          if(["__meeting__","__round__"].includes(saved.team))$("exec-team").dispatchEvent(new Event("change"));
         }
       }
       restoreState="ready";

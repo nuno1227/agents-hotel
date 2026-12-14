@@ -21,3 +21,16 @@ test("pausa respeita trabalho e reunião usa apenas repasses reais",()=>{
   expect(conference(state)?.live).toBe(true)
   expect(loadTeam(".","__meeting__").waves).toEqual([["analista"],["arquiteto"],["planejador"]])
 })
+test("um repasse comum não tira o trabalhador do escritório",()=>{
+ const run={active:true,team:"Chefe",steps:{analista:{status:"done"},engenheiro:{status:"running",deps:["analista"]}}}
+ const state={floors:{engenheiro:["Dev"]},graph_runs:[run]}
+ expect(roster(state,0)[0].room).toBe("engenheiro")
+ run.team="__meeting__"
+ expect(roster(state,0)[0].room).toBe("meeting")
+})
+test("sem cópias na pausa e sem convocar o setor base de um extra",()=>{
+ const state={floors:{analista:["Análise"],"extra-um":["Dados"]},graph_runs:[{active:true,team:"@analista:extra-um",steps:{analista:{status:"running"}}}]}
+ const people=roster(state,0)
+ expect(people[0].action).not.toBe("Trabalhando")
+ expect(people[1].room).toBe("extra-um")
+})

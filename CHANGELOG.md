@@ -1,5 +1,16 @@
 # Novidades do Agents Hotel
 
+## 1.3.1
+
+- Novos interiores de cafeteria, descanso e recepção com janelas para o vale, animações e objetos próprios. Clique nos funcionários em pausa para preparar pedidos.
+- Aparência compartilhada entre andares, salas e elevador. Sessões encerradas deixam de criar cópias e a sala indica quando o agente está em pausa ou reunião.
+- Correções no destino do elevador para especialistas personalizados e na troca entre projetos.
+
+## 1.3.0
+
+- Mesa-redonda com seis falas, direito de resposta, intervenção entre falas, votação e ata em Markdown.
+- Confira a decisão, ajuste o texto e confirme a edição do projeto para enviar à equipe automática. A reunião rápida de três pareceres continua disponível.
+
 ## 1.2.0
 
 - Cidade reúne os últimos 24 projetos visitados no Hotel. Cada hotel pode ter seu próprio letreiro, acabamento e decoração.

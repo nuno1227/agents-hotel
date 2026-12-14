@@ -28,3 +28,13 @@
 #district-open.discussion::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffa95c;margin-right:4px}
 @media(max-width:620px){#district header,#district nav,#district main{padding-inline:12px}#district header strong{font-size:15px}#district button{padding:6px 9px}#district header small{font-size:10px}#district-open{order:-1}}
 @media(prefers-reduced-motion:no-preference){#district[open]{animation:district-in .32s cubic-bezier(.19,.86,.29,1)}@keyframes district-in{from{opacity:0;transform:translateY(10px) scale(.97)}}}
+
+#round-table:not([hidden]) {display:grid;gap:10px;padding:4px 20px 12px}
+#round-table .transcript {max-height:19vh;overflow:auto;padding:12px;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+#round-table summary {cursor:pointer;color:var(--accent);font-weight:600;margin-top:6px}
+#round-table p {white-space:pre-wrap;margin:6px 0;line-height:1.5}
+#round-table textarea {width:100%;resize:vertical}
+#round-table div:last-of-type {display:flex;gap:8px;flex-wrap:wrap}
+#round-table button:first-child {background:#ffbf7b;color:#352231}
+#district.at-table canvas {width:min(100%,70vh);height:auto;max-width:100%;margin:auto}
+#district.at-table .skyline {background:#20182a}

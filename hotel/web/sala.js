@@ -13,16 +13,31 @@ css.textContent+=`
 html[data-hotel-kit] .pixel-panel{--color-bg:var(--surface);--color-border:var(--border);--color-text:var(--text);--color-text-muted:var(--muted);color:var(--text);background:var(--surface);border-color:var(--border)}
 `;
 document.head.append(css);
+// Match each newly spawned actor to its Hotel atlas variant. The room
+// renderer stores six base profiles plus alternate clothing separately.
+let arrivals=[];
+const awayNotice=document.createElement("span");
+awayNotice.setAttribute("role","status");
+awayNotice.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:12px;background:var(--surface,#201926);color:var(--text,#ffe5ce);font:13px system-ui;pointer-events:none";
 window.addEventListener("message",event=>{
-  if(event.data?.type==="agentCreated"){
-    const profile=parent.hotelProfiles?.[floor];
-    if(profile)event.data.palette=profile.palette;
-  }
+  if(event.source!==window||event.data?.type!=="agentCreated"||!arrivals.length)return;
+  const {palette}=arrivals.shift();
+  event.data.palette=palette%6;
+  event.data.repeat=Math.floor(palette/6);
 },true);
 const baseFetch=window.fetch.bind(window);
 window.fetch=async (url,opts={})=>{
   if(url==="/layout")return baseFetch("/andar",{...opts,headers:{...opts.headers,"X-Sala":floor}});
-  if(url==="/sessoes")return Response.json(parent.hotelGuests(floor));
+  if(url==="/sessoes"){
+    const rows=parent.hotelGuests(floor);
+    const visible=new Set((window.hotelAgents||[]).map(a=>a.session));
+    arrivals=rows.filter(row=>!visible.has(row.session));
+    const label=({cafe:"Na cafeteria",rest:"Em descanso",meeting:"Em reunião"})[parent.hotelAway(floor)];
+    if(!awayNotice.isConnected)document.body.append(awayNotice);
+    awayNotice.hidden=!!rows.length||!label;
+    if(!awayNotice.hidden)awayNotice.textContent=[parent.hotelProfiles?.[floor]?.name,label].filter(Boolean).join(" · ");
+    return Response.json(rows);
+  }
   if(url==="/prompt"){
     const {session,message}=JSON.parse(opts.body);
     try{return Response.json(await parent.hotelPrompt(floor,session,message))}
@@ -38,6 +53,7 @@ window.addEventListener("ga-agent-select",e=>{
   if(agent){
     const doc=parent.document,team=doc.getElementById("exec-team");
     team.value=["lobby","maestro"].includes(floor)?"__chefe__":"@"+floor;
+    team.dispatchEvent(new Event("input",{bubbles:true}));
     const mode=doc.getElementById("exec-mode");
     if(!["lobby","maestro","engenheiro"].includes(floor)&&parent.hotelProfiles?.[floor]?.role!=="engenheiro")mode.value="read";
     mode.dispatchEvent(new Event("change"));

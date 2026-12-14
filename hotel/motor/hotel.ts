@@ -123,6 +123,9 @@ export function conectar(host: Hotel, initialProject?: string) {
           if (body.project !== undefined && !sameProject(body.project,mgr.getProject())) throw Error("Projeto alterado.")
           return ({ ok: true, run: mgr.retryGraph(runId, role) })
       }
+      case "meeting/pause":
+        mgr.pauseDebate(String(body.id),String(body.project))
+        return {ok:true}
       case "graph/approve": {
           const decision = typeof body.decision === "string" ? body.decision : ""
           const note = typeof body.note === "string" ? body.note : ""

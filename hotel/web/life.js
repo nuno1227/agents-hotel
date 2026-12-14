@@ -23,15 +23,27 @@ export function world(date,choice="auto",project=""){
 const traits=[["Leitor","rest","Leitura"],["Barista","cafe","Café"],["Sociável","cafe","Conversa"],["Tranquilo","rest","Pausa"]];
 export function roster(state,now){
   const meeting=conference(state);
-  const active=new Set((state.graph_runs||[]).filter(r=>r.active).flatMap(r=>Object.keys(r.steps).filter(k=>r.steps[k].status==="running")));
+  const active=new Set();
+  const assigned=new Set();
+  const occupancy={cafe:0,rest:0};
+  for(const run of state.graph_runs||[]){
+    if(!run.active)continue;
+    for(const [key,step] of Object.entries(run.steps)){
+      if(step.status!=="running")continue;
+      const role=run.team?.split(":")[1]||key;
+      active.add(role);
+      if(!["__meeting__","__round__"].includes(run.team))assigned.add(role);
+    }
+  }
   for(const s of state.sessions||[])if(s.status==="trabalhando")active.add(s.agent?.replace(/^torre-/,""));
   return Object.entries(state.floors).filter(([id])=>id!=="lobby").map(([id,[label]],i)=>{
     const profile=state.hotel?.profiles?.[id];
     const name=profile?.name||label, n=seed(id+name);
     const [trait,place,habit]=traits.find(a=>a[0]===profile?.habit)||traits[n%4];
     const working=active.has(id)||id==="maestro"&&state.graph_runs?.some(r=>r.active);
-    const gathered=meeting?.live&&meeting.roles.includes(id);
-    const away=!working&&!gathered&&id!=="maestro"&&((Math.floor(now/15000)+i*2)%7<2);
+    const gathered=meeting?.live&&["__meeting__","__round__"].includes(meeting.run.team)&&meeting.roles.includes(id)&&!assigned.has(id);
+    const away=occupancy[place]<4&&!working&&!gathered&&id!=="maestro"&&((Math.floor(now/15000)+i*2)%7<2);
+    if(away)occupancy[place]++;
     return {id,name,trait,habit,idx:profile?.palette??n%15,room:gathered?"meeting":away?place:id,
       action:gathered?"Em reunião":working?"Trabalhando":away?habit:"Disponível"};
   });
@@ -39,6 +51,8 @@ export function roster(state,now){
 // A meeting represents an actual handoff, revision or approval, never an invented conversation.
 export function conference(state){
   const runs=state.graph_runs||[];
+  const round=runs.find(r=>r.active&&["__meeting__","__round__"].includes(r.team));
+  if(round)return {run:round,live:true,roles:Object.keys(round.steps),title:round.awaiting?"Sua vez":round.team==="__round__"?"Mesa-redonda":"Reunião rápida"};
   const run=runs.find(r=>r.active&&r.awaiting)||runs.find(r=>r.active&&Object.keys(r.steps).length>1)||runs.find(r=>Object.keys(r.steps).length>1);
   if(!run)return null;
   const entries=Object.entries(run.steps);

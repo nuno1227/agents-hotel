@@ -6,6 +6,12 @@ Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Man
 
 A extensão inicia o painel com `--antigravity`. É preciso Bun e Antigravity CLI com suporte a ACP. Confira `agy models` e use `agy login` se necessário. O modo Antigravity mantém suas preferências e rodadas em uma subpasta própria. As orientações sobre OpenCode abaixo são para o modo independente padrão e o VS Code.
 
+## Mesa-redonda
+
+Em Cidade → Reunião, escolha Nova mesa-redonda. Escreva a pauta, escolha um modelo e clique em Iniciar. São seis falas de IA em leitura. Análise apresenta A e B, Arquitetura contesta e Planejamento compara. Os três voltam a falar e votam. A maioria exige dois votos válidos.
+
+Use Pedir a palavra até a penúltima fala para intervir na próxima. Você também pode ativar a aprovação entre etapas antes de começar. A ata inclui as falas, suas notas e os votos. Em Aprovar e implementar, revise o texto da decisão e confirme a pasta. Só esse texto segue como pedido de edição para a equipe automática.
+
 ## Cidade e rotina do Hotel
 
 Em **Prédio → Cidade**, clique em um prédio para abrir o projeto correspondente no Hotel. A pasta aberta no editor permanece a mesma. O histórico local guarda até 24 caminhos recentes por ambiente, a partir da primeira visita na 1.2. Em **Fachada**, defina o letreiro, a cor e o acabamento. Adicione especialistas em **Hotel e IA** para abrir novos andares.

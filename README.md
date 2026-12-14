@@ -6,11 +6,11 @@
 
 [Baixar extensão para VS Code e Antigravity](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Abrir pelo terminal](#pelo-terminal) · [Baixar NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe)
 
-[![Agents Hotel 1.2.0 à noite, com onze andares, cafeteria e descanso.](docs/hotel-120-predio.png)](docs/hotel-120-predio.png)
+[![Agents Hotel 1.3.1 à noite, com onze andares, cafeteria e descanso.](docs/hotel-131-predio.png)](docs/hotel-131-predio.png)
 
-*Agents Hotel 1.2.0 · Projeto de demonstração com um especialista extra no Estúdio.*
+*Agents Hotel 1.3.1 · Projeto de demonstração com um especialista extra no Estúdio.*
 
-[Explorar a cidade](docs/hotel-120-cidade.png) · [Visitar a cafeteria](docs/hotel-120-cafe.png) · [Novidades](CHANGELOG.md)
+[Ver a mesa-redonda](docs/hotel-131-mesa.png) · [Explorar a cidade](docs/hotel-131-cidade.png) · [Visitar a cafeteria](docs/hotel-131-cafe.png) · [Novidades](CHANGELOG.md)
 
 </div>
 
@@ -29,13 +29,25 @@ A interface acompanha o tema do sistema ou da IDE. O cenário segue o horário l
 
 ## Novidades da extensão e do aplicativo independente
 
-![Cidade com quatro hotéis de projetos diferentes](docs/hotel-120-cidade.png)
+![Cidade com quatro hotéis de projetos diferentes](docs/hotel-131-cidade.png)
 
 Em **Prédio → Cidade**, escolha um dos últimos 24 projetos ou personalize a fachada. Na **Cafeteria** e no **Descanso**, as pausas são visuais e não consomem tokens.
 
 Para comparar alternativas antes de editar, abra **Cidade → Reunião → Preparar reunião**. Escreva a pauta e clique em **Iniciar**. Análise, Arquitetura e Planejamento compartilham três pareceres em modo de leitura, com consumo de IA.
 
-![Cafeteria do Hotel com som ambiente opcional](docs/hotel-120-cafe.png)
+### Mesa-redonda interativa
+
+Análise, Arquitetura e Planejamento discutem duas alternativas em seis falas. Acompanhe os votos, baixe a ata e revise a decisão antes de autorizar a implementação. Para uma consulta mais curta, escolha a reunião rápida com três pareceres.
+
+![Mesa-redonda com votação](docs/hotel-131-mesa.png)
+
+### Por dentro do hotel
+
+![Recepção](docs/hotel-131-recepcao.png)
+
+![Cafeteria](docs/hotel-131-cafe.png)
+
+![Sala de descanso](docs/hotel-131-descanso.png)
 
 - **Comece pelo editor.** Selecione um trecho salvo ou em edição, clique com o botão direito e escolha **Agents Hotel: Perguntar sobre a seleção**. Confirme as linhas e a pasta. A seleção só acompanha o pedido quando você o envia.
 - **Veja o plano antes de gastar tokens.** Escreva o pedido, use **Shift + Enter** para quebrar linha e clique em **Plano**. A estimativa local mostra setores e modelo base. Uma revisão pode ser acrescentada conforme o risco ou o resultado das verificações.

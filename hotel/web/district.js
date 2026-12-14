@@ -1,3 +1,5 @@
+import {interior} from "./interiors.js";
+import {setupTable} from "./table.js";
 import {world,roster,conference,palettes} from "./life.js";
 import {venue,cityBlock,sprite} from "./village.js";
 import {ambience,sfx} from "./sfx.js";
@@ -17,6 +19,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
   dialog.innerHTML='<header><strong></strong><small></small><button class="btn-ghost" aria-label="Fechar">×</button></header><nav></nav><div class="skyline"><canvas width="384" height="166" aria-hidden="true"></canvas><div class="lots"></div></div><main></main><footer role="status"></footer>';
   document.body.append(dialog);
   const q=s=>dialog.querySelector(s),main=q("main"),canvas=q("canvas"),ctx=canvas.getContext("2d");
+  const table=setupTable({dialog,api,get,flush,poll,selectTask,compose});
   const backdrop=Object.create(office);
   const nav=q("nav"),buttons={},lots=q(".lots"),message=q("footer");
   let tab="city",project,city=[],page=0,preview,ambient=false,frame,lastKey="",people=[],previousTime=0;
@@ -42,8 +45,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     const sky=office.sky=world(now,office.weather,project);
     office.residents=roster(state,now.getTime());
     for(const resident of office.residents){
-      const person=office.sessions.find(s=>office.groupOf(s)===resident.id);
-      if(person)resident.idx=office.cast.get(person.id)??resident.idx;
+      resident.idx=office.paletteFor(resident.id);
     }
     office.meeting=conference(state);
     const text=now.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · "+sky.phase+" · "+weather[sky.weather];
@@ -53,7 +55,16 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     sound();
     if(dialog.open)refresh();
   }
-  function open(id="city"){
+  let roundId="";
+  const selectedRound=()=>{
+    const runs=get().graph_runs||[];
+    if(roundId)return runs.find(r=>r.team==="__round__"&&r.id===roundId);
+    const current=runs.find(r=>r.active&&["__round__","__meeting__"].includes(r.team));
+    if(current)return current.team==="__round__"?current:null;
+    return runs.find(r=>r.team==="__round__");
+  };
+  function open(id="city",runId=""){
+    roundId=runId;
     if(!get())return;
     tab=id;lastKey="";preview=null;message.textContent=get().cityWarning||"";
     if(!dialog.open){dialog.showModal();frame=requestAnimationFrame(draw)}
@@ -85,6 +96,13 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     }catch(e){message.textContent=e.message}
   }
   canvas.onclick=e=>{
+    if(tab==="cafe"||tab==="rest"){
+      const box=canvas.getBoundingClientRect();
+      const x=(e.clientX-box.left)*384/box.width,y=(e.clientY-box.top)*166/box.height;
+      const member=people.find((p,i)=>Math.abs(x-[180,220,264,304][i])<=17&&y>=69&&y<=130);
+      if(member)compose("@"+member.id);
+      return;
+    }
     if(tab!=="city")return;
     const bounds=canvas.getBoundingClientRect();
     const hotels=city.slice(page,page+5);
@@ -93,6 +111,9 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
   };
   function refresh(){
     const state=get(),meeting=office.meeting;
+    const round=tab==="meeting"&&selectedRound();
+    table(round);
+    dialog.classList.toggle("at-table",!!round);
     people=office.residents.filter(p=>tab==="lobby"||tab==="style"?p.id==="maestro":
       tab==="meeting"?meeting?.roles.includes(p.id):p.room===tab);
     // The concierge and barista are scenery. They never create sessions or calls.
@@ -100,7 +121,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     if(key===lastKey||tab==="style"&&lastKey)return;
     lastKey=key;
     for(const id in buttons)buttons[id].setAttribute("aria-pressed",String(tab===id));
-    canvas.style.cursor=tab==="city"?"pointer":"default";
+    canvas.style.cursor=tab==="city"||(["rest","cafe"].includes(tab)&&people.length)?"pointer":"default";
     q("header strong").textContent=tab==="city"?"Vale dos hotéis":labels[tab];
     main.replaceChildren();lots.replaceChildren();
     if(tab==="city"){
@@ -134,10 +155,11 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
         button("Novo pedido",()=>compose("__chefe__")),button("Entrar na recepção",()=>{dialog.close();office.onEnterFloor("lobby")}));
       if(state.graph_runs?.length)main.append(button("Último pedido",()=>{dialog.close();selectTask(state.graph_runs[0].id)}));
     }else if(tab==="meeting"){
-      main.append(node("small",meeting?meeting.title+" · "+meeting.roles.map(r=>state.floors[r]?.[0]||r).join(" → "):"Análise, Arquitetura e Planejamento comparam alternativas sem editar arquivos."));
-      if(meeting)main.append(button("Ver pareceres",()=>{dialog.close();selectTask(meeting.run.id)}));
-      main.append(button("Preparar reunião",()=>compose("__meeting__")));
-      message.textContent="Escreva a pauta e clique em Iniciar. A reunião usa três etapas de IA.";
+      main.append(node("small",round?(round.active?"Mesa em andamento":"Mesa encerrada"):meeting?meeting.title+" · "+meeting.roles.map(r=>state.floors[r]?.[0]||r).join(" → "):"Análise, Arquitetura e Planejamento comparam alternativas sem editar arquivos."));
+      main.append(button("Nova mesa-redonda",()=>compose("__round__")));
+      if(round||meeting)main.append(button("Ver pareceres",()=>{dialog.close();selectTask(round?.id||meeting.run.id)}));
+      main.append(button("Reunião rápida",()=>compose("__meeting__")));
+      message.textContent="Mesa-redonda · 6 falas com votação. Reunião rápida · 3 pareceres. Ambas usam IA em modo de leitura.";
     }else{
       main.append(node("small",people.length?"Escolha um funcionário para preparar um pedido.":"Ninguém em pausa agora. A equipe volta automaticamente quando há trabalho."));
       for(const p of people)main.append(button(p.name+" · "+p.trait+" · "+p.habit,()=>compose("@"+p.id)));
@@ -159,6 +181,10 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     ctx.imageSmoothingEnabled=false;
     const w=canvas.width,h=canvas.height;
     backdrop._drawSky(ctx,w,h);
+    if(["cafe","rest","lobby"].includes(tab)){
+      interior(ctx,tab,people,office,t);
+      return;
+    }
     if(tab==="city"||tab==="style"){
       const hotels=preview?[preview]:city.slice(page,page+5);
       ctx.fillStyle="#423345";ctx.fillRect(0,128,w,38);
@@ -191,25 +217,54 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       }
       venue(ctx,tab,12,50,3,t,120);
       ctx.save();ctx.translate(12,50);ctx.scale(3,3);
-      if(tab==="cafe"){
-        sprite(ctx,office.imgs.motion,6,31,26,2,3+Math.floor(t*2)%2);
-        ctx.fillStyle="#bc7559";ctx.fillRect(21,19,18,9);
-        ctx.fillStyle="#ffce8a";ctx.fillRect(21,19,18,2);
-        ctx.fillStyle="#ffeecc";ctx.fillRect(32,16,4,3);
+      if(tab==="meeting"){
+        const run=selectedRound();
+        if(run){
+          const roles=["analista","arquiteto","planejador"];
+          const speaker=roles.find(k=>run.steps[k]?.status==="running");
+          const last=run.discussion?.at(-1);
+          const focus=run.awaiting?"user":speaker||last?.role;
+          const text=run.awaiting?"Sua vez de falar":speaker?run.steps[speaker].output||"Preparando parecer…":last?.text||"Aguardando…";
+          const i=roles.indexOf(focus);
+          const x=[28,60,92];
+          const plate=()=>{
+            ctx.fillStyle="#492737";ctx.beginPath();ctx.ellipse(60,24,36,12,0,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle="#ffbf83";ctx.beginPath();ctx.ellipse(60,22,36,11,0,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle="#ad5c41";ctx.beginPath();ctx.ellipse(60,22,35,10,0,0,Math.PI*2);ctx.fill();
+            for(const left of [44,57,70]){
+              ctx.fillStyle="#ffeed2";ctx.fillRect(left,19,6,5);
+              ctx.fillStyle="#936555";ctx.fillRect(left+1,20,4,1);ctx.fillRect(left+1,22,3,1);
+            }
+          };
+          const center=office.residents.find(a=>a.id===roles[1]);
+          sprite(ctx,office.imgs.motion,center?.idx??1,60,21,0,i===1?5+Math.floor(t*3)%2:1);
+          plate();
+          roles.forEach((id,j)=>{
+            const person=office.residents.find(a=>a.id===id);
+            if(j!==1)sprite(ctx,office.imgs.motion,person?.idx??j,x[j],30,[2,0,3][j],j===i?5+Math.floor(t*3)%2:1);
+            const vote=run.discussion?.find(a=>a.role===id&&a.vote)?.vote;
+            if(vote){
+              ctx.fillStyle=vote==="A"?"#ffe3a6":"#b7e5ff";ctx.fillRect(43+13*j,18,8,7);
+              ctx.fillStyle="#352131";ctx.font="bold 6px monospace";ctx.textAlign="center";ctx.fillText(vote,47+13*j,24);
+            }
+            ctx.fillStyle=j===i?"#ffd691":"#fff2de";ctx.font="bold 4px sans-serif";ctx.textAlign="center";
+            ctx.fillText(["Análise","Arquitetura","Planejamento"][j],x[j],36);
+          });
+          ctx.restore();
+          const bx=Math.max(6,Math.min(193,12+(x[i]||60)*3-92));
+          ctx.fillStyle="#fff2d5";ctx.beginPath();ctx.roundRect(bx,4,185,24,5);ctx.fill();
+          ctx.beginPath();ctx.moveTo(12+(x[i]||60)*3-6,27);ctx.lineTo(12+(x[i]||60)*3,34);ctx.lineTo(12+(x[i]||60)*3+6,27);ctx.fill();
+          ctx.fillStyle="#422439";ctx.textAlign="left";ctx.font="bold 8px sans-serif";
+          const words=text.replace(/[*#_]/g,"").replace(/\s+/g," ");
+          ctx.fillText(words.slice(0,39),bx+6,14,174);ctx.fillText(words.slice(39,78)+(words.length>78?"…":""),bx+6,23,174);
+          return;
+        }
       }
       people.slice(0,5).forEach((p,i)=>{
-        const x=tab==="cafe"?50+14*i:60+(i-(Math.min(people.length,5)-1)/2)*21;
+        const x=60+(i-(Math.min(people.length,5)-1)/2)*21;
         const walk=t&&tab!=="meeting"?Math.sin(t+i)*3:0;
         const talking=tab==="meeting"&&office.meeting?.live;
         sprite(ctx,office.imgs.motion,p.idx,x+walk,29,talking?(x<60?2:3):0,talking?5+Math.floor(t*3)%2:Math.abs(walk)<2&&t?Math.floor(t*4)%3:1);
-        if(tab==="cafe"){
-          const y=18+Math.round(1.5*Math.sin(t*3+i));
-          ctx.fillStyle="#fff2da";ctx.fillRect(Math.round(x+walk)+2,y,5,4);ctx.fillRect(Math.round(x+walk)+7,y+1,1,2);
-          ctx.fillStyle="#fff0ca88";ctx.fillRect(Math.round(x+walk)+4,y-4,1,3);
-        }else if(tab==="rest"){
-          ctx.fillStyle="#ffe6a7";ctx.font="bold 5px monospace";
-          ctx.fillText(p.habit==="Leitura"?"…":"z",x+6,5+Math.sin(t+i));
-        }
         if(talking&&Math.floor(t/2)%people.length===i){
           ctx.fillStyle="#ffefbf";ctx.fillRect(x-6,-5,12,5);
           ctx.fillStyle="#503340";for(let j=-1;j<=1;j++)ctx.fillRect(x+j*3,-3,1,1);

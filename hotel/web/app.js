@@ -73,7 +73,7 @@ const showRoom=setupRooms(office,()=>state,async (role,message)=>{
 },id=>{selectedRoomAgentId=id;office.selectAgent(id);renderPredioUI()});
 const district=setupDistrict({office,api,get:()=>state,flush:()=>desk.flush(),apply:applyState,poll,selectTask});
 $("exec-team").addEventListener("change",()=>{
-  if($("exec-team").value==="__meeting__"){
+  if(["__meeting__","__round__"].includes($("exec-team").value)){
     $("exec-mode").value="read";
     $("exec-mode").dispatchEvent(new Event("change"));
   }
@@ -915,6 +915,11 @@ function renderTarefas() {
         section.append(apply);
       }
     }
+    if(run.team==="__round__"){
+      const tableButton=node("button","btn-ghost",run.active?"Participar da mesa":"Abrir mesa e ata");
+      tableButton.onclick=()=>district.open("meeting",run.id);
+      section.append(tableButton);
+    }
     mountUndo(section,run,state.project,api,poll);
     section.append(node("h3","task-caption","Etapas da equipe"));
     for (const [role, step] of Object.entries(run.steps)) {
@@ -1391,7 +1396,7 @@ async function submitRequest() {
   }
   const team = $("exec-team").value;
   const mode = $("exec-mode").value;
-  if(team==="__meeting__"&&mode!=="read"){
+  if(["__meeting__","__round__"].includes(team)&&mode!=="read"){
     $("exec-error").textContent="Escolha Só analisar para reunir a equipe.";
     return;
   }
@@ -1418,6 +1423,7 @@ async function submitRequest() {
       taskFilter = "all";
       document.querySelectorAll(".filter-chip").forEach(btn => btn.classList.toggle("active", btn.dataset.filter === "all"));
     }
+    if(team==="__round__"&&project===state.project&&!res.run?.queued)district.open("meeting",res.run?.id);
     if(project!==state.project||prompt!==requestText()){poll();return}
     desk.clearSelection();
     $("exec-prompt").value = "";
@@ -1490,6 +1496,7 @@ function renderExecBar() {
   const hadOptions = sel.options.length > 0;
   const cur = sel.value;
   sel.innerHTML = `<option value="__chefe__">Equipe automática</option>`;
+  sel.add(new Option("Mesa-redonda · 6 falas","__round__"));
   sel.add(new Option("Reunião · 3 pareceres","__meeting__"));
   for (const [key,[label]] of Object.entries(state.floors)) {
     if (!["maestro","lobby"].includes(key)) sel.add(new Option("Só "+label,"@"+key));
@@ -1832,13 +1839,20 @@ compactLift.addEventListener("change", () => {
   syncLift();
 });
 
+function focusRun(runs){
+  const selected=contextFor(selectedTaskId).run?.id;
+  return runs.find(r=>r.active&&r.awaiting&&r.id===selected)
+    || runs.find(r=>r.active&&r.awaiting)||runs.find(r=>r.active&&r.id===selected)||runs.find(r=>r.active);
+}
+
 function renderLift() {
   syncLift();
   if (office.role) return;
   const runs = state.graph_runs || [];
-  const run = runs.find(item => item.id === contextFor(selectedTaskId).run?.id && item.active && item.awaiting)
-    || runs.find(item => item.active && item.awaiting) || runs.find(item => item.active) || runs[0];
+  const run = focusRun(runs) || runs[0];
   const steps = Object.entries(run?.steps || {});
+  const customFloor=run?.team?.split(":")[1];
+  const destinationFor=role=>customFloor&&state.floors[customFloor]?customFloor:role;
   const route = steps.length ? steps : ["analista", "engenheiro", "revisor"].map((r) => [r, null]);
   const latest = steps.findLastIndex(([, step]) => Object.keys(step.inputs || {}).length > 0);
   const [destination, received] = steps[latest] || [];
@@ -1849,7 +1863,7 @@ function renderLift() {
   const trip = run?.active && run.id === office.run?.id ? office.squad : null;
   const key = JSON.stringify([trip?.key, trip?.t0, trip?.unloading, state.project, run?.id, run?.prompt, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
     usage.input, usage.output, usage.cost, run?.fix_rounds,
-    route.map(([r, s]) => [r, liftFloor(r), s?.status, s?.error, s?.inputs, s?.output, s?.log?.length, s?.log?.[s.log.length - 1]])]);
+    route.map(([r, s]) => [r, office.floorNumber(destinationFor(r)),liftFloor(destinationFor(r)), s?.status, s?.error, s?.inputs, s?.output, s?.log?.length, s?.log?.[s.log.length - 1]])]);
   if (key === liftViewKey) return;
   liftViewKey = key;
   const done = steps.filter(([role, step]) => step.status === "done" && !(role === "revisor" && pendingReview(run))).length;
@@ -1871,16 +1885,17 @@ function renderLift() {
     const pending = pendingReview(run) && role === "revisor";
     button.dataset.status = pending ? "waiting" : step?.status || "idle";
     const number = document.createElement("b");
-    number.textContent = office.floorNumber(role);
-    button.onmouseenter=button.onfocus=()=>office.highlightRole=role;
+    const floor=destinationFor(role);
+    number.textContent = office.floorNumber(floor);
+    button.onmouseenter=button.onfocus=()=>office.highlightRole=floor;
     button.onmouseleave=button.onblur=()=>office.highlightRole=null;
     const label = document.createElement("span");
-    label.textContent = liftFloor(role);
+    label.textContent = liftFloor(floor);
     const status = document.createElement("small");
     status.textContent = pending ? "Ver pendências ↗" : liftLabels[step?.status] || "Em espera";
     button.append(number, label, status);
     button.onclick = () => step
-      ? showLiftDetail(liftFloor(role), [
+      ? showLiftDetail(liftFloor(floor), [
           `**${status.textContent}**`, pending && step.output, step.error && `> ${step.error}`,
           ...Object.entries(step.inputs || {}).map(quoteFrom),
           step.status === "running" && step.log?.length && "## Ao vivo\n\n```\n" + step.log.join("\n") + "\n```",
@@ -1931,8 +1946,8 @@ function renderLift() {
     : awaiting ? `Aguardando aprovação → ${(awaiting.next || []).map(liftFloor).join(" + ")}`
     : run?.planning ? "Chefe montando a equipe…"
     : delivery ? "Entrega na mesa do Maestro"
-    : count>1 ? count+" setores trabalhando"+(trip?.unloading?" · Elevador → "+office.floorNumber(trip.role):"")
-    : running ? `${fixPrefix}${liftFloor(running[0])} em execução${transfer ? ` · ${transfer}` : ""}`
+    : count>1 ? count+" setores trabalhando"+(trip?.unloading?" · Elevador → "+office.floorNumber(trip.floor):"")
+    : running ? `${fixPrefix}${liftFloor(destinationFor(running[0]))} em execução${transfer ? ` · ${transfer}` : ""}`
     : run?.active ? "Maestro preparando o despacho"
     : run ? "Parado · última rodada concluída" : "Parado · aguardando pedido";
   $("lift-status").textContent = pendingReview(run) ? "Revisão pendente · abra Qualidade" : status;
@@ -2004,6 +2019,15 @@ function applyState(next) {
   if(!Object.hasOwn(next,"commandRequest") && !next.hotel && next.project===state?.project)next.commandRequest=state?.commandRequest;
   showCommand(next.commandRequest);
   next.hotel??=state?.hotel;
+  if(state?.project!==next.project){
+    office.enterFloor(null);
+    office.selectAgent(null);
+    selectedRoomAgentId=null;
+    selectedTaskId=null;
+  }else if(office.role&&!next.floors[office.role]){
+    office.enterFloor(null);
+    selectedRoomAgentId=null;
+  }
   state = next;
   updateHealth(next);
   if(state.hotel)window.hotelProfiles=state.hotel.profiles;
@@ -2043,7 +2067,7 @@ function applyState(next) {
   }
   state.sessions = [...sessions.values()];
   office.setState({ floors: state.floors, sessions: [...sessions.values()] });
-  const activeRun = (state.graph_runs || []).find((r) => r.active) || null;
+  const activeRun = focusRun(state.graph_runs||[]) || null;
   office.setRun(activeRun);
   district.sync(state);
 
@@ -2105,7 +2129,9 @@ async function poll() {
   if (polling) return;
   polling = true;
   try {
+    const previous=state;
     const next = await api("/api/state");
+    if(previous!==state)return;
     applyState(next);
     $("connection-status").textContent = "";
   } catch (_) {
