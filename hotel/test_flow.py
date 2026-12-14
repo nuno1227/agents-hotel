@@ -65,6 +65,18 @@ if __name__=="__main__":
         assert room("extra-estudio")==other
         assert room("analista")==plan and room("revisor")==other
         print("Layouts independentes OK")
+        call("desk",dict(project=str(ide_project),draft="Rascunho",weather="rain",notes="Use nomes em português",terminal=True))
+        desk=call("desk")
+        assert desk["draft"]=="Rascunho" and desk["weather"]=="rain" and "terminal" not in desk
+        try:call("desk",dict(project=str(saved_project),draft="Outra pasta"))
+        except RuntimeError:pass
+        else:raise AssertionError("Gravou em outro projeto")
+        for _ in range(30):
+            if "mock/fake" in call("state")["hotel"]["models"]:break
+            time.sleep(.5)
+        preview=call("preview",dict(team="__chefe__",mode="read",prompt="Teste local",model="mock/fake"))
+        assert preview["roles"] and preview["reason"] and not call("state")["run"]["active"]
+        print("Rascunho isolado e previsão sem iniciar agentes OK")
         call("run",dict(team="@analista",mode="read",prompt="Teste local",model="mock/fake"))
         for i in range(90):
             s=call("state")

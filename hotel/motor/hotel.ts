@@ -1,7 +1,7 @@
 import { TorreManager, sameProject, saveTeam, deleteTeam, saveAgent, clearMemory, type SessionRow, type NativeRunner } from "./torre-engine"
 
 export interface Hotel {
-  availableModel?: (id:string) => boolean
+  availableModel?: (id:string, project?:string) => boolean
   refresh?: () => Promise<void>
   dataDir: string
   sessions: NonNullable<TorreManager["sessions"]>

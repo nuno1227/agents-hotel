@@ -23,7 +23,7 @@ export function configureHotel(api,state,poll){
  <div class="hotel-group">
  <label class="hotel-switch">Escolha automática por dificuldade<input type="checkbox" role="switch" id="smart"></label>
  <div class="pairs" id="tiers"></div></div>
- <p>O Hotel usa o modelo da barra quando não há uma escolha para a tarefa. Modelos fixos de cada agente têm prioridade.</p>
+ <p>Com Automático na barra, usamos seus modelos por dificuldade ou estimamos pelo perfil e pelo preço informado. Escolher um modelo na barra substitui o automático. Perfis fixos têm prioridade.</p>
  </section>
  <section id="rooms-pane" hidden>
  <p>Personalize o especialista que recebe os pedidos em cada andar.</p>

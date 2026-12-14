@@ -1,5 +1,13 @@
 # Novidades do Agents Hotel
 
+## 0.9.0
+
+- O painel se adapta a janelas baixas. O modo imersivo amplia a vila. A fachada mostra o trabalho, as pausas e a conclusão dos setores, com clima opcional e suporte a movimento reduzido.
+- Envie uma seleção do editor, salve rascunhos por projeto e veja o plano estimado antes de iniciar. A IDE avisa quando precisa de uma decisão ou quando uma tarefa termina.
+- Confira o resumo, as verificações e as diferenças por etapa em Tarefas. Continue a partir dos resultados anteriores.
+- Pedidos interrompidos ou enfileirados voltam para revisão manual ao reabrir. Confira edições parciais antes de reiniciar o pedido. As permissões de terminal precisam de nova autorização.
+- Melhorias na seleção de modelos, validação ao repetir etapas, revisão proporcional e prevenção de pedidos duplicados. Correção de rotinas ocultas por letras de unidade diferentes no Windows.
+
 ## 0.8.7
 
 - Quando vários setores começam juntos, o elevador para em cada andar e os personagens entram nas salas um por vez. Os agentes continuam trabalhando em paralelo.

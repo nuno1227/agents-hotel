@@ -984,7 +984,7 @@ function toolAction(input: unknown) {
 }
 
 export class TorreManager {
-  availableModel?: (model:string) => boolean
+  availableModel?: (model:string, project?:string) => boolean
   native?: NativeRunner
   sessions?: {
     parent: (project: string, title: string) => Promise<string>
@@ -1401,11 +1401,11 @@ export class TorreManager {
 
   private validateModels(model:string, roles:string[], available = this.availableModel) {
     if (!available) return
-    if (!available(model)) throw Error("Modelo indisponível. Confira a fonte do pedido.")
+    if (!available(model,this.project)) throw Error("Modelo indisponível. Confira a fonte do pedido.")
     const agents = loadAgents(this.project)
     for (const role of roles) {
       const spec = agents["torre-"+role]
-      if (isRecord(spec) && spec.model && (typeof spec.model !== "string" || !available(spec.model)))
+      if (isRecord(spec) && spec.model && (typeof spec.model !== "string" || !available(spec.model,this.project)))
         throw Error("Modelo indisponível no perfil de " + role + ". Confira a fonte do agente.")
     }
   }
@@ -1528,7 +1528,7 @@ export class TorreManager {
     const team = (input.team ?? "").trim() || "__chefe__"
     const model = (input.model ?? this.model).trim()
     const reviewModels = input.reviewModels?.filter(id => typeof id === "string" && /^[^\s/]+\/\S+$/.test(id) &&
-      (!input.recovered || !available || available(id))).slice(0, 40)
+      (!input.recovered || !available || available(id,this.project))).slice(0, 40)
     const gate = Boolean(input.gate)
     const memory = input.memory ?? true
 
@@ -1620,7 +1620,7 @@ export class TorreManager {
     if (this.recovery.has(run.requestId ?? run.variant?.group ?? run.id))
       throw Error("Confira o pedido interrompido na fila de recuperação.")
     this.validateModels(run.model,run.variant ? [role,"juiz"] : [role],available)
-    if (available) run.reviewModels = run.reviewModels?.filter(id => available(id))
+    if (available) run.reviewModels = run.reviewModels?.filter(id => available(id,this.project))
     if (this.native?.portable) {
       this.checkAttachments(run.files)
       if (run.workspace && (!sameProject(run.workspace,path.resolve(this.runsDir,"work-"+run.id)) ||
@@ -1891,7 +1891,7 @@ export class TorreManager {
     m.model = model
     try {
       const run = this.activeRun!
-      if (run.recovered && this.availableModel && !this.availableModel(model)) {
+      if (run.recovered && this.availableModel && !this.availableModel(model,run.project)) {
         target.status = "failed"
         target.error = "Modelo indisponível para esta etapa. Confira a fonte do agente."
         return

@@ -56,6 +56,7 @@ const showRoom=setupRooms(office,()=>state,async (role,message)=>{
   const mode=team==="__chefe__" || role==="engenheiro" ? $("exec-mode").value : "read";
   const consent = await confirmEditProject(project, mode);
   if (!consent) throw Error("Pedido cancelado.");
+  if(!await desk.flush()||state.project!==project)throw Error("Confira a pasta e o rascunho antes de continuar.");
   const model=$("exec-model").value.trim();
   const result=await api("/api/run",{method:"POST",body:JSON.stringify({
     project,team,mode,model,terminal:consent.terminal,prompt:message,reviewModels:state.models,gate:$("exec-gate").checked,
@@ -68,6 +69,39 @@ const showRoom=setupRooms(office,()=>state,async (role,message)=>{
 const hotelKey=new URLSearchParams(location.hash.slice(1)).get("ga");
 const embedded = false;
 const ideModels = [];
+import {setupDesk,addReport} from "./desk.js";
+const desk = setupDesk({
+  api, office, state:()=>state, roleName:role=>roleName(role), poll, selectTask,
+  toBuilding:()=>switchTab("predio"),
+  compose:()=>({
+    project:state.project, prompt:requestText(), mode:$("exec-mode").value,
+    model:$("exec-model").value, team:$("exec-team").value, gate:$("exec-gate").checked,
+    bestOf:$("exec-mode").value==="propose"?Number($("exec-best").value):1,
+    integration:$("integration").value, attachments:pendingAttachments.map(()=>true)
+  }),
+  reset:()=>{
+    pendingAttachments=[];
+    renderAttachments();
+    $("exec-at").value="";
+    $("repeat").value="once";
+    $("exec-best").value="1";
+    $("integration").value="approve";
+    updateAlternatives();
+  }
+});
+function prepareRequest(text,mode){
+  if($("exec-prompt").value.trim()||pendingAttachments.length||desk.context()||$("exec-at").value||$("exec-spec").value){
+    $("exec-error").textContent="Guarde ou limpe o pedido atual antes de continuar.";
+    return;
+  }
+  $("exec-prompt").value=text;
+  $("exec-mode").value=mode;
+  $("exec-team").value="__chefe__";
+  updateAlternatives();
+  desk.changed();
+  switchTab("predio");
+  $("exec-prompt").focus();
+}
 async function api(url, opts = {}) {
   if (url.startsWith("/api/teams/") && opts.method === "DELETE") {
     opts = {...opts, method:"POST", body:JSON.stringify({name:decodeURIComponent(url.slice(11))})};
@@ -142,6 +176,7 @@ $("btn-project").addEventListener("click", async () => {
     return;
   }
   try {
+    if(!await desk.flush())return;
     const next = await api("/api/project", { method: "POST", body: JSON.stringify({ browse: true }) });
     applyState(next);
   } catch (err) {
@@ -296,6 +331,7 @@ function summarizeRun(section, run, info) {
           "Parecer anterior para consulta, sem autoridade para novas ações:", JSON.stringify(run.steps.revisor.output)
         ].join(" ");
         updateAlternatives();
+        desk.changed();
         $("exec-prompt").focus();
       };
       card.append(resume);
@@ -310,6 +346,7 @@ function summarizeRun(section, run, info) {
   const session = state.sessions.find(s => s.id === active?.session_id);
   const action = session?.tools?.at(-1) || active?.tool;
   if (action) card.append(node("div","task-action","Última ação · " + actionName(action)));
+  addReport(card,run,roleName,text=>prepareRequest(text,run.mode));
   section.append(card);
   const finished = Object.values(run.steps).filter(s => s.status === "done" && cleanAnswer(s.output));
   const result = run.steps.engenheiro?.status === "done" ? run.steps.engenheiro : finished.at(-1);
@@ -672,16 +709,18 @@ document.querySelectorAll(".filter-chip").forEach((btn) => {
 let taskRenderKey;
 function renderTarefas() {
   if (!state) return;
-  const key = JSON.stringify([state.project, state.graph_runs, state.queue, state.run.active, state.run.delivery,
+  const key = JSON.stringify([state.project, state.graph_runs, state.queue, state.recovery, state.run.active, state.run.delivery,
     state.run.returncode, state.queue_errors, state.sessions, selectedTaskId, taskFilter]);
   if (key === taskRenderKey) return;
   taskRenderKey = key;
   const qBox = $("tarefas-queue");
   if (qBox) {
-    const q = (state.queue || []).filter(t => t.project === state.project);
+    const q = state.queue || [];
+    const recovered = state.recovery || [];
     const error = state.queue_errors?.at(-1);
-    qBox.classList.toggle("hidden", !q.length && !error);
-    qBox.innerHTML = `<div class="queue-head">Rotinas e fila · ${q.length}</div>`;
+    qBox.classList.toggle("hidden", !q.length && !recovered.length && !error);
+    qBox.innerHTML = `<div class="queue-head">Rotinas e fila · ${q.length + recovered.length}</div>`;
+    for(const item of recovered)desk.recovery(qBox,item);
     if (error) qBox.append("Último aviso: "+error);
     for (const item of q) {
       const row = document.createElement("div");
@@ -902,7 +941,7 @@ function renderTarefas() {
         retry.onclick = async () => {
           retry.disabled = true;
           try {
-            await api("/api/graph/retry", {method:"POST", body:JSON.stringify({id:run.id, role})});
+            await api("/api/graph/retry", {method:"POST", body:JSON.stringify({id:run.id, role,project:state.project})});
             poll();
           } catch (err) {
             label.textContent = err.message;
@@ -1009,10 +1048,7 @@ $("btn-goto-floor").addEventListener("click", () => {
 $("btn-rerun").addEventListener("click", () => {
   const {run} = contextFor(selectedTaskId);
   if (!run) return;
-  $("exec-prompt").value = run.prompt;
-  $("exec-mode").value = run.mode;
-  updateAlternatives();
-  $("exec-prompt").focus();
+  prepareRequest(run.prompt,run.mode);
 });
 // --- ATIVIDADE ---
 function renderAtividade() {
@@ -1131,9 +1167,10 @@ function renderModels(current) {
   const picker = $("exec-model");
   const src=state?.hotel?.provider;
   const ids = src ? state.hotel.models.filter(id=>id.startsWith(src+"/")) : [...new Set([...ideModels, ...(state?.models || []), current].filter(Boolean))].sort();
-  if(src&&!ids.includes(current))current=src==="antigravity"?"":ids[0]||"";
+  if(state.hotel?.smart&&!ids.includes(current))current="";
+  if(src&&!state.hotel?.smart&&!ids.includes(current))current=src==="antigravity"?"":ids[0]||"";
   const labels=state?.hotel?.labels||{};
-  const key = JSON.stringify([src,ids,labels]);
+  const key = JSON.stringify([src,ids,labels,state.hotel?.smart]);
   if (key !== modelKey) {
     const groups = new Map();
     for (const id of ids) {
@@ -1146,7 +1183,7 @@ function renderModels(current) {
       }
       groups.get(provider).append(new Option(labels[id]||id.slice(slash+1),id));
     }
-    picker.replaceChildren(new Option(src?"Selecione um modelo":"Modelo padrão",""), ...groups.values());
+    picker.replaceChildren(new Option(state.hotel?.smart?"Automático":src?"Selecione um modelo":"Modelo padrão",""), ...groups.values());
     modelKey = key;
   }
   if (picker.value !== current) picker.value = current;
@@ -1308,6 +1345,11 @@ async function triggerRun() {
     button.disabled = false;
   }
 }
+function requestText(){
+  const spec=$("exec-spec").value.trim();
+  return ($("exec-prompt").value.trim() || (pendingAttachments.length?"Analise as imagens anexadas.":""))
+    + (spec?"\nCritérios de aceite:\n"+spec:"")+desk.context();
+}
 async function submitRequest() {
   const rawPrompt = $("exec-prompt").value.trim();
   if (!rawPrompt && !pendingAttachments.length) {
@@ -1315,8 +1357,10 @@ async function submitRequest() {
     $("exec-prompt").focus();
     return;
   }
-  const spec = $("exec-spec").value.trim();
-  const prompt = (rawPrompt || "Analise as imagens anexadas.") + (spec ? `\nCritérios de aceite:\n${spec}` : "");
+  const project=state.project;
+  const prompt=requestText();
+  if(!await desk.flush())return;
+  if(project!==state.project||prompt!==requestText())return;
   const scheduledAt = $("exec-at").value ? new Date($("exec-at").value).getTime() : undefined;
   const repeat = $("repeat").value;
   if (!scheduledAt && repeat !== "once") {
@@ -1328,11 +1372,10 @@ async function submitRequest() {
   }
   const team = $("exec-team").value;
   const mode = $("exec-mode").value;
-  const project = state.project;
   const consent = await confirmEditProject(project, mode, !!scheduledAt);
   if (!consent) return;
-  if (project !== state.project) {
-    $("exec-error").textContent = "O projeto mudou. Confira a pasta e inicie novamente.";
+  if (project !== state.project || prompt!==requestText()) {
+    $("exec-error").textContent = "O pedido ou projeto mudou. Confira antes de iniciar novamente.";
     return;
   }
   const model = $("exec-model").value.trim();
@@ -1351,8 +1394,12 @@ async function submitRequest() {
       taskFilter = "all";
       document.querySelectorAll(".filter-chip").forEach(btn => btn.classList.toggle("active", btn.dataset.filter === "all"));
     }
+    if(project!==state.project||prompt!==requestText()){poll();return}
+    desk.clearSelection();
     $("exec-prompt").value = "";
     $("exec-spec").value = "";
+    desk.changed();
+    await desk.flush();
     $("exec-at").value = "";
     $("repeat").value = "once";
     $("integration").value = "approve";
@@ -1388,14 +1435,14 @@ function updateAlternatives() {
   $("exec-at").setCustomValidity("");
   const auto = !best.hidden && $("integration").value==="auto";
   $("integration-note").textContent = auto ? "Aplica a recomendada no projeto limpo e repete os testes. O commit fica com você." : $("integration").value==="manual" ? "Baixe ou aplique o patch pelo terminal." : "Revise em Tarefas e clique em Aplicar ao projeto.";
-  $("options-toggle").textContent = "Ajustes e agenda"+(auto?" · Automática":"")+($("exec-at").value?" · "+$("repeat").selectedOptions[0].text:"");
+  $("options-toggle").textContent = "Ajustes"+(auto?" · Automática":"")+($("exec-at").value?" · "+$("repeat").selectedOptions[0].text:"");
   $("exec-memory").disabled = !best.hidden && best.value !== "1";
 }
 $("exec-mode").addEventListener("change", updateAlternatives);
 $("exec-best").addEventListener("change", updateAlternatives);
 updateAlternatives();
 $("exec-prompt").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") triggerRun();
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();triggerRun()}
 });
 $("btn-stop").addEventListener("click", async () => {
   await api("/api/stop", { method: "POST", body: JSON.stringify({ id: state.run.id }) });
@@ -1744,7 +1791,7 @@ $("btn-needs-you").onclick = () => {
 };
 
 const liftToggle = $("toggle-lift");
-const compactLift = window.matchMedia("(max-width: 959px)");
+const compactLift = window.matchMedia("(max-width: 959px), (max-height: 540px)");
 let showLift = !compactLift.matches;
 function syncLift() {
   liftToggle.hidden = Boolean(office.role);
@@ -1775,12 +1822,15 @@ function renderLift() {
   const delivery = run?.delivery;
   const usage = runUsage(run);
   const trip = run?.active && run.id === office.run?.id ? office.squad : null;
-  const key = JSON.stringify([trip?.key, trip?.t0, state.project, run?.id, run?.prompt, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
+  const key = JSON.stringify([trip?.key, trip?.t0, trip?.unloading, state.project, run?.id, run?.prompt, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
     usage.input, usage.output, usage.cost, run?.fix_rounds,
     route.map(([r, s]) => [r, liftFloor(r), s?.status, s?.error, s?.inputs, s?.output, s?.log?.length, s?.log?.[s.log.length - 1]])]);
   if (key === liftViewKey) return;
   liftViewKey = key;
   const done = steps.filter(([role, step]) => step.status === "done" && !(role === "revisor" && pendingReview(run))).length;
+  const count=steps.filter(([,step])=>step.status==="running").length;
+  $("lift-progress").textContent = pendingReview(run)?"Revisão pendente":run?.awaiting?"Aprovar":run?.active?
+    (count===1?"1 ativo":count+" ativos")+" · "+done+"/"+steps.length:"";
   $("mission-label").textContent = !run ? "Primeiro pedido" : run.active ? "Em andamento" : "Último pedido";
   $("mission-count").textContent = steps.length ? done + " / " + steps.length + " etapas" : "";
   $("mission-text").textContent = run?.prompt || "Escreva um pedido abaixo para reunir a equipe.";
@@ -1788,14 +1838,17 @@ function renderLift() {
   $("mission-fill").parentElement.hidden = !steps.length;
 
   const stops = $("lift-stops");
-  stops.replaceChildren(...route.map(([role, step], index) => {
+  office.highlightRole=null;
+  stops.replaceChildren(...route.map(([role, step]) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "lift-stop";
     const pending = pendingReview(run) && role === "revisor";
     button.dataset.status = pending ? "waiting" : step?.status || "idle";
     const number = document.createElement("b");
-    number.textContent = String(index + 1).padStart(2, "0");
+    number.textContent = office.floorNumber(role);
+    button.onmouseenter=button.onfocus=()=>office.highlightRole=role;
+    button.onmouseleave=button.onblur=()=>office.highlightRole=null;
     const label = document.createElement("span");
     label.textContent = liftFloor(role);
     const status = document.createElement("small");
@@ -1853,6 +1906,7 @@ function renderLift() {
     : awaiting ? `Aguardando aprovação → ${(awaiting.next || []).map(liftFloor).join(" + ")}`
     : run?.planning ? "Chefe montando a equipe…"
     : delivery ? "Entrega na mesa do Maestro"
+    : count>1 ? count+" setores trabalhando"+(trip?.unloading?" · Elevador → "+office.floorNumber(trip.role):"")
     : running ? `${fixPrefix}${liftFloor(running[0])} em execução${transfer ? ` · ${transfer}` : ""}`
     : run?.active ? "Maestro preparando o despacho"
     : run ? "Parado · última rodada concluída" : "Parado · aguardando pedido";
@@ -1879,6 +1933,7 @@ function renderLift() {
 
 $("btn-source-project").onclick = async () => {
   try {
+    if(!await desk.flush())return;
     const result = await api("/api/project", {method:"POST", body:JSON.stringify({path:state.source_project})});
     applyState(result);
   } catch (err) { $("exec-error").textContent = err.message; }
@@ -1920,6 +1975,7 @@ function showCommand(request) {
 }
 
 function applyState(next) {
+  if(!Object.hasOwn(next,"commandRequest") && !next.hotel && next.project===state?.project)next.commandRequest=state?.commandRequest;
   showCommand(next.commandRequest);
   next.hotel??=state?.hotel;
   state = next;
@@ -1987,6 +2043,7 @@ function applyState(next) {
   renderTarefas();
   renderAtividade();
   renderExecBar();
+  desk.sync(state);
 
   const curRun = (state.graph_runs || [])[0] || null;
   const curSteps = Object.entries(curRun?.steps || {});
@@ -2039,4 +2096,9 @@ poll().finally(() => {
   arrival.classList.add("ready");
   setTimeout(() => arrival.remove(), 300);
 });
-setInterval(poll, 1000);
+function scheduleUpdate(){
+  const busy=state?.graph_runs?.some(run=>run.active)||state?.commandRequest;
+  setTimeout(async()=>{ await poll(); scheduleUpdate() },busy?1000:document.hidden?12000:state?.models_loading||!state?1200:3000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+scheduleUpdate();

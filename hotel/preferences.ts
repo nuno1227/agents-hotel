@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,renameSync} from "node:fs"
 import {join} from "node:path"
-import {classify,FLOORS,SPECIALISTS} from "./motor/torre-engine"
+import {classify,chooseModel,FLOORS,SPECIALISTS} from "./motor/torre-engine"
 export function preferences(dir:string){
  const file=join(dir,"hotel.json")
  let config:any={profiles:{},provider:"",smart:false,tiers:{}}
@@ -25,18 +25,19 @@ export function preferences(dir:string){
     const next={profiles,provider,tiers,smart:!!body.smart}
     writeFileSync(file+".tmp",JSON.stringify(next));renameSync(file+".tmp",file);config=next
   },
-  route(body:any,models:string[]){
+  route(body:any,models:string[],costs:Record<string,number>={}){
     const {provider,smart,tiers}=config
     const pool=models.filter(id=>!provider||id.startsWith(provider+"/"))
     const level=classify(String(body.prompt||""))
-    const chosen=smart && tiers[level==="visual"?"intermediario":level]
-    if(chosen)body.model=chosen
-    if(smart&&body.model&&!pool.includes(body.model)){
-      if(!pool.includes(tiers.reserva))throw Error("Modelo indisponível. Revise as fontes de IA.")
-      body.model=tiers.reserva
+    if(smart&&!body.model){
+      const chosen=tiers[level==="visual"?"intermediario":level]
+      if(chosen&&!pool.includes(chosen)&&!pool.includes(tiers.reserva))
+        throw Error("O modelo configurado está indisponível. Escolha outro ou configure uma reserva.")
+      body.model=chosen?(pool.includes(chosen)?chosen:tiers.reserva):chooseModel(body.prompt||"",pool,costs)
+      if(!body.model)throw Error("Nenhum modelo disponível para esta tarefa.")
     }
-    if(provider&&!pool.includes(body.model))throw Error("Escolha um modelo da fonte selecionada.")
-    if(smart&&tiers.revisor&&pool.includes(tiers.revisor))body.reviewModels=[tiers.revisor,...pool.filter(id=>id!==tiers.revisor)]
+    if((provider||body.model)&&!pool.includes(body.model))throw Error("Escolha um modelo disponível na fonte selecionada.")
+    body.reviewModels=smart&&pool.includes(tiers.revisor)?[tiers.revisor]:[]
   }
  }
 }

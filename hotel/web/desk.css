@@ -1,0 +1,25 @@
+.tab[data-recover]::after {content:attr(data-recover);padding:1px 5px;border-radius:10px;background:var(--accent);color:var(--surface)}
+.preference-hints:not(:empty) {display:flex;gap:6px;flex-wrap:wrap}
+.preference-hints small {width:100%}
+.preference-hints button {white-space:normal;text-align:left;color:var(--accent)}
+#draft-tools button:first-child {max-width: min(65vw,480px)}
+.desk-settings,.hotel-sheet[open],.hotel-report[open] {display:flex;flex-direction:column;gap:12px}
+.desk-settings label {display:grid;gap:5px}
+.desk-settings small,.hotel-sheet small,.hotel-report small {color:var(--muted);line-height:1.55}
+.desk-settings small:empty {display:none}
+dialog.hotel-sheet {box-sizing:border-box;width:min(560px,94vw);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:20px;text-align:left}
+.hotel-sheet header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hotel-sheet h2,.hotel-sheet p,.hotel-report p {margin:0;line-height:1.55;overflow-wrap:anywhere}
+.hotel-sheet h2 {font-size:17px}
+.hotel-sheet pre,.hotel-report pre {padding:12px;border-radius:12px;background:var(--surface-2);margin:0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto;user-select:text}
+.hotel-report {margin-top:12px;padding:12px 0 2px;border-top:1px solid var(--border);min-width:0}
+.hotel-report summary,.desk-clock {color:var(--accent);font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.hotel-report summary {padding:4px 0}
+.hotel-sheet strong {overflow-wrap:anywhere}
+.hotel-sheet .btn-ghost,.hotel-report button {border:1px solid var(--border);padding:8px 12px;border-radius:11px}
+.hotel-sheet > button:last-child,.forecast-list li {background:var(--tide);color:var(--accent)}
+.forecast-list {display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;list-style:none}
+.forecast-list li {padding:7px 12px;border-radius:10px;font-weight:600}
+#tarefas-queue .queue-item {flex-wrap:wrap}
+#tarefas-queue .queue-item-txt {min-width:80px}
+#run-options {max-height:90vh;overflow:auto}

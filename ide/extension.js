@@ -11,6 +11,7 @@ exports.activate = function (ctx) {
     ctx.environmentVariableCollection.description = "Usar os modelos do Antigravity nos novos terminais do Hotel.";
   }
   let classicMonitor;
+  const bridge = require("./bridge").bridge(ctx);
   function mount(view, full) {
     const w = view.webview;
     w.options = {enableScripts:true, localResourceRoots:[]};
@@ -42,9 +43,10 @@ exports.activate = function (ctx) {
     child.once("exit",fail);
     readline.createInterface({input:child.stdout}).once("line", url => {
       if (disposed) return;
+      const nonce = require("node:crypto").randomBytes(18).toString("hex");
       if (url === "busy") { busy = true; fail(); return; }
       if (!/^http:\/\/127\.0\.0\.1:\d+\/(enter|entrar)\/[\w-]+$/.test(url)) return fail();
-      w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>body.vscode-dark,body.vscode-high-contrast{color-scheme:dark}body.vscode-light,body.vscode-high-contrast-light{color-scheme:light}iframe{color-scheme:inherit}html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:var(--vscode-editor-background)}</style><iframe title="Agents Hotel" allow="autoplay; encrypted-media" src="${url}"></iframe>`;
+      w.html = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; frame-src ${new URL(url).origin}; style-src 'unsafe-inline'"><style>body.vscode-dark,body.vscode-high-contrast{color-scheme:dark}body.vscode-light,body.vscode-high-contrast-light{color-scheme:light}iframe{color-scheme:inherit}html,body,iframe{padding:0;margin:0;width:100%;height:100%;border:0;display:block;background:var(--vscode-editor-background)}</style><iframe title="Agents Hotel" allow="autoplay; encrypted-media" src="${url}"></iframe>${full ? bridge(view,new URL(url).origin,nonce) : ""}`;
     });
   }
   ctx.subscriptions.push(

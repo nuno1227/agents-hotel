@@ -27,6 +27,23 @@ Escreva um pedido e veja a equipe trabalhar. Cada andar tem uma especialidade. N
 
 O aplicativo independente e as extensões usam a mesma vila, o elevador e as animações do NZ Code. A aparência acompanha o tema claro ou escuro do sistema ou da IDE. As contas, as salas e o histórico do NZ Code ficam separados.
 
+## Novidades da extensão e do aplicativo independente
+
+![Painel compacto com o botão Plano e o Hotel à noite](docs/painel-compacto.png)
+
+*Painel compacto da versão 0.9.0 com um modelo de demonstração. As novidades abaixo se aplicam ao aplicativo independente e ao VSIX. O NZ Code tem distribuição própria.*
+
+- **Comece pelo editor.** Selecione um trecho salvo ou em edição, clique com o botão direito e escolha **Agents Hotel: Perguntar sobre a seleção**. Confirme as linhas e a pasta. A seleção só acompanha o pedido quando você o envia.
+- **Veja o plano antes de gastar tokens.** Escreva o pedido, use **Shift + Enter** para quebrar linha e clique em **Plano**. A estimativa local mostra setores e modelo base. Uma revisão pode ser acrescentada conforme o risco ou o resultado das verificações.
+- **Ajuste o ambiente.** Em **Ajustes**, escolha o clima e salve convenções do projeto. Com **Memória** ligada, os agentes recebem essas convenções. Sugestões de preferências recorrentes só são salvas quando você as aceita.
+- **Acompanhe a equipe.** O painel se adapta à altura da janela. Use o botão de expandir para entrar no modo imersivo e Esc para sair. Os números do elevador correspondem aos andares. O desembarque acontece em sequência mesmo quando os setores trabalham juntos.
+- **Confira a entrega.** Em **Tarefas → Resumo e alterações**, veja os resultados, pendências e diferenças das etapas de escrita. A comparação inclui alterações externas feitas no mesmo intervalo. Ela pode omitir arquivos grandes, ocultos ou binários e se limita a 20 arquivos e 24 mil caracteres de diferenças. Use **Continuar com contexto** para preparar o próximo pedido.
+- **Recupere após uma interrupção.** Em **Tarefas**, revise os pedidos pendentes. Confirmar reinicia o pedido completo. Confira alterações parciais antes de repetir. A recuperação não restaura autorização de terminal nem integração automática. Rotinas agendadas seguem a programação.
+
+A extensão avisa quando uma tarefa termina ou exige aprovação. O Hotel guarda rascunhos de texto, critérios, preferências e histórico localmente. Evite incluir segredos. Anexos e a seleção em preparação não fazem parte do rascunho.
+
+Para delegar a escolha de modelo, ative **Escolha automática por dificuldade** em **Hotel e IA** e selecione **Automático** na barra. O Hotel prioriza as opções configuradas por dificuldade. Se faltarem, estima a categoria pelo nome do modelo e usa o preço informado pelo provedor para desempatar. O catálogo do Antigravity pode não informar preços. Modelos fixos de um perfil têm prioridade.
+
 ## Primeiro pedido
 
 1. Clique em **Escolher projeto** e confira a pasta em que quer trabalhar.
@@ -74,7 +91,7 @@ Instale o Antigravity CLI com suporte a ACP. Use `agy models` para conferir os m
 
 A extensão detecta o Antigravity e usa o próprio CLI para listar modelos e executar as etapas. A conta e o modelo do CLI podem ser diferentes dos selecionados no chat da IDE. Após ativar a extensão, abra um novo terminal integrado para herdar essa preferência.
 
-No modo Antigravity, a análise usa o modo de planejamento. Somente a etapa de desenvolvimento autorizada permite edições. Pedidos de permissão interativa são recusados e podem deixar uma tarefa incompleta. Histórico e agendamentos ficam separados dos do OpenCode.
+No modo Antigravity, a análise usa o modo de planejamento. Somente a etapa de desenvolvimento autorizada permite edições. Com o terminal autorizado, pedidos de comando podem ser aprovados uma vez no Hotel. Sem resposta, o pedido é recusado após dois minutos. Histórico e agendamentos ficam separados dos do OpenCode.
 
 No Antigravity, escolha **Editar original** e marque **Usar terminal e rede nesta rodada** na confirmação para permitir verificações no computador. Use apenas em projetos confiáveis. O agente de Desenvolvimento sai do ambiente restrito nessa rodada. O CLI pode executar ações permitidas pelas configurações locais. Quando pedir autorização para um comando, o Hotel mostra a pasta e os parâmetros. Você pode recusar ou permitir uma vez. Após dois minutos sem resposta, o Hotel recusa.
 
@@ -95,6 +112,8 @@ opencode auth login
 2. Em **Extensões**, abra **⋯ → Instalar do VSIX** e selecione o arquivo.
 3. Recarregue a janela e abra uma pasta de trabalho confiável.
 4. Abra a aba **Agents Hotel** no painel inferior ou pressione **Ctrl + Shift + P** e escolha **Agents Hotel: Abrir hotel**. O Hotel usa a pasta aberta na IDE. Se houver várias pastas, usa a do arquivo ativo ou a primeira da lista. Você também pode trocar em **Escolher projeto…**.
+
+Se o Hotel já estiver aberto, conclua suas tarefas antes de usar **Ctrl + Shift + P → Developer: Reload Window**.
 
 A extensão requer suporte à API do VS Code 1.85 ou superior.
 
