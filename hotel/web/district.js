@@ -1,7 +1,7 @@
 import {interior} from "./interiors.js";
 import {setupTable} from "./table.js";
 import {world,roster,conference,palettes} from "./life.js";
-import {venue,cityBlock,sprite} from "./village.js";
+import {cityBlock,sprite} from "./village.js";
 import {ambience,sfx} from "./sfx.js";
 const $=id=>document.getElementById(id);
 const labels={city:"Cidade",lobby:"Recepção",cafe:"Cafeteria",rest:"Descanso",meeting:"Reunião",style:"Fachada"};
@@ -117,7 +117,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     people=office.residents.filter(p=>tab==="lobby"||tab==="style"?p.id==="maestro":
       tab==="meeting"?meeting?.roles.includes(p.id):p.room===tab);
     // The concierge and barista are scenery. They never create sessions or calls.
-    const key=JSON.stringify([tab,page,city,people,state.graph_runs?.[0]?.id,meeting?.run.id,meeting?.title,meeting?.roles,meeting?.run.awaiting?.wave]);
+    const key=JSON.stringify([tab,page,city,people,round?.active,state.graph_runs?.[0]?.id,meeting?.run.id,meeting?.title,meeting?.roles,meeting?.run.awaiting?.wave]);
     if(key===lastKey||tab==="style"&&lastKey)return;
     lastKey=key;
     for(const id in buttons)buttons[id].setAttribute("aria-pressed",String(tab===id));
@@ -199,79 +199,99 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
         ctx.fillStyle=palettes[preview.facade]?.[3]||"#fff";
         ctx.font="bold 10px monospace";ctx.textAlign="center";ctx.fillText(preview.sign||"AGENTS HOTEL",w/2,17);
       }
-    }else{
-      ctx.fillStyle="#40273b";ctx.fillRect(8,45,368,121);
-      for(let i=0;i<9;i++){
-        ctx.fillStyle=i%2?"#89424a":"#a9544c";
-        ctx.fillRect(4+i*3,42-i*3,376-i*6,3);
-      }
-      ctx.fillStyle="#f1a46d";ctx.fillRect(0,43,384,3);
-      ctx.fillStyle="#2c2035";ctx.fillRect(8,46,368,105);
-      for(let x=17;x<380;x+=17){
-        ctx.fillStyle="#fff0ae";ctx.fillRect(x,46,2,3);
-        ctx.fillStyle="#ffc36348";ctx.fillRect(x-2,46,6,6);
-      }
-      for(let i=0;i<3;i++){
-        ctx.fillStyle="#846070";ctx.fillRect(8,152+i*6,368,2);
-        ctx.fillStyle="#623a49";ctx.fillRect(8,154+i*6,368,4);
-      }
-      venue(ctx,tab,12,50,3,t,120);
-      ctx.save();ctx.translate(12,50);ctx.scale(3,3);
-      if(tab==="meeting"){
-        const run=selectedRound();
-        if(run){
-          const roles=["analista","arquiteto","planejador"];
-          const speaker=roles.find(k=>run.steps[k]?.status==="running");
-          const last=run.discussion?.at(-1);
-          const focus=run.awaiting?"user":speaker||last?.role;
-          const text=run.awaiting?"Sua vez de falar":speaker?run.steps[speaker].output||"Preparando parecer…":last?.text||"Aguardando…";
-          const i=roles.indexOf(focus);
-          const x=[28,60,92];
-          const plate=()=>{
-            ctx.fillStyle="#492737";ctx.beginPath();ctx.ellipse(60,24,36,12,0,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle="#ffbf83";ctx.beginPath();ctx.ellipse(60,22,36,11,0,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle="#ad5c41";ctx.beginPath();ctx.ellipse(60,22,35,10,0,0,Math.PI*2);ctx.fill();
-            for(const left of [44,57,70]){
-              ctx.fillStyle="#ffeed2";ctx.fillRect(left,19,6,5);
-              ctx.fillStyle="#936555";ctx.fillRect(left+1,20,4,1);ctx.fillRect(left+1,22,3,1);
-            }
-          };
-          const center=office.residents.find(a=>a.id===roles[1]);
-          sprite(ctx,office.imgs.motion,center?.idx??1,60,21,0,i===1?5+Math.floor(t*3)%2:1);
-          plate();
-          roles.forEach((id,j)=>{
-            const person=office.residents.find(a=>a.id===id);
-            if(j!==1)sprite(ctx,office.imgs.motion,person?.idx??j,x[j],30,[2,0,3][j],j===i?5+Math.floor(t*3)%2:1);
-            const vote=run.discussion?.find(a=>a.role===id&&a.vote)?.vote;
-            if(vote){
-              ctx.fillStyle=vote==="A"?"#ffe3a6":"#b7e5ff";ctx.fillRect(43+13*j,18,8,7);
-              ctx.fillStyle="#352131";ctx.font="bold 6px monospace";ctx.textAlign="center";ctx.fillText(vote,47+13*j,24);
-            }
-            ctx.fillStyle=j===i?"#ffd691":"#fff2de";ctx.font="bold 4px sans-serif";ctx.textAlign="center";
-            ctx.fillText(["Análise","Arquitetura","Planejamento"][j],x[j],36);
-          });
-          ctx.restore();
-          const bx=Math.max(6,Math.min(193,12+(x[i]||60)*3-92));
-          ctx.fillStyle="#fff2d5";ctx.beginPath();ctx.roundRect(bx,4,185,24,5);ctx.fill();
-          ctx.beginPath();ctx.moveTo(12+(x[i]||60)*3-6,27);ctx.lineTo(12+(x[i]||60)*3,34);ctx.lineTo(12+(x[i]||60)*3+6,27);ctx.fill();
-          ctx.fillStyle="#422439";ctx.textAlign="left";ctx.font="bold 8px sans-serif";
-          const words=text.replace(/[*#_]/g,"").replace(/\s+/g," ");
-          ctx.fillText(words.slice(0,39),bx+6,14,174);ctx.fillText(words.slice(39,78)+(words.length>78?"…":""),bx+6,23,174);
-          return;
-        }
-      }
-      people.slice(0,5).forEach((p,i)=>{
-        const x=60+(i-(Math.min(people.length,5)-1)/2)*21;
-        const walk=t&&tab!=="meeting"?Math.sin(t+i)*3:0;
-        const talking=tab==="meeting"&&office.meeting?.live;
-        sprite(ctx,office.imgs.motion,p.idx,x+walk,29,talking?(x<60?2:3):0,talking?5+Math.floor(t*3)%2:Math.abs(walk)<2&&t?Math.floor(t*4)%3:1);
-        if(talking&&Math.floor(t/2)%people.length===i){
-          ctx.fillStyle="#ffefbf";ctx.fillRect(x-6,-5,12,5);
-          ctx.fillStyle="#503340";for(let j=-1;j<=1;j++)ctx.fillRect(x+j*3,-3,1,1);
-        }
-      });
-      ctx.restore();
+    }else if(tab==="meeting"){
+      boardroom(ctx,office,selectedRound()||office.meeting?.run,t);
     }
   }
   return {open,sync};
+}
+
+// Panoramic meeting room. Keep the live sky behind the window panes.
+function boardroom(c,office,run,t){
+  const roles=["analista","arquiteto","planejador"];
+  const turns=run?.discussion||[];
+  const focus=run?.active&&!run.awaiting?roles.findIndex(k=>run.steps[k]?.status==="running"):-1;
+  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+  const oval=(x,y,w,h,color)=>{
+    for(let j=-h;j<=h;j++){
+      const r=Math.round(w*Math.sqrt(1-(j/h)**2));
+      rect(x-r,y+j,2*r+1,1,color);
+    }
+  };
+  c.save();
+  const wood="#442636",gold="#ffc47e",ink="#24192e";
+  for(let i=0;i<48;i++){
+    const h=8+Math.round(7*Math.sin(i*3.7)+8);
+    rect(8*i,92-h,8,h,"#433551");
+    for(let j=0;j<h-3;j+=5)rect(i*8+2,89-j,3,2,(i+j)%3?"#ffbf7580":"#ffda92");
+  }
+  for(const x of [52,113,154,227,268,329]){
+    rect(x,0,5,96,ink);rect(x+1,0,1,96,"#915758");
+  }
+  rect(0,89,384,77,wood);rect(0,89,384,3,gold);
+  for(let i=0;i<9;i++){
+    rect(0,101+i*8,384,7,i%2?"#613747":"#703f48");
+    for(let x=(i%2)*36;x<384;x+=75)rect(x,101+i*8,2,7,wood);
+  }
+  rect(0,0,384,10,wood);rect(0,9,384,2,gold);
+  for(const x of [0,332]){
+    rect(x,0,52,107,ink);
+    for(let row=0;row<4;row++){
+      const y=24+row*23;
+      for(let k=0;k<8;k++){
+        const h=9+(k*13+row*7+x)%9;
+        rect(x+4+6*k,y-h,5,h,["#ac5653","#5d8190","#da965e","#77506a"][(k+row+x/4)%4]);
+        rect(x+4+6*k,y-h+3,5,1,"#ffe1a7");
+      }
+      rect(x,y,52,5,"#80414a");rect(x,y,52,1,gold);
+    }
+    const px=x+26;
+    for(let j=-2;j<=2;j++){
+      rect(px+j*3,81,2,30,"#387563");
+      oval(px+j*6,75+Math.abs(j)*8,6,9,j%2?"#44866f":"#72ac79");
+    }
+    rect(px-10,103,20,19,"#bf634d");rect(px-12,101,24,5,gold);
+  }
+  for(const x of [80,134,250,304]){
+    const y=x===80||x===304?24:37;
+    rect(x-1,0,2,y,ink);
+    for(let i=4;i>0;i--)oval(x,y+6,i*7,i*6,"#ffb25510");
+    rect(x-5,y-3,10,4,wood);rect(x-10,y,20,6,"#c87546");
+    rect(x-11,y+5,22,2,gold);rect(x-6,y+7,12,3,"#fff5c4");
+  }
+  oval(192,134,143,30,ink);oval(192,132,141,29,"#b86d54");oval(192,132,137,27,"#67344c");
+  const xs=[89,192,295];
+  function seat(j){
+    const x=xs[j],y=j===1?99:126;
+    rect(x-20,y-45,40,43,ink);rect(x-18,y-46,36,41,"#ae5e57");
+    rect(x-16,y-43,32,36,"#743348");rect(x-17,y-4,34,5,ink);
+    if(j===focus)oval(x,y-32,32,32,"#ffbe5338");
+    const actor=office.residents.find(a=>a.id===roles[j]);
+    sprite(c,office.imgs.motion,actor?.idx??j,x,y,[2,0,3][j],j===focus?5+Math.floor(t*3)%2:1,3);
+  }
+  seat(1);
+  oval(192,111,98,33,ink);oval(192,107,98,33,"#7b3c39");
+  oval(192,101,98,33,gold);oval(192,101,96,31,"#ad5d44");
+  oval(192,101,88,27,"#733445");oval(192,101,86,26,"#44273f");
+  seat(0);seat(2);
+  for(const x of [89,295]){
+    rect(x-20,113,40,14,ink);rect(x-19,113,38,10,"#883c50");
+    rect(x-19,112,38,3,"#c57359");rect(x-13,116,26,1,gold);
+  }
+  c.textAlign="center";
+  roles.forEach((id,j)=>{
+    const vote=turns.find(a=>a.role===id&&a.vote)?.vote;
+    const x=143+j*49,y=j===1?85:94;
+    rect(x-11,y+3,23,21,ink);rect(x-11,y,23,21,vote==="B"?"#ade3fc":vote?gold:"#ffe9c9");
+    if(vote){c.fillStyle=ink;c.font="bold 16px monospace";c.fillText(vote,x,y+16)}
+    else for(let k=0;k<3;k++)rect(x-7,y+5+4*k,14-2*k,2,"#bc8d75");
+    const left=xs[j]-46;
+    rect(left,144,92,19,j===focus?gold:ink);
+    c.fillStyle=j===focus?ink:"#ffecd7";c.font="bold 10px sans-serif";
+    c.fillText(["Análise","Arquitetura","Planejamento"][j],xs[j],157);
+    if(j===focus)for(let k=0;k<3;k++){
+      const h=5+Math.round(Math.sin(t*6+k)*3);rect(left+4+3*k,156-h,2,h,ink);
+    }
+  });
+  c.restore();
 }

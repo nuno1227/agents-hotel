@@ -38,3 +38,22 @@
 #round-table button:first-child {background:#ffbf7b;color:#352231}
 #district.at-table canvas {width:min(100%,70vh);height:auto;max-width:100%;margin:auto}
 #district.at-table .skyline {background:#20182a}
+
+#district.at-table .skyline {background:linear-gradient(90deg,#24192e,#643849,#24192e)}
+#district.at-table canvas {width:min(100%,76vh)}
+#district.at-table main button:last-child {background:var(--surface);color:inherit;border:1px solid var(--border)}
+#round-table .score {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-radius:14px;background:linear-gradient(115deg,#332339,#522e40);color:#fff0dd}
+#round-table .score strong {flex:1 1 160px;font-size:14px}
+#round-table .score span {font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;background:#ffeed41a}
+#round-table .score .vote-a {color:#ffca86}
+#round-table .score .vote-b {color:#acddff}
+#round-table .speaking {line-height:1.5;overflow-wrap:anywhere;max-height:6em;overflow:auto;border-left:3px solid #efa45f;padding-left:12px}
+#round-table details {border-top:1px solid var(--border);margin-top:4px}
+#round-table summary {padding:2px 0}
+#round-table details[open] p {padding:6px 12px;border-radius:10px;background:#bd875a12}
+#round-table div:last-of-type {align-items:center}
+#round-table button:first-child {background:transparent;color:inherit;border:1px solid var(--border)}
+#round-table button.primary {margin-left:auto;background:#ffbf7b;color:#352231}
+#round-table [role=alert]:empty {display:none}
+@media(max-width:540px){#round-table:not([hidden]){padding:0 12px 14px}#round-table .score strong{flex-basis:100%}}
+@media(prefers-reduced-motion:no-preference){#round-table details[open] p{animation:district-in .2s ease-out}}

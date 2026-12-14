@@ -6,11 +6,11 @@
 
 [Baixar extensão para VS Code e Antigravity](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Abrir pelo terminal](#pelo-terminal) · [Baixar NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe)
 
-[![Agents Hotel 1.3.1 à noite, com onze andares, cafeteria e descanso.](docs/hotel-131-predio.png)](docs/hotel-131-predio.png)
+[![Agents Hotel 1.3.2 à noite, com onze andares, cafeteria e descanso.](docs/hotel-131-predio.png)](docs/hotel-131-predio.png)
 
-*Agents Hotel 1.3.1 · Projeto de demonstração com um especialista extra no Estúdio.*
+*Agents Hotel 1.3.2 · Projeto de demonstração com um especialista extra no Estúdio.*
 
-[Ver a mesa-redonda](docs/hotel-131-mesa.png) · [Explorar a cidade](docs/hotel-131-cidade.png) · [Visitar a cafeteria](docs/hotel-131-cafe.png) · [Novidades](CHANGELOG.md)
+[Ver a mesa-redonda](docs/hotel-132-mesa.png) · [Explorar a cidade](docs/hotel-131-cidade.png) · [Visitar a cafeteria](docs/hotel-131-cafe.png) · [Novidades](CHANGELOG.md)
 
 </div>
 
@@ -35,11 +35,13 @@ Em **Prédio → Cidade**, escolha um dos últimos 24 projetos ou personalize a 
 
 Para comparar alternativas antes de editar, abra **Cidade → Reunião → Preparar reunião**. Escreva a pauta e clique em **Iniciar**. Análise, Arquitetura e Planejamento compartilham três pareceres em modo de leitura, com consumo de IA.
 
-### Mesa-redonda interativa
+### Mesa-redonda panorâmica
 
 Análise, Arquitetura e Planejamento discutem duas alternativas em seis falas. Acompanhe os votos, baixe a ata e revise a decisão antes de autorizar a implementação. Para uma consulta mais curta, escolha a reunião rápida com três pareceres.
 
-![Mesa-redonda com votação](docs/hotel-131-mesa.png)
+A sala acompanha a luz da cidade. O destaque indica quem fala e os cartões mostram o voto de cada agente. Exemplo de reunião simulada com placar de 2 a 1.
+
+![Mesa-redonda com votação](docs/hotel-132-mesa.png)
 
 ### Por dentro do hotel
 

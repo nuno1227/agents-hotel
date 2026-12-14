@@ -32,11 +32,28 @@ export function setupTable({dialog,api,get,flush,poll,selectTask,compose}){
     if(!run){key="";return}
     const id=run.id,project=run.project,turns=run.discussion||[];
     const next=JSON.stringify([id,turns.length,run.active,run.awaiting?.wave,run.pauseRequested,run.error]);
-    if(next===key)return;
+    const speaker=Object.keys(names).find(role=>run.steps?.[role]?.status==="running");
+    const speech=run.active&&!run.awaiting&&speaker?names[speaker]+" · "+(run.steps[speaker].output||"Preparando parecer…"):"";
+    if(next===key){
+      const live=area.querySelector(".speaking");
+      if(live&&live.textContent!==speech){live.textContent=speech;live.hidden=!speech}
+      return;
+    }
     key=next;
     const summary=minutes(run);
     area.replaceChildren();
-    const line=el("div",""),info=el("small",summary.title+"  ·  "+summary.tally);
+    const line=el("div",""),info=el("div","");
+    info.className="score";info.setAttribute("role","status");
+    info.append(el("strong",run.awaiting?"Sua vez de falar":summary.title));
+    const spoken=turns.filter(t=>t.role!=="user");
+    info.append(el("span",spoken.length+" / 6 falas"));
+    for(const option of ["A","B"]){
+      const chip=el("span",option+" · "+spoken.slice(3).filter(t=>t.vote===option).length);
+      chip.className="vote-"+option.toLowerCase();info.append(chip);
+    }
+    const invalid=spoken.slice(3).filter(t=>!t.vote).length;
+    if(invalid)info.append(el("span","Sem voto · "+invalid));
+    const live=el("div",speech);live.className="speaking";live.hidden=!speech;
     const error=el("small",run.error||"");
     error.role="alert";
     const action=(label,fn)=>{
@@ -46,6 +63,7 @@ export function setupTable({dialog,api,get,flush,poll,selectTask,compose}){
         pending=b.disabled=true;
         try{await fn()}catch(e){error.textContent=e.message}finally{pending=b.disabled=false}
       };
+      if(label!=="Baixar ata"&&label!=="Encerrar")b.classList.add("primary");
       line.append(b);
     };
     const post=async(route,data={})=>{
@@ -60,8 +78,10 @@ export function setupTable({dialog,api,get,flush,poll,selectTask,compose}){
       block.append(el("summary",names[t.role]+(t.vote?" · Voto "+t.vote:"")),el("p",t.text.replace(/\*\*/g,"")));
       transcript.append(block);
     }
-    area.append(info,transcript);
-    transcript.scrollTop=transcript.scrollHeight;
+    area.append(info,live,transcript);
+    requestAnimationFrame(()=>{
+      if(transcript.isConnected)transcript.scrollTop=transcript.scrollHeight;
+    });
     if(run.active&&run.awaiting){
       const input=el("textarea","");input.className="input";input.maxLength=2000;
       input.placeholder="Sua pergunta, restrição ou contraponto";input.value=drafts.get(id)||"";

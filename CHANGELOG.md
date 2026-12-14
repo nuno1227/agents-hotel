@@ -1,5 +1,11 @@
 # Novidades do Agents Hotel
 
+## 1.3.2
+
+- Sala panorâmica com vista da cidade, poltronas e iluminação quente.
+- Destaque para o participante que fala, cartões de voto e placar com progresso.
+- Histórico abre na fala mais recente e a decisão fica separada do botão de baixar ata.
+
 ## 1.3.1
 
 - Novos interiores de cafeteria, descanso e recepção com janelas para o vale, animações e objetos próprios. Clique nos funcionários em pausa para preparar pedidos.
