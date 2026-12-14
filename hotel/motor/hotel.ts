@@ -1,6 +1,7 @@
-import { TorreManager, saveTeam, deleteTeam, saveAgent, clearMemory, type SessionRow, type NativeRunner } from "./torre-engine"
+import { TorreManager, sameProject, saveTeam, deleteTeam, saveAgent, clearMemory, type SessionRow, type NativeRunner } from "./torre-engine"
 
 export interface Hotel {
+  availableModel?: (id:string) => boolean
   refresh?: () => Promise<void>
   dataDir: string
   sessions: NonNullable<TorreManager["sessions"]>
@@ -18,7 +19,7 @@ export function conectar(host: Hotel, initialProject?: string) {
   const state = async () => {
     const project = mgr.getProject()
     const {rows, models} = await host.snapshot(project)
-    if (project !== mgr.getProject()) throw new Error("Projeto alterado")
+    if (!sameProject(project,mgr.getProject())) throw new Error("Projeto alterado")
     return mgr.statePayload(rows, models)
   }
   return async (method: string, path: string, body: Record<string, unknown> = {}): Promise<unknown> => {
@@ -74,10 +75,11 @@ export function conectar(host: Hotel, initialProject?: string) {
         const st = await state()
         return ({ ok: true, model: saved, state: st })
       }
+      case "preview":
       case "run": {
-          if (typeof body.project === "string" && body.project !== mgr.getProject())
+          if (typeof body.project === "string" && !sameProject(body.project,mgr.getProject()))
             throw new Error("O projeto mudou. Confira a pasta antes de iniciar.")
-          const info = mgr.startRun({
+          const input = {
             reviewModels: Array.isArray(body.reviewModels) ? body.reviewModels.filter((id): id is string => typeof id === "string") : undefined,
             repeat: typeof body.repeat === "string" ? body.repeat : "once",
             integration: typeof body.integration === "string" ? body.integration : "approve",
@@ -91,8 +93,10 @@ export function conectar(host: Hotel, initialProject?: string) {
             gate: Boolean(body.gate),
             memory: body.memory !== false,
             attachments: Array.isArray(body.attachments) ? body.attachments : undefined,
-          })
-          return ({ ok: true, run: info })
+          }
+          if (action === "preview") return mgr.preview({...input, review:
+            !!input.attachments?.length || input.bestOf > 1 || input.integration === "auto"})
+          return ({ ok: true, run: mgr.startRun(input) })
       }
       case "stop": {
         return ({ ok: true, run: mgr.stopRun(typeof body.id === "string" ? body.id : undefined) })
@@ -100,7 +104,8 @@ export function conectar(host: Hotel, initialProject?: string) {
       case "graph/retry": {
           const runId = typeof body.id === "string" ? body.id : ""
           const role = typeof body.role === "string" ? body.role : ""
-          return ({ ok: true, run: mgr.retryGraph(runId, role) })
+          if (body.project !== undefined && !sameProject(body.project,mgr.getProject())) throw Error("Projeto alterado.")
+          return ({ ok: true, run: mgr.retryGraph(runId, role, host.availableModel) })
       }
       case "graph/approve": {
           const decision = typeof body.decision === "string" ? body.decision : ""
@@ -114,6 +119,9 @@ export function conectar(host: Hotel, initialProject?: string) {
           const st = await state()
           return ({ ok: true, state: st })
       }
+      case "queue/recover":
+        if (!sameProject(body.project,mgr.getProject())) throw Error("Projeto alterado.")
+        return {ok:true, run:mgr.recover(String(body.id), host.availableModel)}
       case "queue/remove": {
         const id = typeof body.id === "string" ? body.id : ""
         mgr.removeQueued(id)

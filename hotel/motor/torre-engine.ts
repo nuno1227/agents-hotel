@@ -2,7 +2,8 @@ import { spawn, execFile, execFileSync, type ChildProcess } from "node:child_pro
 import { promisify } from "node:util"
 const executeFile = promisify(execFile)
 import { createHash, randomUUID } from "node:crypto"
-import { copyFile, mkdir, readdir, readFile } from "node:fs/promises"
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import {
   createReadStream,
   existsSync,
@@ -116,6 +117,8 @@ export interface TorreWorker {
 }
 
 export interface TorreStep {
+  changes?: { path: string; diff: string }[]
+  changesWarning?: string
   deps: string[]
   status: string
   session_id: string | null
@@ -132,6 +135,8 @@ export interface TorreStep {
 }
 
 export interface TorreRun {
+  requestId?: string
+  recovered?: boolean
   parentSessionID?: string
   childSessions?: { id: string; tag: string }[]
   routine?: string
@@ -173,6 +178,69 @@ export interface TorreRun {
   error: string | null
   output_tail: string[]
   steps: Record<string, TorreStep>
+}
+
+// Compare the actual worktree at step boundaries, including dirty and new files.
+// Keep the baseline in memory and never stage files in the user's repository.
+async function stepFiles(root: string, data: string) {
+  const base = realpathSync.native(root)
+  const files = new Map<string,Buffer>()
+  let bytes = 0, count = 0
+  const omitted = new Set<string>()
+  async function visit(dir:string) {
+    const entries = await readdir(path.join(base,dir), {withFileTypes:true})
+    for (const entry of entries) {
+      if (entry.isSymbolicLink() || /^(?:\.|node_modules$|dist$|out$|build$|coverage$|target$|__pycache__$|id_rsa|id_ed25519|credentials|secrets?|.*\.(?:pem|key|pfx|p12|sqlite|db|zip|vsix|exe|dll)$)/i.test(entry.name)) continue
+      const rel = path.join(dir,entry.name), file = path.join(base,rel)
+      if (sameProject(file,data)) continue
+      if (++count > 6000) throw Error("Pasta extensa.")
+      if (!sameProject(realpathSync.native(file),file)) continue
+      if (entry.isDirectory()) await visit(rel)
+      else if (entry.isFile()) {
+        const size = (await stat(file)).size
+        const name = rel.replaceAll(path.sep,"/")
+        if (size > 512000) { omitted.add(name); continue }
+        if ((bytes += size) > 32000000) throw Error("Pasta extensa.")
+        const content = await readFile(file)
+        if (content.includes(0)) { omitted.add(name); continue }
+        files.set(name, content)
+      }
+    }
+  }
+  await visit("")
+  return {files, omitted}
+}
+
+async function stepChanges(step:TorreStep, before:Awaited<ReturnType<typeof stepFiles>>, after:Awaited<ReturnType<typeof stepFiles>>) {
+  const names = [...new Set([...before.files.keys(),...after.files.keys()])]
+    .filter(name => !before.omitted.has(name) && !after.omitted.has(name))
+    .filter(name => !before.files.has(name) || !after.files.has(name) || !before.files.get(name)!.equals(after.files.get(name)!))
+  step.changes = []
+  if (names.length > 20 || before.omitted.size || after.omitted.size)
+    step.changesWarning = "Prévia limitada a 20 arquivos de texto de até 500 KB."
+  if (!names.length) return
+  const dir = await mkdtemp(path.join(tmpdir(),"hotel-diff-"))
+  let budget = 24000
+  try {
+    for (const name of names.slice(0,20)) {
+      const a = before.files.get(name), b = after.files.get(name)
+      await writeFile(path.join(dir,"before"),a ?? "")
+      await writeFile(path.join(dir,"after"),b ?? "")
+      let diff = ""
+      try {
+        await executeFile("git",["diff","--no-index","--no-color","--no-ext-diff","--no-textconv","-U0","before","after"],
+          {cwd:dir, windowsHide:true, timeout:3000, maxBuffer:3000000})
+      } catch (e:any) {
+        if (e.code !== 1) throw e
+        // Git appends an unchanged function/context line even with -U0.
+        diff = String(e.stdout).split("\n").slice(4).join("\n").replace(/^(@@ [^@\n]+ @@).*$/gm,"$1")
+      }
+      const header = "--- " + (a ? "a/"+name : "/dev/null") + "\n+++ " + (b ? "b/"+name : "/dev/null") + "\n"
+      if (diff.length > budget) step.changesWarning = "Diff parcial por limite de tamanho."
+      step.changes.push({path:name,diff:header + diff.slice(0,budget)})
+      budget = Math.max(0,budget-diff.length)
+    }
+  } finally { await rm(dir,{recursive:true,force:true}) }
 }
 
 interface Proposal {
@@ -550,7 +618,7 @@ export function deleteTeam(project: string, name: string): boolean {
 }
 
 // Windows editors and folder pickers can disagree on the drive letter.
-function sameProject(saved: unknown, current: string): boolean {
+export function sameProject(saved: unknown, current: string): boolean {
   if (saved === current) return true
   if (process.platform !== "win32" || typeof saved !== "string" || !path.isAbsolute(saved)) return false
   const resolved = path.resolve(saved)
@@ -768,6 +836,8 @@ function defaultSpawn(cmd: string, args: string[], opts: { cwd: string; env: Rec
 }
 
 export interface QueuedTask {
+  interrupted?: boolean
+  recovered?: boolean
   reviewModels?: string[]
   routine?: string
   integration?: string
@@ -823,6 +893,29 @@ export function classify(prompt: string): Route {
   if (p.length <= 320 && appearance && target && !broad && /melhor|ajust|mud|troc|corrig|resolv|some|invisivel|ilegivel|arrum|alter/.test(p))
     return "visual"
   return "intermediario"
+}
+
+// Catalog prices are optional. Unknown prices do not imply that a model is free.
+export function chooseModel(prompt: string, pool: string[], costs: Record<string, number> = {}) {
+  const route = classify(prompt)
+  const target = route === "complexo" ? 2 : route === "simples" || route === "visual" ? 0 : 1
+  const distance = (id: string) => {
+    const name = id.slice(id.indexOf("/") + 1)
+    const tier = /flash|mini|nano|lite|haiku|small|fast/i.test(name) ? 0
+      : /\b(pro|opus|max|reasoning|thinking|large|high|o[134])\b/i.test(name) ? 2 : 1
+    return Math.abs(tier - target)
+  }
+  const price = (id: string) => Number.isFinite(costs[id]) && costs[id] >= 0 ? costs[id] : Infinity
+  return pool.filter(id => /^[^\s/]+\/\S+$/.test(id) &&
+    !/embed|image|audio|tts|whisper|moderation|rerank|video/i.test(id))
+    .sort((a,b) => distance(a) - distance(b) || price(a) - price(b))[0] ?? ""
+}
+
+function routeFor(prompt: string, review: boolean, gate: boolean) {
+  let route = classify(prompt)
+  if (route === "simples" && review) route = "visual"
+  if (gate && (route === "simples" || route === "visual")) route = "intermediario"
+  return route
 }
 
 function automatic(route: Route, mode: string, plan?: TeamSpec): TeamSpec {
@@ -932,6 +1025,7 @@ export class TorreManager {
   private procs = new Set<ChildProcess>()
   private gateResolve: ((ans: { decision: string; note: string }) => void) | null = null
   private queue: QueuedTask[] = []
+  private recovery = new Map<string, QueuedTask>()
   private scheduled = new Map<string, QueuedTask>()
   private wake?: ReturnType<typeof setTimeout>
   private applying = false
@@ -1223,8 +1317,23 @@ export class TorreManager {
       db_error: dbError,
       memory: listMemory(this.memoryDir, this.project),
       queue: [...this.queue, ...this.scheduled.values()].filter(t => sameProject(t.project, this.project)),
+      recovery: [...this.recovery.values()].filter(t => sameProject(t.project, this.project)),
       queue_errors: this.queueErrors.slice(-10),
     }
+  }
+
+  preview(input: {prompt:string; mode:string; team:string; gate:boolean; review:boolean; model?:string; reviewModels?:string[]}) {
+    const {prompt, mode, team, gate, review} = input
+    const route = routeFor(prompt, review, gate)
+    const custom = team && team !== "__chefe__"
+    const {roles} = custom ? loadTeam(this.project, team) : automatic(route,mode)
+    const reason = custom ? "Etapas definidas pela equipe escolhida."
+      : mode === "read" ? "Somente leitura. A equipe vai analisar o pedido sem editar arquivos."
+      : route === "complexo" ? "Mudança ampla ou sensível. Análise e arquitetura em paralelo antes do planejamento."
+      : route === "intermediario" ? "Análise antes da edição e revisão do resultado."
+      : roles.includes("revisor") ? "Ajuste pontual com revisão independente."
+      : "Ajuste simples. A revisão será ampliada se a alteração ou a validação exigir."
+    return {roles, route, reason, model: input.model ?? this.model, reviewModels: input.reviewModels ?? []}
   }
 
   private defaultTeam(mode: string): TeamSpec {
@@ -1246,18 +1355,78 @@ export class TorreManager {
 
   restoreAgenda() {
     const file = path.join(this.dataDir,"torre","agenda.json")
-    if (!existsSync(file)) return
     try {
-      const saved = JSON.parse(readFileSync(file,"utf8"))
-      this.scheduled = new Map(saved.tasks.map((t: QueuedTask) => [t.id,t]))
-      this.queue = saved.pending
+      if (existsSync(file)) {
+        const saved = JSON.parse(readFileSync(file,"utf8"))
+        this.scheduled = new Map(saved.tasks.map((t: QueuedTask) => [t.id,t]))
+        for (const item of saved.pending as QueuedTask[]) {
+          if (item.routine) this.queue.push(item)
+          else this.recovery.set(item.id, {...item, interrupted:!!item.interrupted})
+        }
+      }
+      // Persist the recovery record before marking an abandoned run inactive.
+      // A crash between the two writes is deduplicated by requestId.
+      const interrupted: TorreRun[] = []
+      for (const name of existsSync(this.runsDir) ? readdirSync(this.runsDir) : []) {
+        if (!name.endsWith(".json")) continue
+        let run: TorreRun
+        try { run = JSON.parse(readFileSync(path.join(this.runsDir,name),"utf8")) } catch { continue }
+        if (!run?.id || name !== run.id + ".json" || typeof run.project !== "string") continue
+        const id = run.requestId ?? run.variant?.group ?? run.id
+        if (!run.active) {
+          if (run.requestId && run.finished_at && !this.recovery.get(id)?.interrupted) this.recovery.delete(id)
+          continue
+        }
+        if (this.lanes.has(run.id)) continue
+        run.active = false
+        run.awaiting = null
+        run.error = "Execução interrompida. Confira o projeto antes de repetir o pedido."
+        for (const step of Object.values(run.steps ?? {})) {
+          if (step.status === "running") step.status = "interrupted"
+        }
+        interrupted.push(run)
+        this.recovery.set(id, {
+          id, interrupted:true, project:run.project, team:run.team === "Chefe" ? "__chefe__" : run.team,
+          prompt:run.prompt, mode:run.mode, model:run.model, reviewModels:run.reviewModels,
+          bestOf:run.variant?.count, memory:run.memory, gate:run.gate, files:run.files,
+          created_at:run.started_at, integration:run.integration,
+        })
+      }
+      if (interrupted.length) this.persistAgenda()
+      for (const run of interrupted) this.saveRun(run)
       this.tick()
     } catch (e) { this.queueErrors.push(String(e)) }
   }
 
+  recover(id: string, available?: (model:string) => boolean) {
+    const item = this.recovery.get(id)
+    if (!item || !sameProject(item.project,this.project)) throw Error("Pedido pendente não encontrado neste projeto.")
+    if (available && !available(item.model)) throw Error("Modelo indisponível. Confira a fonte do pedido.")
+    if (!["edit","read","propose"].includes(item.mode)) throw Error("Modo inválido.")
+    const files = this.checkAttachments(item.files)
+    const result = this.startRun({
+      requestId:id, recovered:true, team:item.team, prompt:item.prompt, mode:item.mode,
+      model:item.model, reviewModels:item.reviewModels?.filter(m => !available || available(m)),
+      bestOf:item.bestOf, memory:item.memory === true, gate:item.gate === true, files,
+      integration:item.integration === "manual" ? "manual" : "approve",
+    })
+    this.recovery.delete(id)
+    this.persistAgenda()
+    return result
+  }
+
+  private checkAttachments(files: string[] = []) {
+    for (const file of files) {
+      const rel = path.relative(realpathSync.native(this.attachmentsDir),realpathSync.native(file))
+      if (!/^[a-f0-9]{12}[/\\]\d+_[\w.-]+\.(png|jpg|webp|gif|bmp)$/i.test(rel) || !statSync(file).isFile())
+        throw Error("Anexo inválido. Reenvie o pedido com as imagens.")
+    }
+    return files
+  }
+
   private persistAgenda() {
     atomicWrite(path.join(this.dataDir,"torre","agenda.json"), JSON.stringify({
-      tasks: [...this.scheduled.values()], pending: this.queue.filter(t => t.routine),
+      tasks: [...this.scheduled.values()], pending: [...this.queue,...this.recovery.values()],
     }))
     clearTimeout(this.wake)
     const due = Math.min(...[...this.scheduled.values()].filter(t => !t.paused).map(t => t.scheduledAt!))
@@ -1304,21 +1473,24 @@ export class TorreManager {
       if (!this.fits(item.mode, item.bestOf ?? 1)) return
       if (item.routine && [...this.lanes.values()].some(l=>l.activeRun?.routine===item.routine)) return
       this.queue.shift()
-      if (item.routine) this.persistAgenda()
       const previous = this.project
       try {
         this.project = item.project
-        this.startRun(item, true)
+        this.startRun({...item, requestId:item.id, terminal:false}, true)
       } catch (err) {
+        if (!item.routine) this.recovery.set(item.id,item)
         this.queueErrors.push(String(err))
         this.queueErrors = this.queueErrors.slice(-20)
       } finally {
         this.project = previous
+        this.persistAgenda()
       }
     }
   }
 
   startRun(input: {
+    requestId?: string
+    recovered?: boolean
     reviewModels?: string[]
     integration?: string
     repeat?: string
@@ -1349,6 +1521,14 @@ export class TorreManager {
     const memory = input.memory ?? true
 
     const count = input.bestOf ?? 1
+    if (!input.routine && input.scheduledAt === undefined) {
+      const matches = (other: QueuedTask | TorreRun | null) => other &&
+        sameProject(other.project,this.project) && other.mode === mode && other.model === model &&
+        (other.team === "Chefe" ? "__chefe__" : other.team) === team &&
+        other.prompt.trim() === prompt && !other.files?.length && !files.length
+      if (this.queue.some(matches) || [...this.lanes.values()].some(l => matches(l.activeRun)))
+        throw Error("Este pedido já está em execução ou na fila deste projeto.")
+    }
     if (!["edit","read","propose"].includes(mode) || ![1,2,3].includes(count) || (count > 1 && mode !== "propose"))
       throw new Error("Best-of-N aceita 2 ou 3 alternativas no modo Proposta.")
     if (input.scheduledAt !== undefined || (!fromQueue && this.queue.length) || !this.fits(mode, count)) {
@@ -1357,7 +1537,8 @@ export class TorreManager {
         integration, routine:input.routine,
         bestOf: count,
         reviewModels,
-        id: randomUUID().replaceAll("-", ""),
+        id: input.requestId ?? randomUUID().replaceAll("-", ""),
+        recovered:input.recovered,
         project: this.project,
         team,
         prompt,
@@ -1378,6 +1559,7 @@ export class TorreManager {
         return { queued: true, scheduledAt: item.scheduledAt, id: item.id }
       }
       this.queue.push(item)
+      this.persistAgenda()
       return { queued: true, position: this.queue.length, id: item.id }
     }
 
@@ -1391,6 +1573,8 @@ export class TorreManager {
     const runs = Array.from({length: count}, (_, i) => {
       const run = newRun(this.project, structuredClone(saved), prompt, model, { mode, planning, gate, memory: count === 1 && memory, files })
       run.integration = integration
+      run.requestId = input.requestId ?? group
+      run.recovered = input.recovered
       run.reviewModels = reviewModels
       run.baseCommit = base
       run.routine = input.routine
@@ -1402,7 +1586,7 @@ export class TorreManager {
     return structuredClone(runs[0])
   }
 
-  retryGraph(runId: string, role: string) {
+  retryGraph(runId: string, role: string, available?: (model:string) => boolean) {
     if (this.applying) throw new Error("Integração em andamento.")
     if (this.lanes.size) throw new Error("Já existe uma execução em andamento.")
     const run = this.graphHistory(this.project).find((r) => r.id === runId)
@@ -1412,6 +1596,18 @@ export class TorreManager {
       throw new Error("Conclua as dependências antes de tentar de novo.")
     }
     if (run.applied) throw new Error("Proposta já integrada.")
+    if (this.recovery.has(run.requestId ?? run.variant?.group ?? run.id))
+      throw Error("Confira o pedido interrompido na fila de recuperação.")
+    if (this.native?.portable) {
+      if (available && !available(run.model)) throw Error("Modelo indisponível. Confira a fonte do pedido.")
+      this.checkAttachments(run.files)
+      if (run.workspace && (!sameProject(run.workspace,path.resolve(this.runsDir,"work-"+run.id)) ||
+        !sameProject(realpathSync.native(run.workspace),path.resolve(this.runsDir,"work-"+run.id))))
+        throw Error("Cópia da proposta indisponível.")
+      delete run.parentSessionID
+      if (run.integration === "auto") run.integration = "approve"
+      run.recovered = true
+    }
     delete run.report
     delete run.judgment
     delete run.recommendationReason
@@ -1473,6 +1669,7 @@ export class TorreManager {
   }
 
   removeQueued(id: string) {
+    if (sameProject(this.recovery.get(id)?.project,this.project)) this.recovery.delete(id)
     if (sameProject(this.scheduled.get(id)?.project, this.project)) {
       this.scheduled.delete(id)
       this.queue = this.queue.filter(q=>q.routine!==id)
@@ -1607,7 +1804,7 @@ export class TorreManager {
           const writer = k === "torre-engenheiro" && ["edit", "propose"].includes(run.mode)
           const permission = { ...permissions,
             edit: writer && (allowed.edit ?? allowed["*"]) === "allow" ? "allow" : "deny",
-            bash: writer && run.mode === "edit" && (allowed.bash ?? allowed["*"]) === "allow" ? "allow" : "deny",
+            bash: writer && !run.recovered && run.mode === "edit" && (allowed.bash ?? allowed["*"]) === "allow" ? "allow" : "deny",
           }
           return [k, { ...spec, permission }]
         }),
@@ -1661,7 +1858,7 @@ export class TorreManager {
       const provider = author.split("/")[0]
       const alternative = this.activeRun.reviewModels?.find(id => id !== author && id.startsWith(provider + "/")
         && !/embed|image|audio|tts|whisper|moderation|rerank|video/i.test(id))
-      const configured = process.env.TORRE_REVIEW_MODEL?.trim()
+      const configured = this.native?.portable ? "" : process.env.TORRE_REVIEW_MODEL?.trim()
       automaticReview = useAlternative && !configured && model === author && !!alternative
       model = configured || (automaticReview ? alternative! : model)
     }
@@ -1949,7 +2146,7 @@ export class TorreManager {
     }
     log("[juiz] Comparando alternativas aprovadas.")
     await this.runCliOnce(cli, run.project, { ...env, OPENCODE_CONFIG_CONTENT: config },
-      "torre-juiz", process.env.TORRE_JUDGE_MODEL?.trim() || run.model,
+      "torre-juiz", this.native?.portable ? run.model : process.env.TORRE_JUDGE_MODEL?.trim() || run.model,
       JSON.stringify({ pedido: run.prompt.slice(0, 3000), propostas: candidates }), target, "juiz", log)
     if (target.status !== "done" || !target.session_id) throw new Error("Juiz indisponível")
     const result: unknown = JSON.parse(target.output)
@@ -1984,7 +2181,7 @@ export class TorreManager {
       run.project,
       env,
       "torre-chefe",
-      process.env.TORRE_ADMIN_MODEL?.trim() || run.model,
+      this.native?.portable ? run.model : process.env.TORRE_ADMIN_MODEL?.trim() || run.model,
       'Monte a equipe ideal. Quando houver frentes independentes, inclua no JSON "divisao" com listas de 2 ou 3 escopos exclusivos por função (analista, arquiteto ou revisor). ' +
         'Exemplo: {"divisao":{"analista":["cadastro no cliente","persistência no servidor"]}}. Não duplique tarefas. Sem divisão concreta, use um agente por função.\nPedido:\n' + run.prompt,
       buf,
@@ -2073,11 +2270,7 @@ export class TorreManager {
         return automatic(route,run.mode,planned)
       }
       if (planFirst) {
-        const level = classify(run.prompt)
-        const needsReview = run.files?.length || run.variant || run.integration === "auto"
-        let route = level
-        if (level === "simples" && needsReview) route = "visual"
-        if (run.gate && (route === "simples" || route === "visual")) route = "intermediario"
+        const route = routeFor(run.prompt, !!run.files?.length || !!run.variant || run.integration === "auto", run.gate)
         const planned = await choose(route)
         run.steps = buildSteps(planned, run.mode)
         run.planning = false
@@ -2118,6 +2311,7 @@ export class TorreManager {
           clock.end()
         }
       }
+      let baseline: Awaited<ReturnType<typeof stepFiles>> | undefined
       const runStep = async (role: string, step: TorreStep, extraContext = "", keepUsage = false) => {
         const prevTok = keepUsage ? { ...step.tokens } : { input: 0, output: 0 }
         const prevCost = keepUsage ? step.cost : 0
@@ -2188,7 +2382,7 @@ export class TorreManager {
         }
         if (extraContext) message += extraContext
 
-        const workers = run.mode === "edit" && role === "engenheiro" ? [] : step.workers
+        const workers = ["edit","propose"].includes(run.mode) && role === "engenheiro" ? [] : step.workers
         if (workers.length > 0) {
           for (const w of workers) {
             Object.assign(w, {
@@ -2273,7 +2467,22 @@ export class TorreManager {
             step.cost += w.cost
           }
         } else {
+          const writer = role === "engenheiro" && ["edit","propose"].includes(run.mode)
+          const cwd = run.workspace ?? run.project
+          if (writer) {
+            delete step.changes
+            delete step.changesWarning
+            if (!keepUsage) baseline = await stepFiles(cwd,this.dataDir).catch(() => undefined)
+          }
           await this.runCliOnce(cli, run.project, env, `torre-${role}`, run.model, message, step, role, log, run.files)
+          if (writer) {
+            try {
+              if (!baseline) throw Error()
+              await stepChanges(step,baseline,await stepFiles(cwd,this.dataDir))
+            } catch {
+              step.changesWarning = "Não foi possível isolar as alterações desta etapa."
+            }
+          }
         }
 
         if (role === "engenheiro" && edit && step.status === "done" && !/^PROMOVER\s*$/m.test(step.output)) await validate()
@@ -2359,6 +2568,11 @@ export class TorreManager {
             run.steps.revisor.output.match(/^PENDÊNCIA EXTERNA:[ \t]*(\S[^\r\n]*)/im)?.[1]?.trim()
           while (verdict === "fix" && !pending() && fixRound < maxRounds && !this.cancelled) {
             const prevReview = run.steps.revisor.output
+            const feedback = (value:string) => value.trim().replace(/\s+/g," ").toLowerCase()
+            if (run.review_history.some(item => item.verdict === "fix" && feedback(item.review) === feedback(prevReview))) {
+              run.error = "Revisão pendente. O mesmo parecer se repetiu após a correção."
+              break
+            }
             fixRound += 1
             run.fix_rounds = fixRound
             run.review_history.push({ round: fixRound, verdict: "fix", review: prevReview })
@@ -2386,7 +2600,7 @@ export class TorreManager {
           } else if (verdict === "fix" && !this.cancelled && run.steps.revisor.status === "done") {
             run.review_history.push({ round: fixRound + 1, verdict: "fix", review: run.steps.revisor.output })
             const action = pending()
-            run.error = action ? "Verificação pendente — " + action.slice(0, 300)
+            run.error ||= action ? "Verificação pendente — " + action.slice(0, 300)
               : "Revisão pendente após " + fixRound + " correções. Veja o parecer em Qualidade."
             log(run.error)
             break
