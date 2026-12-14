@@ -9,6 +9,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   statSync,
   unlinkSync,
@@ -260,8 +261,14 @@ export async function checkProposal(cwd: string, patch: string, signal: AbortSig
 
 function runVerification(cwd: string, name: string, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn("bun", ["run", name], {
-      cwd, signal, timeout: 300000, windowsHide: true, env: { ...process.env, CI: "1" },
+    const runtime = /^bun(\.exe)?$/i.test(path.basename(process.execPath)) ? process.execPath : "bun"
+    const env = { ...process.env, CI: "1" }
+    if (path.isAbsolute(runtime)) {
+      const search = Object.keys(env).find(key => key.toLowerCase() === "path") ?? "PATH"
+      Object.assign(env, { [search]: path.dirname(runtime) + path.delimiter + (process.env[search] ?? "") })
+    }
+    const child = spawn(runtime, ["run", name], {
+      cwd, signal, timeout: 300000, windowsHide: true, env,
       stdio: ["ignore", "pipe", "pipe"],
     })
     let tail = ""
@@ -542,12 +549,39 @@ export function deleteTeam(project: string, name: string): boolean {
   return true
 }
 
+// Windows editors and folder pickers can disagree on the drive letter.
+function sameProject(saved: unknown, current: string): boolean {
+  if (saved === current) return true
+  if (process.platform !== "win32" || typeof saved !== "string" || !path.isAbsolute(saved)) return false
+  const resolved = path.resolve(saved)
+  if (resolved.toLowerCase() !== current.toLowerCase()) return false
+  if (resolved.slice(1) === current.slice(1)) return true
+  try {
+    return realpathSync.native(resolved) === realpathSync.native(current)
+  } catch {
+    return false
+  }
+}
+
 function projectDigest(project: string): string {
   return createHash("sha1").update(path.resolve(project)).digest("hex").slice(0, 12)
 }
 
+function memoryFolder(memoryDir: string, project: string): string {
+  const resolved = path.resolve(project)
+  if (process.platform !== "win32" || !/^[a-z]:/i.test(resolved)) {
+    return path.join(memoryDir, projectDigest(resolved))
+  }
+  const upper = resolved[0].toUpperCase() + resolved.slice(1)
+  const folder = path.join(memoryDir, projectDigest(upper))
+  if (existsSync(folder)) return folder
+  const lower = resolved[0].toLowerCase() + resolved.slice(1)
+  const legacy = path.join(memoryDir, projectDigest(lower))
+  return existsSync(legacy) ? legacy : folder
+}
+
 export function memoryFile(memoryDir: string, project: string, role: string): string {
-  return path.join(memoryDir, projectDigest(project), `${role}.md`)
+  return path.join(memoryFolder(memoryDir, project), `${role}.md`)
 }
 
 export function readMemorySections(filePath: string): string[] {
@@ -576,7 +610,7 @@ export function appendMemory(memoryDir: string, project: string, role: string, p
 }
 
 export function listMemory(memoryDir: string, project: string): Record<string, string[]> {
-  const folder = path.join(memoryDir, projectDigest(project))
+  const folder = memoryFolder(memoryDir, project)
   if (!existsSync(folder)) return {}
   const out: Record<string, string[]> = {}
   for (const file of readdirSync(folder).sort()) {
@@ -590,7 +624,7 @@ export function listMemory(memoryDir: string, project: string): Record<string, s
 }
 
 export function clearMemory(memoryDir: string, project: string, role = "*") {
-  const folder = path.join(memoryDir, projectDigest(project))
+  const folder = memoryFolder(memoryDir, project)
   if (!existsSync(folder)) return
   if (role === "*") {
     for (const file of readdirSync(folder)) {
@@ -838,7 +872,7 @@ type Timing = {
   first?:number; last?:number; tools?:number; idle:number; error?:boolean; model?:string
 }
 export type NativeRunner = ((input: {
-  files?: string[]; spec?: Record<string, unknown>; character?:string; originalPrompt?:string; remember?:boolean
+  files?: string[]; spec?: Record<string, unknown>; character?:string; originalPrompt?:string; remember?:boolean; terminal?: boolean
   sessionID?: string
   cwd:string; agent:string; model:string; message:string; permissions:Record<string,string>
   signal:AbortSignal; opened:(id:string)=>void
@@ -892,6 +926,7 @@ export class TorreManager {
   private cliModels: string[] = []
   private modelsLoading = false
   private activeRun: TorreRun | null = null
+  private terminal = false
   private checks = new AbortController()
   private cancelled = false
   private procs = new Set<ChildProcess>()
@@ -906,7 +941,7 @@ export class TorreManager {
   private siblings?: () => TorreRun[]
   private finished?: () => void
 
-  constructor(private readonly dataDir: string, runner: SpawnFn = defaultSpawn, opts?: { stopGraceMs?: number }) {
+  constructor(private readonly dataDir: string, runner: SpawnFn = defaultSpawn, opts?: { stopGraceMs?: number; initialProject?: string }) {
     const base = path.join(dataDir, "torre")
     this.stateFile = path.join(base, "state.json")
     this.runsDir = path.join(base, "runs")
@@ -917,6 +952,18 @@ export class TorreManager {
     const saved = this.readState()
     const savedProj = typeof saved.project === "string" ? saved.project : ""
     this.project = savedProj && existsSync(savedProj) ? path.resolve(savedProj) : process.cwd()
+    if (opts?.initialProject) {
+      try {
+        const project = path.resolve(opts.initialProject)
+        if (statSync(project, { throwIfNoEntry: false })?.isDirectory()) {
+          const canonical = realpathSync.native(project)
+          // Keep the saved spelling for this folder so existing runs still match it.
+          if (!sameProject(this.project, canonical)) this.project = canonical
+        }
+      } catch {
+        // Keep the saved project if the IDE folder cannot be accessed.
+      }
+    }
     this.model = typeof saved.model === "string" ? saved.model.trim() : ""
   }
 
@@ -1020,7 +1067,7 @@ export class TorreManager {
       if (!file.endsWith(".json")) continue
       try {
         const parsed: unknown = JSON.parse(readFileSync(path.join(this.runsDir, file), "utf8"))
-        if (!isRecord(parsed) || parsed.project !== resolved) continue
+        if (!isRecord(parsed) || !sameProject(parsed.project, resolved)) continue
         // SAFETY: persisted TorreRun JSON produced by this module's saveRun.
         const run = parsed as unknown as TorreRun
         if (run.active && !this.lanes.has(run.id)) {
@@ -1125,7 +1172,7 @@ export class TorreManager {
     if (!/^work-[a-f0-9]{32}$/.test(name)) return
     try {
       const run = JSON.parse(readFileSync(path.join(this.runsDir, name.slice(5) + ".json"), "utf8"))
-      if (run.workspace === this.project && typeof run.project === "string" && existsSync(run.project)) return run.project
+      if (sameProject(run.workspace, this.project) && typeof run.project === "string" && existsSync(run.project)) return run.project
     } catch {
       return
     }
@@ -1175,7 +1222,7 @@ export class TorreManager {
       cli_available: Boolean(this.resolveCli()),
       db_error: dbError,
       memory: listMemory(this.memoryDir, this.project),
-      queue: [...this.queue, ...this.scheduled.values()].filter(t => t.project === this.project),
+      queue: [...this.queue, ...this.scheduled.values()].filter(t => sameProject(t.project, this.project)),
       queue_errors: this.queueErrors.slice(-10),
     }
   }
@@ -1237,7 +1284,7 @@ export class TorreManager {
 
   changeRoutine(id:string, action:string, body:Record<string,unknown>) {
     const t = this.scheduled.get(id)
-    if (!t || t.project !== this.project) throw new Error("Rotina não encontrada.")
+    if (!t || !sameProject(t.project, this.project)) throw new Error("Rotina não encontrada.")
     if (action === "edit") {
       const at = Number(body.scheduledAt)
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : ""
@@ -1283,6 +1330,7 @@ export class TorreManager {
     mode?: string
     model?: string
     gate?: boolean
+    terminal?: boolean
     memory?: boolean
     attachments?: unknown
     files?: string[]
@@ -1304,6 +1352,7 @@ export class TorreManager {
     if (!["edit","read","propose"].includes(mode) || ![1,2,3].includes(count) || (count > 1 && mode !== "propose"))
       throw new Error("Best-of-N aceita 2 ou 3 alternativas no modo Proposta.")
     if (input.scheduledAt !== undefined || (!fromQueue && this.queue.length) || !this.fits(mode, count)) {
+      if (input.terminal) throw new Error("Para autorizar o terminal, inicie uma rodada imediata com a equipe livre.")
       const item: QueuedTask = {
         integration, routine:input.routine,
         bestOf: count,
@@ -1349,7 +1398,7 @@ export class TorreManager {
       return run
     })
     const openParent = this.parentFor(runs[0])
-    for (const run of runs) this.dispatch(run, undefined, planning, openParent)
+    for (const run of runs) this.dispatch(run, undefined, planning, openParent, mode === "edit" && input.terminal === true)
     return structuredClone(runs[0])
   }
 
@@ -1424,11 +1473,11 @@ export class TorreManager {
   }
 
   removeQueued(id: string) {
-    if (this.scheduled.get(id)?.project === this.project) {
+    if (sameProject(this.scheduled.get(id)?.project, this.project)) {
       this.scheduled.delete(id)
       this.queue = this.queue.filter(q=>q.routine!==id)
     }
-    this.queue = this.queue.filter((q) => q.id !== id || q.project !== this.project)
+    this.queue = this.queue.filter((q) => q.id !== id || !sameProject(q.project, this.project))
     this.persistAgenda()
     this.drain()
   }
@@ -1510,7 +1559,7 @@ export class TorreManager {
     }
   }
 
-  private dispatch(run: TorreRun, only?: string, planning = false, openParent = this.parentFor(run)) {
+  private dispatch(run: TorreRun, only?: string, planning = false, openParent = this.parentFor(run), terminal = false) {
     const lane = new TorreManager(this.dataDir, this.spawnFn, { stopGraceMs: this.stopGraceMs })
     lane.native = this.native
     lane.sessions = this.sessions
@@ -1529,6 +1578,7 @@ export class TorreManager {
       this.processIntegrations()
     }
     try {
+      lane.terminal = terminal
       lane.launchGraph(run, only, planning)
     } catch (err) {
       lane.finished()
@@ -1656,6 +1706,7 @@ export class TorreManager {
           m.via = "API"
           try {
             const result = await this.native({files, spec, character:run.team.startsWith("@")?run.team.slice(1).split(":").at(-1):undefined,originalPrompt:run.prompt,remember:run.memory,cwd:dir, agent:agentName, model, message, sessionID:target.session_id ?? undefined,
+              terminal: this.terminal && agentName === "torre-engenheiro" && spec.permission.bash === "allow",
               permissions:spec.permission, signal:this.checks.signal, opened:id=>{
                 target.session_id = id
                 m.session = Date.now()-m.start

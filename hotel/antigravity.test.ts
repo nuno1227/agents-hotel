@@ -25,7 +25,13 @@ for await(const line of createInterface({input:process.stdin})){
    promptId=id
    emit({method:"session/update",params:{sessionId:"other",update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text:"other"}}}})
    emit({method:"session/update",params:{sessionId:"demo",update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text:model+" "+mode}}}})
-   emit({id:74,method:"session/request_permission",params:{sessionId:"demo"}})
+   emit({id:74,method:"session/request_permission",params:{sessionId:"demo",
+     toolCall:{toolCallId:"cmd",kind:"execute",rawInput:{command:"bun test"}},
+     options:[{kind:"allow_always",optionId:"forever"},{kind:"allow_once",optionId:"once"}]}})
+ }
+ if(id===74 && result?.outcome?.outcome==="selected"){
+   emit({method:"session/update",params:{sessionId:"demo",update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text:" "+result.outcome.optionId}}}})
+   emit({id:promptId,result:{stopReason:"end_turn"}})
  }
  if(id===74 && result?.outcome?.outcome==="cancelled")emit({id:promptId,result:{stopReason:"end_turn",usage:{inputTokens:2,outputTokens:1}}})
 }
@@ -39,6 +45,15 @@ for(const edit of [false,true])test("ACP respeita o modelo, a sala e as permissÃ
    const answer=await runAntigravity(opts)
    expect(answer.parts.at(-1).text).toBe(edit?"demo accept-edits":"demo plan")
    expect(answer.info.tokens).toEqual({input:2,output:1})
+   const requests:string[]=[]
+   const approved = await runAntigravity({...opts, confirmCommand:async details=>{
+     requests.push(JSON.parse(details).command)
+     return true
+   }})
+   expect(requests).toEqual(edit ? ["bun test"] : [])
+   expect(approved.parts.at(-1).text).toBe(edit ? "demo accept-edits once" : "demo plan")
+   const denied = await runAntigravity({...opts, confirmCommand:async () => false})
+   expect(denied.parts.at(-1).text).toBe(answer.parts.at(-1).text)
    await expect(runAntigravity({...opts,model:"opencode/demo"})).rejects.toThrow()
    await expect(runAntigravity({...opts,model:"antigravity/missing"})).rejects.toThrow("indisponÃ­vel")
    await expect(runAntigravity({...opts,progress:()=>ctrl.abort()})).rejects.toThrow("cancelado")

@@ -1,4 +1,5 @@
 """Run the full local Hotel until its editor tab closes."""
+from argparse import ArgumentParser
 from contextlib import ExitStack
 from pathlib import Path
 import sys
@@ -20,9 +21,13 @@ def choose(reply):
     threading.Thread(target=dialog, daemon=True).start()
 
 if __name__ == "__main__":
+    parser = ArgumentParser()
+    parser.add_argument("--antigravity", action="store_true")
+    parser.add_argument("--project", type=Path)
+    args = parser.parse_args()
     with ExitStack() as stack:
         try:
-            print(start(stack, choose, antigravity="--antigravity" in sys.argv[1:]), flush=True)
+            print(start(stack, choose, antigravity=args.antigravity, project=args.project), flush=True)
         except RuntimeError as error:
             if "já está aberto" in str(error):
                 print("busy", flush=True)

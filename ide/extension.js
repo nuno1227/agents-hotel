@@ -21,6 +21,12 @@ exports.activate = function (ctx) {
     const folders = (vscode.workspace.workspaceFolders || []).filter(f => f.uri.scheme === "file").map(f => f.uri.fsPath);
     const antigravity = full && isAntigravity;
     const args = full ? [path.join(root,"hotel","panel.py")] : [path.join(root,"boot.py"), ...folders];
+    if (full) {
+      const activeFile = vscode.window.activeTextEditor?.document.uri;
+      const activeFolder = activeFile && vscode.workspace.getWorkspaceFolder(activeFile);
+      const project = activeFolder?.uri.scheme === "file" ? activeFolder.uri.fsPath : folders[0];
+      if (project) args.push("--project", project);
+    }
     if (antigravity) args.push("--antigravity");
     const child = spawn("py", ["-3","-I",...args], {cwd:root,windowsHide:true,stdio:["pipe","pipe","ignore"]});
     let disposed = false, busy = false;

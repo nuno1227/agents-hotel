@@ -31,12 +31,23 @@ if __name__=="__main__":
         stack.callback(model.shutdown)
         os.environ["OPENCODE_CONFIG_CONTENT"]=json.dumps({"enabled_providers":["mock"],"model":"mock/fake","small_model":"mock/fake","provider":{"mock":{"npm":"@ai-sdk/openai-compatible","name":"mock","options":{"apiKey":"fake","baseURL":f"http://127.0.0.1:{model.server_port}/v1"},"models":{"fake":{"name":"fake","tool_call":True}}}}})
         for k in ("DATA","STATE","CONFIG"):os.environ["XDG_"+k+"_HOME"]=str(Path(tmp)/k)
-        url=start(stack,None).split("/entrar")[0]
+        saved_project = Path(tmp)/"Projeto anterior"
+        ide_project = Path(tmp)/"Projeto da IDE"
+        saved_project.mkdir()
+        ide_project.mkdir()
+        state_file = d.DATA/"torre/state.json"
+        state_file.parent.mkdir()
+        state_file.write_text(json.dumps({"project": str(saved_project)}), encoding="utf8")
+        url=start(stack,None,project=ide_project).split("/entrar")[0]
         def call(key,body=None):
             req=Request(url+"/api/"+key,data=json.dumps(body).encode() if body else None,headers={"Authorization":"Bearer "+host.token})
             try:
                 with urlopen(req) as r:return json.load(r)
             except HTTPError as e:raise RuntimeError(e.read()[:300])
+        state = call("state")
+        assert Path(state["project"]) == ide_project
+        assert state["project_name"] == ide_project.name
+        assert Path(json.loads(state_file.read_text(encoding="utf8"))["project"]) == saved_project
         assert len({layout(role) for role in ROOMS})==len(ROOMS)
         def room(role,plan=None):
             req=Request(url+"/andar",data=json.dumps(plan).encode() if plan else None,
@@ -59,6 +70,7 @@ if __name__=="__main__":
             s=call("state")
             if not s["run"]["active"]:break
             time.sleep(1)
+        assert Path(s["run"]["project"]) == ide_project
         step=s["run"]["steps"]["analista"]
         print(s["models"][:3],step["status"],step["error"],step["output"][:80])
         assert step["output"]=="HOTEL_OK" and step["session_id"] and s["run"]["parentSessionID"]

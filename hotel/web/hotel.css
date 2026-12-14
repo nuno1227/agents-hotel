@@ -1,3 +1,8 @@
+#command-details {white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;user-select:text}
+#command-modal .modal-box {width:min(580px,86vw)}
+#terminal-choice {margin-block:14px}
+.task-sheet .progress-card .review-next {color:var(--accent);margin:8px 0 12px;line-height:1.5}
+[hidden]#terminal-choice {display:none}
 /* Host colours for the Hotel, its floor editor and the IDE loading view. */
 html[data-hotel-kit=ink],body.vscode-dark,body.vscode-high-contrast {
   --bg:#100e12;--surface:#19161b;--surface-2:#231f25;--field:#100e12;

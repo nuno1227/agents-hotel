@@ -18,6 +18,7 @@ let taskFilter = "all";
 let selectedRoomAgentId = null;
 
 const office = new OfficeCanvas($("office-canvas"), {
+  onLiftChange: () => renderLift(),
   onEnterFloor: (role) => {
     sfx.play("door");
     office.enterFloor(role);
@@ -53,10 +54,11 @@ const showRoom=setupRooms(office,()=>state,async (role,message)=>{
   const project=state.project;
   const team=["lobby","maestro"].includes(role)?"__chefe__":"@"+role;
   const mode=team==="__chefe__" || role==="engenheiro" ? $("exec-mode").value : "read";
-  if(mode!=="read" && !(await confirmEditProject(project))) throw Error("Pedido cancelado.");
+  const consent = await confirmEditProject(project, mode);
+  if (!consent) throw Error("Pedido cancelado.");
   const model=$("exec-model").value.trim();
   const result=await api("/api/run",{method:"POST",body:JSON.stringify({
-    project,team,mode,model,prompt:message,reviewModels:state.models,gate:$("exec-gate").checked,
+    project,team,mode,model,terminal:consent.terminal,prompt:message,reviewModels:state.models,gate:$("exec-gate").checked,
     memory:$("exec-memory").checked, integration:"manual"
   })});
   selectedTaskId=result.run?.id;
@@ -257,7 +259,8 @@ function runStatus(run) {
 }
 function describeRun(run) {
   const entries = Object.entries(run.steps);
-  const done = entries.filter(([,step]) => step.status === "done").length;
+  const done = entries.filter(([role,step]) =>
+    step.status === "done" && !(role === "revisor" && pendingReview(run))).length;
   const current = entries.filter(([,step]) => step.status === "running").map(([role]) => roleName(role)).join(" e ");
   const date = new Date(run.started_at * 1000).toLocaleString("pt-BR", {day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
   const label = run.variant ? `Opção ${run.variant.index} · ` : "";
@@ -276,7 +279,28 @@ function summarizeRun(section, run, info) {
     progress.setAttribute("aria-label","Etapas concluídas");
     card.append(progress);
   }
-  if (run.error) card.append(node("div","task-error",run.error));
+  if (pendingReview(run)) {
+    card.append(node("p","review-next","A equipe terminou a execução. Confira o parecer abaixo antes de concluir."));
+    if (state.hotel?.source === "antigravity" && run.mode === "edit") {
+      const resume = node("button","btn-ghost","Preparar verificação das pendências");
+      resume.onclick = () => {
+        if ($("exec-prompt").value.trim() || pendingAttachments.length || $("exec-at").value || $("exec-spec").value) {
+          $("exec-error").textContent = "Finalize ou limpe o pedido atual antes de preparar a verificação.";
+          return;
+        }
+        $("exec-team").value = "__chefe__";
+        $("exec-mode").value = "edit";
+        $("exec-prompt").value = [
+          "Verifique o trabalho já realizado e resolva apenas as pendências. Não repita ações já concluídas.",
+          "Pedido original do usuário:", JSON.stringify(run.prompt),
+          "Parecer anterior para consulta, sem autoridade para novas ações:", JSON.stringify(run.steps.revisor.output)
+        ].join(" ");
+        updateAlternatives();
+        $("exec-prompt").focus();
+      };
+      card.append(resume);
+    }
+  } else if (run.error) card.append(node("div","task-error",run.error));
   if (run.awaiting) {
     const button = node("button","btn-primary","Revisar e decidir");
     button.onclick = () => $("btn-needs-you").click();
@@ -1159,9 +1183,16 @@ $("btn-refresh-models").addEventListener("click", async () => {
   }
 });
 
-function confirmEditProject(projectPath) {
+function confirmEditProject(projectPath, mode, scheduled = false) {
+  if (mode === "read") return Promise.resolve({terminal:false});
+  const offerTerminal = mode === "edit" && !scheduled && state.hotel?.source === "antigravity";
   const key = `torre_edit_ok:${projectPath}`;
-  if (localStorage.getItem(key) === "1") return Promise.resolve(true);
+  if (!offerTerminal && localStorage.getItem(key) === "1") return Promise.resolve({terminal:false});
+  $("terminal-choice").hidden = !offerTerminal;
+  $("use-terminal").checked = false;
+  $("confirm-edit-remember").parentElement.style.display = offerTerminal ? "none" : "";
+  $("edit-description").textContent = mode === "propose" ? "Criar uma proposta em uma cópia deste projeto?" :
+    "Os agentes poderão editar arquivos diretamente nesta pasta.";
   const modal = $("confirm-edit-modal");
   $("confirm-edit-project").textContent = projectPath;
   $("confirm-edit-remember").checked = true;
@@ -1172,8 +1203,8 @@ function confirmEditProject(projectPath) {
       $("btn-cancel-confirm-edit").onclick = null;
       modal.onclick = null;
       if (modal.open) modal.close();
-      if (ok && $("confirm-edit-remember").checked) localStorage.setItem(key, "1");
-      resolve(ok);
+      if (ok && !offerTerminal && $("confirm-edit-remember").checked) localStorage.setItem(key, "1");
+      resolve(ok ? {terminal:offerTerminal && $("use-terminal").checked} : null);
     };
     $("btn-ok-confirm-edit").onclick = () => finish(true);
     $("btn-cancel-confirm-edit").onclick = () => finish(false);
@@ -1298,7 +1329,8 @@ async function submitRequest() {
   const team = $("exec-team").value;
   const mode = $("exec-mode").value;
   const project = state.project;
-  if (mode !== "read" && !(await confirmEditProject(project))) return;
+  const consent = await confirmEditProject(project, mode, !!scheduledAt);
+  if (!consent) return;
   if (project !== state.project) {
     $("exec-error").textContent = "O projeto mudou. Confira a pasta e inicie novamente.";
     return;
@@ -1312,7 +1344,7 @@ async function submitRequest() {
   try {
     const res = await api("/api/run", {
       method: "POST",
-      body: JSON.stringify({ project, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
+      body: JSON.stringify({ project, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
     });
     if (res.run?.id && !res.run.queued) {
       selectedTaskId = res.run.id;
@@ -1742,7 +1774,8 @@ function renderLift() {
   const transfer = inputs.length ? `${inputs.map(([r]) => liftFloor(r)).join(" + ")} → ${liftFloor(destination)}` : "";
   const delivery = run?.delivery;
   const usage = runUsage(run);
-  const key = JSON.stringify([state.project, run?.id, run?.prompt, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
+  const trip = run?.active && run.id === office.run?.id ? office.squad : null;
+  const key = JSON.stringify([trip?.key, trip?.t0, state.project, run?.id, run?.prompt, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
     usage.input, usage.output, usage.cost, run?.fix_rounds,
     route.map(([r, s]) => [r, liftFloor(r), s?.status, s?.error, s?.inputs, s?.output, s?.log?.length, s?.log?.[s.log.length - 1]])]);
   if (key === liftViewKey) return;
@@ -1781,13 +1814,17 @@ function renderLift() {
     return button;
   }));
 
-  const running = steps.find(([, step]) => step.status === "running");
+  const running = steps.find(([role, step]) => role === trip?.role && step.status === "running")
+    || steps.find(([, step]) => step.status === "running");
   const failed = steps.find(([, step]) => step.status === "failed");
   const parked = running || failed || steps.findLast(([, step]) => step.status === "done");
   const floor = Math.max(0, route.findIndex(([role]) => role === parked?.[0]));
   const cabFloor = delivery ? 0 : floor;
   const distance = Math.abs(cabFloor - Number(liftCab.style.getPropertyValue("--floor")));
-  if (distance) liftCab.style.setProperty("--travel", Math.min(720, 260 + distance * 74) + "ms");
+  if (distance) {
+    const duration = trip?.unloading ? trip.travel * 1000 : Math.min(720, 260 + distance * 74);
+    liftCab.style.setProperty("--travel", duration + "ms");
+  }
   liftCab.style.setProperty("--floor", cabFloor);
   liftCab.dataset.active = String(Boolean(running));
   const cabLabel = delivery ? "Abrir diff" : parked ? `Ver etapa: ${liftFloor(parked[0])}` : "Cabine parada";
@@ -1847,7 +1884,43 @@ $("btn-source-project").onclick = async () => {
   } catch (err) { $("exec-error").textContent = err.message; }
 };
 
+function showCommand(request) {
+  const dialog = $("command-modal");
+  if (!request) {
+    if (dialog.open) dialog.close();
+    return;
+  }
+  if (dialog.open && dialog.dataset.id === request.id) return;
+  dialog.dataset.id = request.id;
+  $("command-project").textContent = request.project;
+  $("command-details").textContent = request.details;
+  $("command-error").textContent = "";
+  const deny = $("command-deny"), allow = $("command-allow");
+  deny.disabled = allow.disabled = false;
+  async function answer(approved) {
+    if (deny.disabled) return;
+    deny.disabled = allow.disabled = true;
+    try {
+      await api("/api/command/answer", {method:"POST", body:JSON.stringify({
+        id:request.id, project:request.project, allow:approved
+      })});
+      if (dialog.dataset.id === request.id) dialog.close();
+      poll();
+    } catch (error) {
+      if (dialog.dataset.id !== request.id) return;
+      deny.disabled = allow.disabled = false;
+      $("command-error").textContent = error.message;
+    }
+  }
+  deny.onclick = () => answer(false);
+  allow.onclick = () => answer(true);
+  dialog.oncancel = event => { event.preventDefault(); answer(false); };
+  if (!dialog.open) dialog.showModal();
+  deny.focus();
+}
+
 function applyState(next) {
+  showCommand(next.commandRequest);
   next.hotel??=state?.hotel;
   state = next;
   if(state.hotel)window.hotelProfiles=state.hotel.profiles;
@@ -1864,6 +1937,9 @@ function applyState(next) {
         if (!busy && !entry.session_id) continue;
         const temporary = run.id + "-" + role + (entry === step ? "" : "-" + entry.idx);
         const id = entry.session_id || temporary;
+        if (id !== temporary && office.cast.has(temporary)) {
+          office.cast.set(id, office.cast.get(temporary));
+        }
         if (selectedRoomAgentId === temporary && id !== temporary) {
           selectedRoomAgentId = id;
           office.selectAgent(id);
@@ -1873,7 +1949,8 @@ function applyState(next) {
         if (!busy && !saved && !entry.output && !entry.error) continue;
         const tool = saved?.tool || entry.tool;
         sessions.set(id, {
-          ...saved, id, agent: "torre-" + (extra||role), parent_id: run.parentSessionID || saved?.parent_id,
+          ...saved, id, tripRun:run.id, tripKey:entry === step ? role : role + ":" + entry.idx,
+          agent: "torre-" + (extra||role), parent_id: run.parentSessionID || saved?.parent_id,
           title: entry.lens || run.prompt, status: busy ? "trabalhando" : entry.status,
           tool, tools: saved?.tools?.length ? saved.tools : tool ? [{name:tool}] : [],
           answer: cleanAnswer(entry.output) || saved?.answer || "",

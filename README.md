@@ -76,6 +76,10 @@ A extensão detecta o Antigravity e usa o próprio CLI para listar modelos e exe
 
 No modo Antigravity, a análise usa o modo de planejamento. Somente a etapa de desenvolvimento autorizada permite edições. Pedidos de permissão interativa são recusados e podem deixar uma tarefa incompleta. Histórico e agendamentos ficam separados dos do OpenCode.
 
+No Antigravity, escolha **Editar original** e marque **Usar terminal e rede nesta rodada** na confirmação para permitir verificações no computador. Use apenas em projetos confiáveis. O agente de Desenvolvimento sai do ambiente restrito nessa rodada. O CLI pode executar ações permitidas pelas configurações locais. Quando pedir autorização para um comando, o Hotel mostra a pasta e os parâmetros. Você pode recusar ou permitir uma vez. Após dois minutos sem resposta, o Hotel recusa.
+
+Em **Tarefas**, use **Preparar verificação das pendências** para preencher um novo pedido com o parecer anterior. Revise o texto antes de iniciar, especialmente se houver publicação em produção.
+
 ### VS Code e terminal comum
 
 Instale o OpenCode. Confira a versão e conecte sua conta, se necessário.
@@ -90,7 +94,7 @@ opencode auth login
 1. Baixe o [arquivo agents-hotel.vsix](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix).
 2. Em **Extensões**, abra **⋯ → Instalar do VSIX** e selecione o arquivo.
 3. Recarregue a janela e abra uma pasta de trabalho confiável.
-4. Abra a aba **Agents Hotel** no painel inferior ou pressione **Ctrl + Shift + P** e escolha **Agents Hotel: Abrir hotel**.
+4. Abra a aba **Agents Hotel** no painel inferior ou pressione **Ctrl + Shift + P** e escolha **Agents Hotel: Abrir hotel**. O Hotel usa a pasta aberta na IDE. Se houver várias pastas, usa a do arquivo ativo ou a primeira da lista. Você também pode trocar em **Escolher projeto…**.
 
 A extensão requer suporte à API do VS Code 1.85 ou superior.
 

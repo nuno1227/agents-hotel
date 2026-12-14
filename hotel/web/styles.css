@@ -1234,7 +1234,7 @@ select option:checked,select option:is(:hover,:focus-visible){background:var(--s
   .lift-header{gap:6px}
   .lift-route{margin:6px 0}
   #service-lift .btn-ghost{padding:5px}
-  .masthead .project-badge{display:none}
+  .masthead .project-badge{max-width:34vw;padding-left:7px}
   .header-actions .btn-ghost{padding:0 6px}
   .header-actions{max-width:100%}
 }

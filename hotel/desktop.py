@@ -117,7 +117,7 @@ class Hotel(host.Host):
         except Exception as e:return self.reply(json.dumps({"error":str(e)}).encode(),400)
     do_GET=do_POST=route
 
-def start(stack,pick,cancel=None,*,antigravity=False):
+def start(stack,pick,cancel=None,*,antigravity=False,project=None):
     work=DATA/"Projetos"
     work.mkdir(parents=True,exist_ok=True)
     # A second engine would restore the same scheduled tasks twice.
@@ -173,7 +173,10 @@ def start(stack,pick,cancel=None,*,antigravity=False):
         addr=""
     else:
         addr=launch([cli,"serve","--hostname","127.0.0.1","--port","0"],{"OPENCODE_SERVER_PASSWORD":SECRET,"OPENCODE_SERVER_USERNAME":"opencode"},r"http://127\.0\.0\.1:\d+","OpenCode")
-    port=int(launch([bun,ROOT/"hotel/server.ts"],{"HOTEL_DATA":str(engine_data),"HOTEL_AGY":agy,"HOTEL_SECRET":SECRET,"HOTEL_AI":addr},r"^\d{1,5}$","Motor do Hotel"))
+    engine_env = {"HOTEL_DATA": str(engine_data), "HOTEL_AGY": agy,
+                  "HOTEL_SECRET": SECRET, "HOTEL_AI": addr,
+                  "HOTEL_PROJECT": str(project) if project is not None else ""}
+    port = int(launch([bun, ROOT/"hotel/server.ts"], engine_env, r"^\d{1,5}$", "Motor do Hotel"))
     http=host.ThreadingHTTPServer(("127.0.0.1",0),Hotel)
     http.engine=f"http://127.0.0.1:{port}"
     http.pick=pick

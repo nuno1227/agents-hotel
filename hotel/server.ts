@@ -11,8 +11,10 @@ const dataDir = process.env.HOTEL_DATA!
 const secret = process.env.HOTEL_SECRET!
 const endpoint = process.env.HOTEL_AI!
 const agy=process.env.HOTEL_AGY||""
+const initialProject = process.env.HOTEL_PROJECT || undefined
 let labels:Record<string,string>={}
 delete process.env.HOTEL_AGY
+delete process.env.HOTEL_PROJECT
 delete process.env.HOTEL_SECRET
 delete process.env.HOTEL_AI
 if (!secret || !dataDir || (!agy && !endpoint?.startsWith("http://127.0.0.1:"))) throw Error("Use o iniciador do Hotel")
@@ -62,6 +64,31 @@ function update(row:SessionRow,parts:any[]){
   row.reply_data=JSON.stringify({content:parts.filter(p=>["text","tool"].includes(p.type)).slice(-16).map(p=>
     p.type==="text"?{type:"text",text:p.text}:{type:"tool",name:p.tool,state:{status:p.state?.status,input:p.state?.input}})})
 }
+type CommandRequest = {
+  id: string
+  project: string
+  details: string
+  finish: (allowed: boolean) => void
+}
+const requests = new Map<string, CommandRequest>()
+
+function confirmCommand(project: string, details: string, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) return Promise.resolve(false)
+  return new Promise(resolve => {
+    const id = crypto.randomUUID()
+    const cancel = () => finish(false)
+    const timer = setTimeout(cancel, 120000)
+    function finish(allowed: boolean) {
+      clearTimeout(timer)
+      signal.removeEventListener("abort", cancel)
+      requests.delete(id)
+      resolve(allowed)
+    }
+    requests.set(id, {id, project, details, finish})
+    signal.addEventListener("abort", cancel, {once:true})
+  })
+}
+
 const host:Hotel={
   dataDir,refresh,
   selectProject:async p=>resolve(p),
@@ -100,6 +127,8 @@ const host:Hotel={
     const path="/session/"+id
     const cancel=()=>void request(job.cwd,path+"/abort",{}).catch(()=>{})
     if(!agy)job.signal.addEventListener("abort",cancel,{once:true})
+    const ended = new AbortController()
+    const approvalSignal = AbortSignal.any([job.signal, ended.signal])
     let done=false,reading=false
     const timer=agy?undefined:setInterval(async()=>{
       if(reading)return
@@ -131,6 +160,8 @@ const host:Hotel={
       const system=[job.spec?.prompt,profile?.name&&"Seu nome é "+profile.name,profile?.style].filter(Boolean).join("\n")
       if(agy && !models.includes(job.model))throw Error("Modelo fora do catálogo do Antigravity. Confira a seleção e o perfil do agente.")
       const res=agy?await runAntigravity({exe:agy,cwd:job.cwd,signal:job.signal,model:job.model,
+        confirmCommand: job.terminal && job.permissions.bash === "allow"
+          ? details => confirmCommand(job.cwd, details, approvalSignal) : undefined,
         parts,system,edit:job.permissions.edit==="allow",progress:parts=>update(row,parts)}):await request(job.cwd,path+"/message",{agent:"build",system,parts,
         model:job.model?{providerID:job.model.slice(0,slash),modelID:job.model.slice(slash+1)}:undefined},job.signal)
       if(res.info.error) throw Error(res.info.error.data?.message || res.info.error.name)
@@ -149,12 +180,13 @@ const host:Hotel={
       }
       return {...totals,text}
     } finally {
+      ended.abort()
       done=true;clearInterval(timer);job.signal.removeEventListener("abort",cancel)
       row.time_idle=Date.now();row.idle_outcome??="failed"
     }
   }
 }
-const api=conectar(host)
+const api=conectar(host, initialProject)
 void refresh()
 const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBodySize:32000000,
   async fetch(req){
@@ -162,6 +194,12 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
     try{
       const key=new URL(req.url).pathname.slice(5)
       const body=req.method==="POST"?await req.json():{}
+      if (agy && req.method === "POST" && key === "command/answer") {
+        const request = requests.get(body.id)
+        if (!request || request.project !== body.project) throw Error("A solicitação expirou ou o projeto mudou.")
+        request.finish(body.allow === true)
+        return Response.json({ok:true})
+      }
       if(req.method==="POST" && key==="settings"){
         prefs.save(agy?{...body,provider:"antigravity"}:body,models)
         return Response.json({ok:true})
@@ -190,6 +228,8 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
         for(const role of roles)rmSync(join(dataDir,"conversas",createHash("sha256").update(JSON.stringify([result.state.project,role])).digest("hex")+".json"),{force:true})
       }
       if(key==="state"){
+        const request = [...requests.values()].find(item => item.project === result.project)
+        if (request) result.commandRequest = {id:request.id, project:request.project, details:request.details}
         result.hotel={...prefs.value,providers,models,labels,...(agy?{source:"antigravity",provider:"antigravity"}:{})}
         for(const [id,p] of Object.entries(prefs.value.profiles) as [string,any][]){
           if(id.startsWith("extra-"))result.floors[id]=[p.name||"Estúdio","#78d4cc"]

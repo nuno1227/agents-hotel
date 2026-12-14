@@ -10,8 +10,8 @@ export interface Hotel {
 }
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v)
 
-export function conectar(host: Hotel) {
-  const mgr = new TorreManager(host.dataDir, () => { throw new Error("CLI desativada nesta integração") })
+export function conectar(host: Hotel, initialProject?: string) {
+  const mgr = new TorreManager(host.dataDir, () => { throw new Error("CLI desativada nesta integração") }, { initialProject })
   mgr.sessions = host.sessions
   mgr.native = Object.assign(host.execute.bind(host), { portable: true })
   mgr.restoreAgenda()
@@ -87,6 +87,7 @@ export function conectar(host: Hotel) {
             mode: typeof body.mode === "string" ? body.mode : "edit",
             scheduledAt: typeof body.scheduledAt === "number" ? body.scheduledAt : undefined,
             model: typeof body.model === "string" ? body.model : undefined,
+            terminal: body.terminal === true && body.mode === "edit",
             gate: Boolean(body.gate),
             memory: body.memory !== false,
             attachments: Array.isArray(body.attachments) ? body.attachments : undefined,

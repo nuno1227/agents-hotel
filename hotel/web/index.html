@@ -358,11 +358,27 @@
     </div>
   </dialog>
 
+  <dialog id="command-modal" class="native-modal" aria-labelledby="command-title">
+    <div class="modal-box">
+      <h2 id="command-title" class="panel-title">Permitir este comando uma vez?</h2>
+      <p id="command-project" class="confirm-path"></p>
+      <pre id="command-details"></pre>
+      <p id="command-error" role="alert"></p>
+      <div class="row-actions">
+        <button id="command-deny" class="btn-ghost" autofocus>Recusar</button>
+        <button id="command-allow" class="btn-primary">Permitir uma vez</button>
+      </div>
+    </div>
+  </dialog>
   <dialog id="confirm-edit-modal" class="native-modal" aria-labelledby="confirm-edit-title">
     <div class="modal-box small">
       <div id="confirm-edit-title" class="panel-title">Autorizar agentes neste projeto</div>
-      <p class="modal-desc">Os agentes poderão ler, editar arquivos e rodar comandos no computador trabalhando em:</p>
+      <p class="modal-desc" id="edit-description">Confira a pasta antes de iniciar.</p>
       <div id="confirm-edit-project" class="confirm-path"></div>
+      <div id="terminal-choice" hidden>
+        <label class="exec-check"><input id="use-terminal" type="checkbox"> Usar terminal e rede nesta rodada</label>
+        <p class="modal-desc">Desenvolvimento poderá executar comandos fora do ambiente restrito. O Hotel pedirá sua decisão quando o Antigravity solicitar permissão. Use apenas em projetos confiáveis.</p>
+      </div>
       <label class="exec-check" style="margin:10px 0 14px"><input id="confirm-edit-remember" type="checkbox" checked /> Não perguntar novamente neste projeto</label>
       <div class="row-actions">
         <button id="btn-cancel-confirm-edit" class="btn-ghost flex1" type="button">Cancelar</button>

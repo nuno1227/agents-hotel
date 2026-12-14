@@ -34,3 +34,33 @@ test("Hotel usa a API do hospedeiro sem CLI e preserva a conversa principal", as
     expect(calls).toEqual(["pai/torre-engenheiro","pai/torre-revisor"])
   } finally { rmSync(root, {recursive:true,force:true}) }
 })
+
+
+test.skipIf(process.platform !== "win32")("reabrir a IDE com outra caixa na unidade recupera tarefas e memória do projeto certo", async () => {
+  const { TorreManager, appendMemory } = await import("./torre-engine")
+  const { writeFileSync } = await import("node:fs")
+  const { createHash } = await import("node:crypto")
+  const root = mkdtempSync(join(tmpdir(), "hotel-reopen-"))
+  try {
+    const project = join(root, "Portfolio")
+    mkdirSync(project)
+    const old = project[0].toLowerCase() + project.slice(1)
+    const runs = join(root, "torre", "runs")
+    mkdirSync(runs, {recursive:true})
+    for (const [id, dir] of [["old",old], ["other",project+"-other"]]) {
+      writeFileSync(join(runs, id+".json"), JSON.stringify({id,project:dir,active:false,steps:{}}))
+    }
+    const key = createHash("sha1").update(old).digest("hex").slice(0,12)
+    const memory = join(root, "torre", "memory", key)
+    mkdirSync(memory, {recursive:true})
+    writeFileSync(join(memory,"analista.md"), "## histórico antigo")
+    const hotel = new TorreManager(root, undefined, {initialProject:project})
+    const state = hotel.statePayload([], [])
+    expect(state.graph_runs.map(r => r.id)).toEqual(["old"])
+    expect(state.memory.analista).toEqual(["histórico antigo"])
+    appendMemory(hotel.memoryDir, hotel.getProject(), "analista", "outra etapa", "ok")
+    expect(hotel.statePayload([], []).memory.analista).toHaveLength(2)
+  } finally {
+    rmSync(root, {recursive:true, force:true})
+  }
+})

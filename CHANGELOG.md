@@ -1,5 +1,24 @@
 # Novidades do Agents Hotel
 
+## 0.8.7
+
+- Quando vários setores começam juntos, o elevador para em cada andar e os personagens entram nas salas um por vez. Os agentes continuam trabalhando em paralelo.
+- O painel acompanha cada parada. Com movimento reduzido, os personagens aparecem diretamente nas salas.
+
+## 0.8.6
+
+- Ao reabrir um projeto no Windows, o Hotel reconhece a mesma pasta mesmo quando a letra da unidade muda entre maiúscula e minúscula. O histórico volta a aparecer.
+
+## 0.8.5
+
+- No Antigravity, o modo Editar original permite habilitar o terminal para uma rodada imediata e responder às solicitações de comando do CLI.
+- Tarefas mostra a revisão pendente no progresso e permite preparar uma nova verificação.
+- As verificações do projeto encontram o Bun mesmo quando ele está fora do PATH.
+
+## 0.8.4
+
+- O Hotel abre na pasta da janela da IDE. Em uma janela com várias pastas, usa a do arquivo ativo ou a primeira da lista quando nenhum arquivo pertence a elas.
+
 ## 0.8.3
 
 - A aba **Agents Hotel** no painel inferior abre o hotel com a vila, o elevador e os modelos da IDE. Para acompanhar as sessões no escritório antigo, use **Agents Hotel: Monitor clássico** na paleta de comandos.

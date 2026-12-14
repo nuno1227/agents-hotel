@@ -5,6 +5,9 @@ const TOWER_H = 348;
 const FLOOR_TOP = 29;
 const FLOOR_STEP = 34;
 const FLOOR_COUNT = 8;
+const DOOR_TIME = 0.18;
+const WALK_IN_TIME = 0.78;
+const STOP_TIME = DOOR_TIME + WALK_IN_TIME + 0.12;
 const TOWER_LEFT = 28;
 const TOWER_RIGHT = 135;
 
@@ -186,7 +189,7 @@ function hashId(str) {
 }
 
 export class OfficeCanvas {
-  constructor(canvas, { onEnterFloor, onSelectAgent }) {
+  constructor(canvas, { onEnterFloor, onSelectAgent, onLiftChange }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onEnterFloor = onEnterFloor;
@@ -206,6 +209,10 @@ export class OfficeCanvas {
     this.elapsed = 0;
     this.run = null;
     this.squad = null;
+    this.onLiftChange = onLiftChange;
+    this.waiting = new Map();
+    this.dispatched = new Set();
+    this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.chefeCast = Math.floor(Math.random() * 15);
     this._chefe = {
       x: 156,
@@ -256,25 +263,55 @@ export class OfficeCanvas {
   }
 
   setRun(run) {
-    if (!run || !run.active) {
-      this.run = null;
+    if (run?.id !== this.run?.id || !run?.active) {
+      this.waiting.clear();
+      this.dispatched.clear();
       this.squad = null;
-      this.sessions = this._normalizeSessions(this._rawSessions);
-      this._syncActors();
-      return;
-    }
-    const entries = Object.entries(run.steps || {});
-    const running = entries.find(([, s]) => s.status === "running");
-    const lastDone = entries.findLast(([, s]) => s.status === "done");
-    const role = (running || lastDone)?.[0] || "maestro";
-    if (!this.squad) {
-      this.squad = { floor: role, from: "lobby", t0: this.elapsed };
-    } else if (this.squad.floor !== role) {
-      this.squad = { floor: role, from: this.squad.floor, t0: this.elapsed };
     }
     this.run = run;
     this.sessions = this._normalizeSessions(this._rawSessions);
     this._syncActors();
+    if (!run?.active) return;
+
+    // Track the step, not its temporary session ID, across status refreshes.
+    const active = new Map();
+    if (run.planning) active.set("maestro", {role:"maestro", person:this.sessions[0]});
+    for (const [role, step] of Object.entries(run.steps || {})) {
+      if (step.status !== "running") continue;
+      const workers = (step.workers || []).filter(worker => worker.status === "running");
+      for (const entry of workers.length ? workers : [step]) {
+        const key = entry === step ? role : role + ":" + entry.idx;
+        const person = this.sessions.find(s => s.tripKey === key && s.tripRun === run.id);
+        if (person) active.set(key, {role, person});
+      }
+    }
+    for (const key of this.waiting.keys()) {
+      if (!active.has(key)) this.waiting.delete(key);
+    }
+    for (const [key, {role, person}] of active) {
+      const floor = this.groupOf(person);
+      const trip = {key, role, floor, id:person.id};
+      if (this.waiting.has(key) || !this.dispatched.has(key)) this.waiting.set(key, trip);
+    }
+    this.dispatched = new Set(active.keys());
+    this._advanceLift(false);
+  }
+
+  _advanceLift(notify = true) {
+    const instant = this.reducedMotion.matches || document.documentElement.hasAttribute("data-oc-static");
+    const current = this.squad;
+    if (current?.unloading && !instant && this.elapsed - current.t0 < current.travel + STOP_TIME) return;
+    if (current) current.unloading = false;
+    if (!this.waiting.size) return;
+    const next = instant ? [...this.waiting.values()].at(-1) : this.waiting.values().next().value;
+    if (instant) this.waiting.clear();
+    else this.waiting.delete(next.key);
+    const from = current?.floor || "lobby";
+    const order = Object.keys(this.floors).filter(role => role !== "lobby").concat("lobby");
+    const distance = Math.abs(order.indexOf(from) - order.indexOf(next.floor));
+    const travel = instant ? 0 : Math.min(0.96, 0.32 + distance * 0.12);
+    this.squad = {...next, from, travel, t0:this.elapsed, unloading:!instant};
+    if (notify) this.onLiftChange?.();
   }
 
   cycleChefeCast() {
@@ -667,6 +704,7 @@ export class OfficeCanvas {
         ? this.targetZoom : this.zoom + gap * (1 - Math.exp(-22 * dt));
     }
     this.elapsed += dt;
+    if (this.squad?.unloading || this.waiting.size) this._advanceLift();
 
     if (this.role === "maestro") {
       const chefe = this.sessions[0];
@@ -847,7 +885,10 @@ export class OfficeCanvas {
     }
 
     const journey=this.squad ? this.elapsed-this.squad.t0 : Infinity;
-    const rider=this.squad && this.sessions.find(s=>this.groupOf(s)===this.squad.floor && s.status==="trabalhando");
+    const trip = this.squad;
+    const rider = trip?.unloading && this.sessions.find(s => s.id === trip.id);
+    const atDoor = trip ? journey - trip.travel : Infinity;
+    let walkingActor;
     floorEntries.forEach(([role, [label, color]], i) => {
       const ft = ty + (FLOOR_TOP + i * FLOOR_STEP) * baseScale;
       const midY = ft + 16 * baseScale;
@@ -892,11 +933,13 @@ export class OfficeCanvas {
         const py = ty + (FLOOR_TOP + i * FLOOR_STEP + 29) * baseScale;
         const sp = baseScale >= 2.8 ? 3 : baseScale >= 1.8 ? 2 : 1;
         let drawX = px;
-        if (s === rider && journey < 1.65) {
-          if (journey < .9) return;
-          const t=(journey-.9)/.75;
-          drawX=px+(tx+162*baseScale-px)*(1-t);
-          this._drawActorFrame(idx,LEFT,[0,1,2,1][Math.floor(t*12)%4],drawX,py,sp);
+        if (this.waiting.get(s.tripKey)?.id === s.id) return;
+        if (s === rider && atDoor < DOOR_TIME + WALK_IN_TIME) {
+          if (atDoor < DOOR_TIME) return;
+          const t = (atDoor - DOOR_TIME) / WALK_IN_TIME;
+          const start = Math.round(tx + 154 * baseScale) + 9 * Math.max(1, Math.round(baseScale));
+          drawX = start + (px - start) * t;
+          walkingActor = {idx, frame:[0,1,2,1][Math.floor(t*12)%4], x:drawX, y:py, sp};
         } else if (s.status === "trabalhando") {
           const f = 3 + Math.floor(this.elapsed * 3.5 + idx) % 2;
           this._drawActorFrame(idx, UP, f, drawX, py, sp);
@@ -976,7 +1019,7 @@ export class OfficeCanvas {
       const order = floorEntries.map(([r]) => r);
       const toIdx = Math.max(0, order.indexOf(this.squad.floor));
       const fromIdx = Math.max(0, order.indexOf(this.squad.from));
-      const rawT = Math.min(1, Math.max(0, (this.elapsed - this.squad.t0) / 0.9));
+      const rawT = trip.unloading ? Math.min(1, journey / trip.travel) : 1;
       const ease = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
       const curIdx = fromIdx + (toIdx - fromIdx) * ease;
       const moving = rawT < 1;
@@ -1058,15 +1101,31 @@ export class OfficeCanvas {
       ctx.beginPath();
       ctx.rect(gx, gy, gw, gh);
       ctx.clip();
-      if (moving && rider) this._drawActorFrame(riderIdx, DOWN, 1, sx + cw / 2, cy - 2 * u, sp);
+      const nextRider = this.waiting.values().next().value;
+      const center = sx + cw / 2;
+      const aboard = rider && atDoor < DOOR_TIME;
+      if (nextRider) {
+        const nextCast = this.cast.get(nextRider.id) ?? 0;
+        this._drawActorFrame(nextCast, DOWN, 1, center + (aboard ? 3 * u : 0), cy - 2 * u, sp);
+      }
+      if (aboard) {
+        this._drawActorFrame(riderIdx, DOWN, 1, center - (nextRider ? 3 * u : 0), cy - 2 * u, sp);
+      }
       ctx.restore();
 
       // Barra de latão na frente da janela
       ctx.fillStyle = "#d8a254";
-      ctx.fillRect(gx, cy - 7 * u, gw, u);
+      const opening = trip.unloading ? Math.max(0, Math.min(1, atDoor / DOOR_TIME,
+        (STOP_TIME - atDoor) / DOOR_TIME)) : 0;
+      const gap = Math.round(opening * gw);
+      ctx.fillRect(gx + gap, cy - 7 * u, gw - gap, u);
+      if (opening > 0) {
+        ctx.fillStyle = "#ffd394";
+        ctx.fillRect(sx, cy - u, cw, u);
+        ctx.fillRect(gx + gap - u, gy, u, gh);
+      }
 
-      const arriveAge = this.elapsed - this.squad.t0;
-      if (!moving && arriveAge < 2.8) {
+      if (!moving && trip.unloading) {
         const arrFt = ty + (FLOOR_TOP + toIdx * FLOOR_STEP) * baseScale;
         ctx.fillStyle = "rgba(255,172,78,0.16)";
         ctx.fillRect(tx + TOWER_LEFT * baseScale, arrFt + 2 * baseScale, (TOWER_RIGHT - TOWER_LEFT) * baseScale, 28 * baseScale);
@@ -1078,8 +1137,11 @@ export class OfficeCanvas {
           ctx.fillText(floorTitle, sx+cw+8, arrFt+19*baseScale, 120);
         }
       }
+      if (walkingActor) {
+        const {idx, frame, x, y, sp} = walkingActor;
+        this._drawActorFrame(idx, LEFT, frame, x, y, sp);
+      }
     }
-
   }
 
   // Paint the landscape once per viewport. Only the lights move between frames.
