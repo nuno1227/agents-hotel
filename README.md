@@ -6,11 +6,11 @@
 
 [Baixar extensão para VS Code e Antigravity](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Abrir pelo terminal](#pelo-terminal) · [Baixar NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe)
 
-[![Agents Hotel 1.3.2 à noite, com onze andares, cafeteria e descanso.](docs/hotel-131-predio.png)](docs/hotel-131-predio.png)
+[![Agents Hotel 1.4.0 ao entardecer com aviso de aprovação em outro projeto.](docs/hotel-140-predio.png)](docs/hotel-140-predio.png)
 
-*Agents Hotel 1.3.2 · Projeto de demonstração com um especialista extra no Estúdio.*
+*Agents Hotel 1.4.0 · Projeto de demonstração com um alerta de aprovação do hotel Estação.*
 
-[Ver a mesa-redonda](docs/hotel-132-mesa.png) · [Explorar a cidade](docs/hotel-131-cidade.png) · [Visitar a cafeteria](docs/hotel-131-cafe.png) · [Novidades](CHANGELOG.md)
+[Ver a mesa-redonda](docs/hotel-140-mesa.png) · [Explorar a cidade](docs/hotel-140-cidade.png) · [Visitar a cafeteria](docs/hotel-140-cafe.png) · [Novidades](CHANGELOG.md)
 
 </div>
 
@@ -29,11 +29,19 @@ A interface acompanha o tema do sistema ou da IDE. O cenário segue o horário l
 
 ## Novidades da extensão e do aplicativo independente
 
-![Cidade com quatro hotéis de projetos diferentes](docs/hotel-131-cidade.png)
+### Uma equipe por projeto
+
+Inicie um pedido no primeiro hotel. Em **Cidade**, abra outro projeto, escolha o modelo e envie um segundo pedido. O primeiro continua trabalhando enquanto o painel estiver aberto. Volte à cidade para acompanhar as janelas acesas, as etapas e as filas. Quando uma equipe precisar de você, clique no aviso para abrir o hotel certo.
+
+![Cidade com projetos simultâneos, filas e uma aprovação pendente](docs/hotel-140-cidade.png)
+
+A imagem mostra uma cidade de demonstração. Em **Cidade → Limite global**, escolha de 1 a 6 execuções em paralelo, com 3 por padrão. O limite vale para os hotéis da mesma instância. Cada alternativa de uma proposta ocupa uma vaga. Reduzir o limite preserva o trabalho em andamento. O consumo em tokens depende dos pedidos, modelos e agentes acionados.
+
+Cada pasta tem modelo selecionado, fila e histórico próprios. Uma edição direta bloqueia outra execução na mesma árvore de pastas. Projetos independentes podem editar em paralelo. Se um pedido aguardou na fila, confira as permissões antes de prosseguir com ações de terminal.
 
 Em **Prédio → Cidade**, escolha um dos últimos 24 projetos ou personalize a fachada. Na **Cafeteria** e no **Descanso**, as pausas são visuais e não consomem tokens.
 
-Para comparar alternativas antes de editar, abra **Cidade → Reunião → Preparar reunião**. Escreva a pauta e clique em **Iniciar**. Análise, Arquitetura e Planejamento compartilham três pareceres em modo de leitura, com consumo de IA.
+Para comparar alternativas antes de editar, abra **Cidade → Reunião → Reunião rápida**. Escreva a pauta e clique em **Iniciar**. Análise, Arquitetura e Planejamento compartilham três pareceres em modo de leitura, com consumo de IA.
 
 ### Mesa-redonda panorâmica
 
@@ -41,15 +49,15 @@ Análise, Arquitetura e Planejamento discutem duas alternativas em seis falas. A
 
 A sala acompanha a luz da cidade. O destaque indica quem fala e os cartões mostram o voto de cada agente. Exemplo de reunião simulada com placar de 2 a 1.
 
-![Mesa-redonda com votação](docs/hotel-132-mesa.png)
+![Mesa-redonda com votação](docs/hotel-140-mesa.png)
 
 ### Por dentro do hotel
 
-![Recepção](docs/hotel-131-recepcao.png)
+![Recepção](docs/hotel-140-recepcao.png)
 
-![Cafeteria](docs/hotel-131-cafe.png)
+![Cafeteria](docs/hotel-140-cafe.png)
 
-![Sala de descanso](docs/hotel-131-descanso.png)
+![Sala de descanso](docs/hotel-140-descanso.png)
 
 - **Comece pelo editor.** Selecione um trecho salvo ou em edição, clique com o botão direito e escolha **Agents Hotel: Perguntar sobre a seleção**. Confirme as linhas e a pasta. A seleção só acompanha o pedido quando você o envia.
 - **Veja o plano antes de gastar tokens.** Escreva o pedido, use **Shift + Enter** para quebrar linha e clique em **Plano**. A estimativa local mostra setores e modelo base. Uma revisão pode ser acrescentada conforme o risco ou o resultado das verificações.

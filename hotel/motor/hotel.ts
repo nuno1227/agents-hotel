@@ -22,13 +22,17 @@ export function conectar(host: Hotel, initialProject?: string) {
     const project = mgr.getProject()
     const {rows, models} = await host.snapshot(project)
     if (!sameProject(project,mgr.getProject())) throw new Error("Projeto alterado")
-    return mgr.statePayload(rows, models)
+    return {...mgr.statePayload(rows, models),cityStatus:mgr.cityStatus(),cityLimit:mgr.cityLimit}
   }
   return async (method: string, path: string, body: Record<string, unknown> = {}): Promise<unknown> => {
     const action = path.replace(/^\/_larpcode\/torre\//, "")
     if (method === "GET" && action === "state") return state()
     if (method !== "POST") throw new Error("Método inválido")
     switch (action) {
+      case "city-limit":
+        if(typeof body.limit!=="number")throw Error("Limite inválido.")
+        mgr.setCityLimit(body.limit)
+        return {limit:mgr.cityLimit}
       case "project":
         if (typeof body.path === "string" && body.path.trim()) mgr.setProject(await host.selectProject(body.path))
         return state()
@@ -85,6 +89,7 @@ export function conectar(host: Hotel, initialProject?: string) {
           return ({ ok: true, state: st })
       }
       case "model": {
+        if(typeof body.project==="string"&&!sameProject(body.project,mgr.getProject()))throw Error("Projeto alterado.")
         const saved = mgr.setModel(typeof body.model === "string" ? body.model : "")
         const st = await state()
         return ({ ok: true, model: saved, state: st })

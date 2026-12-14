@@ -1210,18 +1210,21 @@ function renderModels(current) {
   $("model-origin").hidden=state?.hotel?.source!=="antigravity";
 }
 
+let saveSequence=0;
 async function commitModel() {
-  const val = $("exec-model").value.trim();
-  $("exec-model").title = val || "Modelo padrão";
-  modelSaving = true;
+  const project=state.project,seq=++saveSequence;
+  const val=$("exec-model").value.trim();
+  $("exec-model").title=val||"Modelo padrão";
+  modelSaving=true;
   try {
-    const res = await api("/api/model", { method: "POST", body: JSON.stringify({ model: val }) });
-    if (res.state) applyState(res.state);
-    if ($("exec-model").value.trim() === val) modelDirty = false;
-  } catch (_) {
-    // mantém modelDirty para não perder o que o usuário digitou
-  } finally {
-    modelSaving = false;
+    const res=await api("/api/model",{method:"POST",body:JSON.stringify({model:val,project})});
+    if(seq!==saveSequence||project!==state.project)return;
+    if($("exec-model").value.trim()===val)modelDirty=false;
+    if(res.state?.project===project)applyState(res.state);
+  }catch(err){
+    if(seq===saveSequence)$("exec-error").textContent="Modelo não salvo. "+err.message;
+  }finally{
+    if(seq===saveSequence)modelSaving=false;
   }
 }
 
@@ -1317,8 +1320,10 @@ function addImageFiles(fileList) {
       $("exec-error").textContent = `Imagem '${file.name}' excede 8 MB.`;
       continue;
     }
+    const owner=state.project;
     const reader = new FileReader();
     reader.onload = () => {
+      if(owner!==state.project)return;
       if (typeof reader.result === "string" && pendingAttachments.length < 8) {
         pendingAttachments.push({ name: file.name || "imagem.png", dataUrl: reader.result });
         renderAttachments();
@@ -1418,6 +1423,7 @@ async function submitRequest() {
       method: "POST",
       body: JSON.stringify({ project, economy:$("economy").checked, continuationId:desk.continuationId||undefined, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
     });
+    if(project!==state.project){poll();return}
     if (res.run?.id && !res.run.queued) {
       selectedTaskId = res.run.id;
       taskFilter = "all";
@@ -2016,6 +2022,12 @@ function showCommand(request) {
 }
 
 function applyState(next) {
+  if(next.project!==state?.project){
+    ++saveSequence;modelDirty=false;modelSaving=false;
+  }else{
+    next.cityStatus??=state?.cityStatus;
+    next.cityLimit??=state?.cityLimit;
+  }
   if(!Object.hasOwn(next,"commandRequest") && !next.hotel && next.project===state?.project)next.commandRequest=state?.commandRequest;
   showCommand(next.commandRequest);
   next.hotel??=state?.hotel;
@@ -2151,7 +2163,7 @@ poll().finally(() => {
   setTimeout(() => arrival.remove(), 300);
 });
 function scheduleUpdate(){
-  const busy=state?.graph_runs?.some(run=>run.active)||state?.commandRequest;
+  const busy=state?.graph_runs?.some(run=>run.active)||state?.commandRequest||state?.cityStatus?.some(h=>h.active);
   setTimeout(async()=>{ await poll(); scheduleUpdate() },busy?1000:document.hidden?12000:state?.models_loading||!state?1200:3000);
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});

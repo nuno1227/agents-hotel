@@ -333,7 +333,17 @@ export function setupDesk({api, office, state, roleName, poll, selectTask, reset
     }
     if(incoming){previewSelection(incoming);incoming=null}
   }
+  let otherAlerts=new Map();
   function sync(next){
+    if(next.cityStatus){
+      const alerts=new Map();
+      for(const h of next.cityStatus){
+        if(!h.attention||h.path===next.project)continue;
+        alerts.set(h.path,h.attention);
+        if(otherAlerts.get(h.path)!==h.attention)notify("city");
+      }
+      otherAlerts=alerts;
+    }
     $("extra-folder-label").hidden=next.hotel?.source!=="antigravity";
     if(project!==next.project){
       seen.clear();

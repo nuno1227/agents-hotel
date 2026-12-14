@@ -232,7 +232,7 @@ const host:Hotel={
       let used=job.model
       const res=await execute(used).catch(async error=>{
         job.signal.throwIfAborted()
-        const fallback=backupFor(used,desk.backup,models,started||(!agy && (job.permissions.edit==="allow"||!!row.reply_data)),error)
+        const fallback=backupFor(used,desk.backup,agy?models:[...projectModels.get(projectKey(project))||[]],started||(!agy && (job.permissions.edit==="allow"||!!row.reply_data)),error)
         if(!fallback)throw error
         used=fallback
         return execute(used)
@@ -351,6 +351,10 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
         }
       }
       if(key==="state"||key==="project"){
+        for(const pending of requests.values()){
+          const entry=result.cityStatus.find((h:{path:string})=>projectKey(h.path)===projectKey(pending.project))
+          if(entry)entry.attention="Aprovar comando"
+        }
         if(key==="project" && result.floors)for(const [id,p] of Object.entries(prefs.value.profiles) as [string,any][]){
           if(id.startsWith("extra-"))result.floors[id]=[p.name||"Estúdio","#78d4cc"]
         }

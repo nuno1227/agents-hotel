@@ -38,9 +38,8 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       if(dialog.open)dialog.close();
       project=state.project;city=[];page=0;office.pan=null;
     }
-    if(state.city)city=state.city;
-    if(page>=city.length)page=0;
-    office.property=city.find(h=>h.path===project)||{};
+    syncCity(state);
+    office.property=city.find(h=>same(h.path))||{};
     const now=new Date();
     const sky=office.sky=world(now,office.weather,project);
     office.residents=roster(state,now.getTime());
@@ -75,6 +74,99 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
   q("header button").onclick=()=>dialog.close();
   $("district-open").onclick=()=>open();
   const name=h=>h.sign||h.path.split(/[\\/]/).filter(Boolean).pop()||h.path;
+  // Keep the selector mounted during polling so a progress update never closes it.
+  const dashboard=node("section","");
+  dashboard.className="city-dashboard";
+  dashboard.innerHTML='<div><strong></strong><small>Limite de pedidos em paralelo em toda a cidade</small></div><label>Limite global<select class="input" aria-label="Limite de pedidos simultâneos na cidade"></select></label>';
+  const limit=dashboard.querySelector("select"),counter=dashboard.querySelector("strong");
+  for(let n=1;n<=6;n++)limit.add(new Option(n===1?"1 pedido":n+" pedidos",String(n)));
+  const decisions=node("aside","");
+  decisions.className="city-decisions";
+  decisions.setAttribute("aria-label","Hotéis que precisam de você");
+  nav.after(decisions,dashboard);
+  const notice=node("div","");
+  notice.id="city-alert";
+  notice.setAttribute("role","status");
+  const review=button("",()=>{open();decisions.querySelector("button")?.focus()});
+  notice.append(review);
+  notice.hidden=dashboard.hidden=true;
+  document.querySelector(".masthead")?.after(notice);
+  const keyOf=path=>/^(?:[a-z]:[\\/]|\\\\)/i.test(path)?path.replaceAll("\\","/").replace(/\/+$/,"").toLowerCase():path;
+  const same=path=>keyOf(path)===keyOf(project);
+  let statuses=new Map(),alertKey="",switching=false;
+  limit.onchange=async()=>{
+    if(limit.disabled)return;
+    const previous=get().cityLimit;
+    limit.disabled=true;
+    try{
+      const result=await api("/api/city-limit",{method:"POST",body:JSON.stringify({limit:Number(limit.value)})});
+      limit.value=String(result.limit);
+      message.textContent="Limite salvo. Os pedidos em andamento continuam até o fim.";
+      await poll();
+    }catch(e){limit.value=String(previous);message.textContent=e.message}
+    finally{limit.disabled=false}
+  };
+  function syncCity(state){
+    statuses=new Map((state.cityStatus||[]).map(s=>[keyOf(s.path),s]));
+    const known=new Map((state.city||[]).map(h=>[keyOf(h.path),h]));
+    // A busy hotel can outlive its spot in the recent-project list.
+    for(const [id,s] of statuses)if(!known.has(id))known.set(id,{path:s.path,floors:10});
+    city=[...known.values()];
+    if(page>=city.length)page=0;
+    let active=0,queued=0;
+    const waiting=[];
+    for(const [id,s] of statuses){
+      active+=s.active;
+      queued+=s.queued;
+      if(s.attention&&!same(s.path))waiting.push([known.get(id),s.attention]);
+    }
+    counter.textContent=active+" em andamento · "+queued+" na fila";
+    if(state.cityLimit&&!limit.disabled&&limit.value!==String(state.cityLimit))limit.value=String(state.cityLimit);
+    const title=waiting.length?"Cidade · !"+waiting.length:active?"Cidade · "+active:"Cidade";
+    const toggle=$("district-open");
+    if(toggle.textContent!==title)toggle.textContent=title;
+    toggle.classList.toggle("city-waiting",!!waiting.length);
+    const key=JSON.stringify(waiting);
+    if(key===alertKey)return;
+    alertKey=key;
+    decisions.replaceChildren();
+    notice.hidden=!waiting.length;
+    if(!waiting.length)return;
+    review.textContent=waiting.length===1?name(waiting[0][0])+" · "+waiting[0][1]+"  →":waiting.length+" hotéis precisam de você · Ver pendências →";
+    for(const [hotel,reason] of waiting){
+      const jump=button("",()=>visit(hotel,true));
+      jump.title=hotel.path;
+      jump.append(node("strong",name(hotel)),node("span",reason),node("b","Abrir →"));
+      decisions.append(jump);
+    }
+  }
+  function renderLots(){
+    const hotels=city.slice(page,page+5);
+    lots.style.setProperty("--count",hotels.length||1);
+    for(const [i,h] of hotels.entries()){
+      const s=statuses.get(keyOf(h.path));
+      const b=button("",()=>visit(h,!!s?.attention));
+      b.className="city-lot";b.append(node("span",name(h)));
+      b.style.left=(i+.5)/hotels.length*100+"%";
+      b.title=h.path;
+      b.setAttribute("aria-current",String(same(h.path)));
+      if(s&&(s.active||s.queued||s.attention)){
+        const badge=node("span","");
+        badge.className="city-signal";
+        badge.dataset.kind=s.attention?"attention":s.active?"busy":"queue";
+        const text=s.attention?"Sua vez":s.active?(s.total?s.done+"/"+s.total+" etapas":"Iniciando"):"Fila · "+s.queued;
+        badge.append(node("strong",text));
+        const bar=node("i","");
+        if(s.total&&s.active)bar.style.setProperty("--progress",Math.min(100,s.done*100/s.total)+"%");
+        else if(s.active&&!s.attention)bar.className="pending";
+        badge.append(bar);
+        const info=[name(h),s.attention,text,s.active?s.active+" em andamento":"",s.queued?s.queued+" na fila":""].filter(Boolean).join(" · ");
+        b.title=info+"\n"+h.path;b.setAttribute("aria-label",info);
+        b.append(badge);
+      }
+      lots.append(b);
+    }
+  }
   function compose(team){
     dialog.close();
     $("exec-team").value=team;
@@ -86,14 +178,21 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     $("exec-team").dispatchEvent(new Event("input",{bubbles:true}));
     $("exec-prompt").focus();
   }
-  async function visit(h){
-    if(h.path===project){dialog.close();return}
+  async function visit(h,review=false){
+    if(switching)return;
+    switching=true;
     try{
-      const from=project;
-      if(!await flush()||from!==project)return;
-      const next=await api("/api/project",{method:"POST",body:JSON.stringify({path:h.path})});
-      office.enterFloor(null);dialog.close();apply(next);poll();
+      if(!same(h.path)){
+        const from=project;
+        if(!await flush()){message.textContent="Confira o rascunho e as permissões antes de trocar de hotel.";return}
+        if(from!==project)return;
+        const next=await api("/api/project",{method:"POST",body:JSON.stringify({path:h.path})});
+        office.enterFloor(null);apply(next);poll();
+      }
+      dialog.close();
+      if(review&&same(h.path)&&get().graph_runs?.some(r=>r.active&&r.awaiting))$("btn-needs-you").click();
     }catch(e){message.textContent=e.message}
+    finally{switching=false}
   }
   canvas.onclick=e=>{
     if(tab==="cafe"||tab==="rest"){
@@ -117,7 +216,9 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     people=office.residents.filter(p=>tab==="lobby"||tab==="style"?p.id==="maestro":
       tab==="meeting"?meeting?.roles.includes(p.id):p.room===tab);
     // The concierge and barista are scenery. They never create sessions or calls.
-    const key=JSON.stringify([tab,page,city,people,round?.active,state.graph_runs?.[0]?.id,meeting?.run.id,meeting?.title,meeting?.roles,meeting?.run.awaiting?.wave]);
+    dashboard.hidden=tab!=="city"||!state.cityLimit;
+    dialog.classList.toggle("city-still",!!office.still);
+    const key=tab==="city"?JSON.stringify([tab,page,city,state.cityStatus]):JSON.stringify([tab,page,city,people,round?.active,state.graph_runs?.[0]?.id,meeting?.run.id,meeting?.title,meeting?.roles,meeting?.run.awaiting?.wave]);
     if(key===lastKey||tab==="style"&&lastKey)return;
     lastKey=key;
     for(const id in buttons)buttons[id].setAttribute("aria-pressed",String(tab===id));
@@ -125,14 +226,9 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
     q("header strong").textContent=tab==="city"?"Vale dos hotéis":labels[tab];
     main.replaceChildren();lots.replaceChildren();
     if(tab==="city"){
-      city.slice(page,page+5).forEach((h,i)=>{
-        const left=(i+.5)/Math.min(5,city.length-page)*100;
-        const b=button(name(h),()=>visit(h));
-        b.style.left=left+"%";b.title=h.path;b.setAttribute("aria-current",String(h.path===project));
-        lots.append(b);
-      });
+      renderLots();
       if(page)main.append(button("‹ Anteriores",()=>{page-=5;refresh()}));
-      main.append(node("small",city.length+" de até 24 projetos recentes · Escolha um hotel para abrir a pasta."));
+      main.append(node("small",(city.length? (page+1)+"–"+Math.min(page+5,city.length)+" de "+city.length+" · ":"")+"Escolha um hotel para abrir a pasta."));
       if(page+5<city.length)main.append(button("Mais ›",()=>{page+=5;refresh()}));
       main.append(button("Abrir projeto…",()=>{dialog.close();$("btn-project").click()}));
     }else if(tab==="style"){
@@ -191,7 +287,10 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       ctx.fillStyle="#ca8868";ctx.fillRect(0,128,w,4);
       ctx.fillStyle="#846070";ctx.fillRect(0,150,w,2);
       for(let i=0;i<24;i++){ctx.fillStyle="#f5c997";ctx.fillRect(i*18,142,7,1)}
-      hotels.forEach((hotel,i)=>cityBlock(ctx,hotel,(i+.5)*w/hotels.length,128,t,hotel.path===project));
+      const reserved=!preview&&hotels.some(hotel=>statuses.has(keyOf(hotel.path)));
+      const tallest=Math.max(1,...hotels.map(hotel=>Math.min(14,hotel.floors)*8+32));
+      const scale=Math.min(1,(reserved?79:119)/tallest);
+      hotels.forEach((hotel,i)=>cityBlock(ctx,hotel,(i+.5)*w/hotels.length,128,t,same(hotel.path),preview?null:statuses.get(keyOf(hotel.path)),scale));
       const x=Math.floor((t*24)%(w+26))-20;
       ctx.fillStyle="#ff985e";ctx.fillRect(x,137,16,4);ctx.fillRect(x+3,134,9,3);
       ctx.fillStyle="#221a34";ctx.fillRect(x+2,140,3,3);ctx.fillRect(x+11,140,3,3);

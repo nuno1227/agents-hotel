@@ -20,11 +20,9 @@
 #district footer:empty {display:none}
 #district .skyline {position:relative;overflow:auto;scrollbar-width:thin}
 #district canvas {image-rendering:pixelated;display:block;width:100%;height:auto}
-#district .skyline:has(.lots button:nth-child(3)) canvas {min-width:520px}
+#district .skyline:has(.lots button:nth-child(3)) canvas {min-width:530px}
 #district .lots {position:absolute;inset:0;pointer-events:none}
-#district .lots:has(button:nth-child(3)) {min-width:520px}
-#district .lots button {pointer-events:auto;position:absolute;transform:translateX(-50%);bottom:3%;font-size:12px;background:#211928ef;color:#ffeccd;border:1px solid #ffdbaf47;max-width:19%;text-overflow:ellipsis;overflow:hidden}
-#district .lots button[aria-current=true],#district .lots button:hover {background:#ffcd87;color:#322030}
+#district .lots:has(button:nth-child(3)) {min-width:530px}
 #district-open.discussion::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffa95c;margin-right:4px}
 @media(max-width:620px){#district header,#district nav,#district main{padding-inline:12px}#district header strong{font-size:15px}#district button{padding:6px 9px}#district header small{font-size:10px}#district-open{order:-1}}
 @media(prefers-reduced-motion:no-preference){#district[open]{animation:district-in .32s cubic-bezier(.19,.86,.29,1)}@keyframes district-in{from{opacity:0;transform:translateY(10px) scale(.97)}}}
@@ -57,3 +55,39 @@
 #round-table [role=alert]:empty {display:none}
 @media(max-width:540px){#round-table:not([hidden]){padding:0 12px 14px}#round-table .score strong{flex-basis:100%}}
 @media(prefers-reduced-motion:no-preference){#round-table details[open] p{animation:district-in .2s ease-out}}
+
+/* The alert sits in the app's flex layout. It never covers the canvas or prompt. */
+#city-alert:not([hidden]) {display:flex;flex:none;justify-content:center;padding:3px 10px;background:#422638;color:#ffe0b0}
+#city-alert button {max-width:100%;padding:4px 12px;overflow:hidden;text-overflow:ellipsis;color:inherit;font-weight:600;font-size:12px;white-space:nowrap}
+#district-open.city-waiting {color:#392333;background:#ffca89}
+#district .city-decisions:not(:empty) {display:grid;gap:4px;margin:0 16px 10px;max-height:21vh;overflow:auto}
+#district .city-decisions button {display:flex;gap:10px;align-items:center;background:#472938;color:#ffe9cd;padding:10px 12px;max-width:100%;min-width:0}
+#district .city-decisions button:hover {background:#61374b}
+#district .city-decisions strong,#district .city-decisions span {overflow:hidden;text-overflow:ellipsis;max-width:45%;min-width:0}
+#district .city-decisions b {margin-left:auto;color:#ffca89;font-size:12px}
+#district .city-dashboard:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-block:1px solid var(--border)}
+#district .city-dashboard strong {display:block;font-size:14px;margin-bottom:3px}
+#district .city-dashboard label {flex:none;display:flex;align-items:center;gap:10px;color:var(--muted)}
+#district .city-dashboard select {font-weight:600;min-width:105px;width:auto;padding:7px 10px;border-radius:9px}
+#district .lots .city-lot {position:absolute;top:0;bottom:0;width:calc(100% / var(--count));max-width:none;overflow:visible;display:flex;align-items:center;justify-content:center;pointer-events:auto;background:none;border:0;padding:0;transform:translateX(-50%);color:#ffeccd;height:auto}
+#district .lots .city-lot>span {position:absolute;bottom:3%;display:block;background:#211928f5;border:1px solid #ffdbaf47;border-radius:10px;padding:7px 10px;max-width:93%;text-overflow:ellipsis;overflow:hidden;pointer-events:auto;color:#ffeccd}
+#district .lots .city-lot[aria-current=true]>span:first-child,#district .lots .city-lot:hover>span:first-child {background:#ffcd87;color:#322030}
+#district .lots .city-lot:focus-visible {outline:none}
+#district .lots .city-lot:focus-visible>span {outline:2px solid white;outline-offset:2px}
+#district .lots .city-lot .city-signal {top:3%;bottom:auto;padding:5px 9px 6px;font:600 11px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;min-width:min(80px,90%);text-align:center}
+#district .city-signal {--lamp:#ffbf74}
+#district .city-signal[data-kind=attention] {--lamp:#ff9aaf}
+#district .city-signal[data-kind=queue] {--lamp:#b3cbff}
+#district .city-signal strong::before {content:"";display:inline-block;width:5px;height:5px;margin:0 5px 2px 0;border-radius:50%;background:var(--lamp);box-shadow:0 0 6px var(--lamp)}
+#district .city-signal i {display:block;overflow:hidden;margin-top:5px;background:#ffffff26;border-radius:4px;height:3px}
+#district .city-signal i::before {content:"";display:block;height:100%;background:var(--lamp);width:var(--progress,0)}
+@media(prefers-reduced-motion:no-preference){
+  #district:not(.city-still) .city-signal .pending::before {width:36%;animation:city-start 1.5s ease-in-out infinite alternate}
+  @keyframes city-start {to{transform:translateX(178%)}}
+}
+@media(max-width:540px){
+  #district .city-dashboard:not([hidden]) {padding:8px 12px}
+  #district .city-dashboard label {flex-direction:column;gap:2px}
+  #district .city-dashboard strong {font-size:12px}
+  #district .city-dashboard small {font-size:11px}
+}

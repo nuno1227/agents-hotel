@@ -1066,6 +1066,18 @@ function toolAction(input: unknown) {
   if (/\b(Get-ChildItem|ls|dir|readdir)\b/i.test(command)) return "Consulta às pastas"
 }
 
+// Resolve aliases, including directory junctions, before comparing write roots.
+function cityPath(folder:string):string {
+  let root=path.resolve(folder)
+  try { root=realpathSync.native(root) } catch { /* A scheduled folder may be offline. */ }
+  return process.platform==="win32" ? root.toLowerCase() : root
+}
+
+function overlapsCityPath(a:string,b:string) {
+  const inside=(root:string,file:string)=>file.startsWith(root.endsWith(path.sep)?root:root+path.sep)
+  return a===b || inside(a,b) || inside(b,a)
+}
+
 export class TorreManager {
   availableModel?: (model:string, project?:string) => boolean
   native?: NativeRunner
@@ -1099,7 +1111,9 @@ export class TorreManager {
   private readonly spawnFn: SpawnFn
   private readonly stopGraceMs: number
   private project: string
-  private model: string
+  private readonly hotelModels = new Map<string,string>()
+  private get model() { return this.hotelModels.get(cityPath(this.project)) ?? "" }
+  private reservedRoot = ""
   private cliModels: string[] = []
   private modelsLoading = false
   private activeRun: TorreRun | null = null
@@ -1112,8 +1126,8 @@ export class TorreManager {
   private recovery = new Map<string, QueuedTask>()
   private scheduled = new Map<string, QueuedTask>()
   private wake?: ReturnType<typeof setTimeout>
-  private applying = false
-  private queueErrors: string[] = []
+  private applying = ""
+  private queueErrors: {project:string;message:string}[] = []
 
   private lanes = new Map<string, TorreManager>()
   private siblings?: () => TorreRun[]
@@ -1142,7 +1156,14 @@ export class TorreManager {
         // Keep the saved project if the IDE folder cannot be accessed.
       }
     }
-    this.model = typeof saved.model === "string" ? saved.model.trim() : ""
+    if (typeof saved.cityLimit==="number" && Number.isInteger(saved.cityLimit) && saved.cityLimit>=1 && saved.cityLimit<=6)
+      this.flightLimit=saved.cityLimit
+    if (isRecord(saved.hotelModels)) {
+      for (const [folder,model] of Object.entries(saved.hotelModels))
+        if (typeof model==="string") this.hotelModels.set(folder,model)
+    } else if (typeof saved.model==="string" && saved.model.trim()) {
+      this.hotelModels.set(cityPath(savedProj||this.project),saved.model.trim())
+    }
   }
 
   private readState(): Record<string, unknown> {
@@ -1181,13 +1202,13 @@ export class TorreManager {
       throw new Error("Pasta do projeto não encontrada.")
     }
     this.project = resolved
-    this.writeState({ project: resolved })
+    this.writeState({ project: resolved, hotelModels:Object.fromEntries(this.hotelModels) })
     return resolved
   }
 
   setModel(model: string): string {
-    this.model = (model || "").trim()
-    this.writeState({ model: this.model })
+    this.hotelModels.set(cityPath(this.project),(model || "").trim())
+    this.writeState({hotelModels:Object.fromEntries(this.hotelModels)})
     return this.model
   }
 
@@ -1412,7 +1433,7 @@ export class TorreManager {
       memory: listMemory(this.memoryDir, this.project),
       queue: [...this.queue, ...this.scheduled.values()].filter(t => sameProject(t.project, this.project)),
       recovery: [...this.recovery.values()].filter(t => sameProject(t.project, this.project)),
-      queue_errors: this.queueErrors.slice(-10),
+      queue_errors: this.queueErrors.filter(e=>e.project===this.project).slice(-10).map(e=>e.message),
     }
   }
 
@@ -1442,11 +1463,92 @@ export class TorreManager {
     }
   }
 
-  canUndo() { return !this.applying && this.lanes.size===0 }
+  canUndo() { return !this.applying && ![...this.lanes.values()].some(l=>overlapsCityPath(cityPath(this.project),l.reservedRoot)) }
 
-  private fits(mode: string, count: number) {
-    return !this.applying && this.lanes.size + count <= 3 && (!this.lanes.size ||
-      (mode !== "edit" && ![...this.lanes.values()].some(l => l.activeRun?.mode === "edit")))
+  private flightLimit = 3
+  get cityLimit() { return this.flightLimit }
+
+  setCityLimit(value: number) {
+    if (!Number.isInteger(value) || value < 1 || value > 6)
+      throw Error("Escolha de 1 a 6 execuções simultâneas.")
+    this.flightLimit = value
+    this.writeState({cityLimit:value})
+    // Never abort work already in flight when the user lowers the limit.
+    this.drain()
+    return value
+  }
+
+  cityStatus() {
+    const hotels = new Map<string,{path:string;active:number;queued:number;done:number;total:number;attention:string}>()
+    const hotel = (project:string) => {
+      const key = cityPath(project)
+      let status = hotels.get(key)
+      if (!status) {
+        status = {path:project,active:0,queued:0,done:0,total:0,attention:""}
+        hotels.set(key,status)
+      }
+      return status
+    }
+    for (const task of this.queue) {
+      const status = hotel(task.project)
+      status.queued++
+      if ((task.bestOf ?? 1)>this.cityLimit) status.attention="Aumente o limite para liberar as alternativas."
+    }
+    for (const lane of this.lanes.values()) {
+      const run = lane.activeRun
+      if (!run?.active) continue
+      const status = hotel(run.project)
+      status.active++
+      if (run.team==="__round__") {
+        status.total += 6
+        status.done += run.discussion?.filter(t=>t.role!=="user").length ?? 0
+      } else {
+        const steps = Object.values(run.steps)
+        status.total += steps.length
+        status.done += steps.filter(step=>step.status==="done").length
+      }
+      if (run.awaiting) status.attention = run.team==="__round__" ? "Sua vez de falar" : "Aguardando aprovação"
+    }
+    return [...hotels.values()]
+  }
+
+  private selectedLane(id?:string) {
+    const lanes = [...this.lanes.values()].filter(l=>l.project===this.project)
+    return id ? lanes.find(l=>l.activeRun?.id===id) : lanes.length===1 ? lanes[0] : undefined
+  }
+
+  private fits(mode:string, count:number, project=this.project) {
+    if (this.lanes.size+count > this.cityLimit) return false
+    const root = cityPath(project)
+    if (this.applying && overlapsCityPath(root,this.applying)) return false
+    for (const lane of this.lanes.values()) {
+      const run = lane.activeRun
+      if (!run) continue
+      if ((mode==="edit" || run.mode==="edit") && overlapsCityPath(root,lane.reservedRoot)) return false
+      if (run.workspace && overlapsCityPath(root,cityPath(run.workspace))) return false
+    }
+    return true
+  }
+
+  private hasPending(project:string) {
+    return this.queue.some(task=>task.project===project)
+  }
+
+  // Keep arrival order within a hotel. An occupied hotel must not stall
+  // another hotel with work that fits the remaining budget.
+  private nextTaskIndex() {
+    const checked = new Set<string>()
+    return this.queue.findIndex(item=>{
+      if (checked.has(item.project)) return false
+      checked.add(item.project)
+      if (item.routine && [...this.lanes.values()].some(l=>l.activeRun?.routine===item.routine)) return false
+      return this.fits(item.mode,item.bestOf ?? 1,item.project)
+    })
+  }
+
+  private reportQueueError(error:unknown, project=this.project) {
+    this.queueErrors.push({project,message:String(error)})
+    this.queueErrors=this.queueErrors.slice(-100)
   }
 
   restoreAgenda() {
@@ -1504,7 +1606,7 @@ export class TorreManager {
       if (interrupted.length) this.persistAgenda()
       for (const run of interrupted) this.saveRun(run)
       this.tick()
-    } catch (e) { this.queueErrors.push(String(e)) }
+    } catch (e) { this.reportQueueError(e) }
   }
 
   private validateModels(model:string, roles:string[], available = this.availableModel) {
@@ -1531,7 +1633,7 @@ export class TorreManager {
 
   private resume(id:string, available = this.availableModel) {
     const run=this.previousRun(id)
-    if (!this.fits(run.mode,1) || this.queue.length)
+    if (!this.fits(run.mode,1) || this.hasPending(this.project))
       throw Error("Aguarde a equipe liberar uma vaga para retomar esta rodada.")
     if (run.applied || run.finished_at || run.planning) throw Error("A rodada já foi finalizada.")
     if (run.workspace && (!sameProject(run.workspace,path.resolve(this.runsDir,"work-"+run.id)) ||
@@ -1597,7 +1699,7 @@ export class TorreManager {
     const due = Math.min(...[...this.scheduled.values()].filter(t => !t.paused).map(t => t.scheduledAt!))
     if (Number.isFinite(due)) {
       this.wake = setTimeout(() => {
-        try { this.tick() } catch (e) { this.queueErrors.push(String(e)) }
+        try { this.tick() } catch (e) { this.reportQueueError(e) }
       }, Math.max(0,Math.min(60000,due-Date.now())))
       this.wake.unref()
     }
@@ -1634,18 +1736,16 @@ export class TorreManager {
 
   private drain() {
     while (this.queue.length) {
-      const item = this.queue[0]
-      if (!this.fits(item.mode, item.bestOf ?? 1)) return
-      if (item.routine && [...this.lanes.values()].some(l=>l.activeRun?.routine===item.routine)) return
-      this.queue.shift()
+      const index=this.nextTaskIndex()
+      if (index<0) return
+      const [item]=this.queue.splice(index,1)
       const previous = this.project
       try {
         this.project = item.project
         this.startRun({...item, requestId:item.id, terminal:false}, true)
       } catch (err) {
         if (!item.routine) this.recovery.set(item.id,item)
-        this.queueErrors.push(String(err))
-        this.queueErrors = this.queueErrors.slice(-20)
+        this.reportQueueError(err,item.project)
       } finally {
         this.project = previous
         this.persistAgenda()
@@ -1717,7 +1817,9 @@ export class TorreManager {
     }
     if (!["edit","read","propose"].includes(mode) || ![1,2,3].includes(count) || (count > 1 && mode !== "propose"))
       throw new Error("Best-of-N aceita 2 ou 3 alternativas no modo Proposta.")
-    if (input.scheduledAt !== undefined || (!fromQueue && this.queue.length) || !this.fits(mode, count)) {
+    if (count>this.cityLimit && input.scheduledAt===undefined)
+      throw Error("Aumente o limite da cidade para executar todas as alternativas.")
+    if (input.scheduledAt !== undefined || (!fromQueue && this.hasPending(this.project)) || !this.fits(mode, count)) {
       if (input.terminal) throw new Error("Para autorizar o terminal, inicie uma rodada imediata com a equipe livre.")
       const item: QueuedTask = {
         integration, routine:input.routine, economy:input.economy === true,
@@ -1748,7 +1850,7 @@ export class TorreManager {
       this.queue.push(item)
       if (input.recovered && input.requestId) this.recovery.delete(input.requestId)
       this.persistAgenda()
-      return { queued: true, position: this.queue.length, id: item.id }
+      return { queued: true, position: this.queue.filter(t=>t.project===this.project).length, id: item.id }
     }
 
     const planning = team === "__chefe__"
@@ -1787,8 +1889,7 @@ export class TorreManager {
   }
 
   retryGraph(runId: string, role: string, available = this.availableModel) {
-    if (this.applying) throw new Error("Integração em andamento.")
-    if (this.lanes.size) throw new Error("Já existe uma execução em andamento.")
+    if (!this.fits("edit",1) || this.hasPending(this.project)) throw new Error("Aguarde uma vaga livre neste projeto.")
     const run = this.graphHistory(this.project).find((r) => r.id === runId)
     if(run?.team==="__round__")throw Error("Inicie outra mesa para rever a votação.")
     if (!run || !Object.hasOwn(run.steps, role)) throw new Error("Etapa não encontrada neste projeto.")
@@ -1844,7 +1945,7 @@ export class TorreManager {
 
   approveGraph(decision: string, note = "", id?: string): void {
     if (!this.finished) {
-      const lane = id ? this.lanes.get(id) : this.lanes.size === 1 ? [...this.lanes.values()][0] : undefined
+      const lane = this.selectedLane(id)
       if (!lane) throw new Error("Selecione a execução para aprovar.")
       return lane.approveGraph(decision, note)
     }
@@ -1858,7 +1959,7 @@ export class TorreManager {
 
   stopRun(id?: string): TorreRun | { active: false } {
     if (!this.finished) {
-      const lane = id ? this.lanes.get(id) : this.lanes.size === 1 ? [...this.lanes.values()][0] : undefined
+      const lane = this.selectedLane(id)
       return lane?.stopRun() ?? { active: false }
     }
     this.checks.abort()
@@ -1894,7 +1995,7 @@ export class TorreManager {
   async applyRun(id: string, project = this.project) {
     const runs = this.graphHistory(project)
     const run = runs.find(r => r.id === id)
-    if (this.applying || [...this.lanes.values()].some(l => l.activeRun?.mode === "edit"))
+    if (this.applying || [...this.lanes.values()].some(l => l.activeRun?.mode === "edit" && overlapsCityPath(cityPath(project),l.reservedRoot)))
       throw new Error("Aguarde a edição ou integração em curso.")
     if (!run || run.active || run.error || run.applied || !run.delivery?.ok || !run.delivery.digest ||
       run.steps.revisor?.verdict !== "approve" || run.mode !== "propose" || run.integration === "manual")
@@ -1906,7 +2007,7 @@ export class TorreManager {
     const sameBase = async () => run.folderHash ? !existsSync(path.join(project,".git")) :
       (await git(project,"rev-parse","HEAD")).trim() === run.baseCommit
     const release=claimFiles(project,[],{tree:true})
-    this.applying = true
+    this.applying = cityPath(project)
     try {
       run.report = "Verificando integração…"
       this.saveRun(run)
@@ -1940,7 +2041,7 @@ export class TorreManager {
       run.report = String(error).slice(0,1200)
       throw error
     } finally {
-      this.applying = false
+      this.applying = ""
       release()
       this.saveRun(run)
       this.processIntegrations()
@@ -1952,7 +2053,7 @@ export class TorreManager {
     const next = this.integrations.shift()
     if (!next) return this.drain()
     void this.applyRun(next.id, next.project).catch(e => {
-      this.queueErrors.push(String(e))
+      this.reportQueueError(e,next.project)
       this.processIntegrations()
     })
   }
@@ -1977,6 +2078,7 @@ export class TorreManager {
     if (run.variant) lane.siblings = () => this.graphHistory(run.project)
       .filter(other => other.id !== run.id && other.variant?.group === run.variant?.group)
     lane.project = run.project
+    lane.reservedRoot = cityPath(run.project)
     lane.resolveCli = () => this.resolveCli()
     this.lanes.set(run.id, lane)
     lane.finished = () => {

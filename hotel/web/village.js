@@ -79,9 +79,16 @@ export function venue(c,kind,x,y,scale,t,width=108){
   }
   c.restore();
 }
-export function cityBlock(c,hotel,x,base,t,active){
+export function cityBlock(c,hotel,x,base,t,active,status,scale=1){
   const [light,mid,dark,white]=palettes[hotel.facade]||palettes.amber,p=pixels(c);
   const n=seed(hotel.path),floors=Math.min(14,hotel.floors),top=base-8*floors-12;
+  const busy=status?.active>0;
+  c.save();
+  // Reserve sky for the live badge, even when extra floors have been added.
+  c.translate(0,base*(1-scale));c.scale(1,scale);
+  if(busy){
+    for(let i=1;i<=4;i++)p("#ffd68b14",x-18-i*3,top-i*3,36+i*6,base-top+i*3);
+  }
   p("#21183091",x-25,base,50,3);
   p(dark,x-18,top,36,base-top);p(mid,x-17,top,29,base-top-1);
   for(let j=0;j<floors;j++){
@@ -90,7 +97,9 @@ export function cityBlock(c,hotel,x,base,t,active){
     for(let i=0;i<5;i++){
       const a=x-15+i*7;
       p(dark,a,y+3,5,5);
-      p((n+i+j*3)%5<3?white:"#524159",a+1,y+3,3,4);
+      const glow=(n+i+j*3+Math.floor(t*1.5))%9;
+      p(busy?(glow<2?"#ffbb5e":"#fff8c8"):(n+i+j*3)%5===0?white:"#524159",a+1,y+3,3,4);
+      if(busy)p("#ffdb7155",a,y+2,5,6);
       if(hotel.decor==="flowers"||hotel.decor==="ivy")p(hotel.decor==="ivy"?"#5aa27b":"#ff7d8d",a,y+6,5,2);
     }
   }
@@ -119,6 +128,7 @@ export function cityBlock(c,hotel,x,base,t,active){
   for(const a of [x-25,x+22]){
     p("#50313a",a,base-10,2,11);p("#254448",a-3,base-12,8,8);p("#48765a",a-2,base-15,6,8);p("#93b774",a-2,base-14,3,4);
   }
+  c.restore();
 }
 export function sprite(c,img,idx,x,y,dir,frame,scale=1){
   if(img?.naturalWidth)c.drawImage(img,frame*16,(4*idx+dir)*32,16,32,Math.round(x-8*scale),Math.round(y-32*scale),16*scale,32*scale);

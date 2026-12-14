@@ -1,5 +1,13 @@
 # Novidades do Agents Hotel
 
+## 1.4.0
+
+- Execuções simultâneas em projetos independentes, seleção de modelo e fila por pasta.
+- Cidade com progresso por prédio, iluminação de atividade e atalhos para decisões pendentes.
+- Limite de 1 a 6 execuções por instância. O padrão é 3.
+- Proteção contra edições sobrepostas na mesma pasta, em subpastas e em caminhos equivalentes.
+- Trocas de hotel descartam respostas atrasadas da seleção de modelo anterior.
+
 ## 1.3.2
 
 - Sala panorâmica com vista da cidade, poltronas e iluminação quente.

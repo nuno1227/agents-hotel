@@ -30,6 +30,7 @@ exports.bridge = function(ctx) {
     ready = false;
     view.onDidDispose(() => { if (panel === view.webview) { panel = undefined; ready = false; selection = undefined; } });
     const notices = {
+      city:"Outro hotel precisa de você. Abra Cidade para ver a pendência.",
       permission:"Um agente aguarda autorização para um comando.",
       gate:"A equipe aguarda sua aprovação.",
       complete:"Pedido concluído.",
@@ -46,7 +47,7 @@ exports.bridge = function(ctx) {
       const hotelOrigin = "${origin}";
       window.addEventListener("message", event => {
         if (event.source === frame.contentWindow && event.origin === hotelOrigin) {
-          if (["ready","permission","gate","complete","review"].includes(event.data?.kind))
+          if (["ready","city","permission","gate","complete","review"].includes(event.data?.kind))
             ide.postMessage({kind:event.data.kind});
         } else if (event.data?.kind === "selection" && event.source !== frame.contentWindow) {
           frame.contentWindow.postMessage(event.data,hotelOrigin);
