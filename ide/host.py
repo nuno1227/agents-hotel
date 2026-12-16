@@ -34,6 +34,10 @@ SELECT m.id, m.session_id, j.key, json_extract(j.value,'$.name'),
 """
 
 ART = Path(__file__).resolve().parent / "art"
+if not ART.is_dir():
+    ART = Path(__file__).resolve().parent / "escritorio-web"
+if not ART.is_dir():
+    ART = Path(__file__).resolve().parent.parent / "escritorio-web"
 # Workspace args are accepted for compatibility but GambiarraInfinite sessions are global.
 token = secrets.token_urlsafe(28)
 cache, since = {}, 0

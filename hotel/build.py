@@ -1,12 +1,15 @@
 from pathlib import Path
+from runtime_files import RUNTIME
 import sys, os, shutil, tempfile, subprocess, zipfile
 root=Path(__file__).resolve().parents[1]
 runtime=Path(sys.executable).parent
-target=Path.home()/"Desktop"/"Instalar Agents Hotel.exe"
+import json
+version=json.loads((root/"ide/package.json").read_text(encoding="utf8"))["version"]
+target=Path.home()/"Desktop"/f"Instalar Agents Hotel {version}.exe"
 with tempfile.TemporaryDirectory() as temp:
     data=Path(temp)/"hotel.zip"
     with zipfile.ZipFile(data,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
-        for item in ["Agents Hotel.pyw","monitor.py","ide/host.py","ide/music_search.py","ide/presence.py","hotel/desktop.py","hotel/server.ts","hotel/antigravity.ts","hotel/preferences.ts","hotel/controls.ts","hotel/undo.ts","hotel/motor/locks.ts","hotel/motor/hotel.ts","hotel/motor/torre-engine.ts","hotel/README.md"]:
+        for item in ["Agents Hotel.pyw","monitor.py","ide/host.py","ide/music_search.py","ide/presence.py","hotel/README.md",*("hotel/"+file for file in RUNTIME)]:
             z.write(root/item,item)
         for folder in ["hotel/web","escritorio-web"]:
             for f in (root/folder).rglob("*"):

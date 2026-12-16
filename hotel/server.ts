@@ -1,3 +1,4 @@
+import { withVaultDefault } from "./obsidian"
 import { transient } from "./motor/quality"
 import { issue,backupFor,commandAllowed,publication } from "./controls"
 import { discover,runAntigravity } from "./antigravity"
@@ -34,8 +35,10 @@ const projectKey=(project:string)=>process.platform==="win32"?resolve(project).t
 const deskFile=(project:string)=>join(dataDir,"desk-"+createHash("sha256")
   .update(projectKey(project)).digest("hex")+".json")
 function readDesk(project:string){
-  try{return JSON.parse(readFileSync(deskFile(project),"utf8"))}
-  catch(e:any){if(e.code!=="ENOENT")throw e;return {}}
+  let saved={}
+  try{saved=JSON.parse(readFileSync(deskFile(project),"utf8"))}
+  catch(e:any){if(e.code!=="ENOENT")throw e}
+  return agy?withVaultDefault(dataDir,saved):saved as any
 }
 // Keep visited hotels separate from drafts and model preferences.
 const cityFile=join(dataDir,"cidade.json")
@@ -71,7 +74,13 @@ async function request(dir:string,path:string,body?:unknown,signal?:AbortSignal)
   return res.status===204 ? null : res.json()
 }
 let current = process.cwd()
-async function refresh(){
+// The Antigravity catalog belongs to the IDE. OpenCode providers depend on the project.
+let catalogPending:Promise<void> | undefined
+function refresh(){
+  if(!agy)return refreshCatalog()
+  return catalogPending ??= refreshCatalog().finally(()=>{catalogPending=undefined})
+}
+async function refreshCatalog(){
   if(agy){
     providers=["antigravity"]
     warning="Consultando modelos do Antigravity…"
@@ -136,7 +145,7 @@ const host:Hotel={
     if(!agy)return
     const desk=readDesk(project),scope=desk.extraFolder??(desk.autoVault?"vault":"")
     const docs=join(homedir(),"Documents")
-    return scope==="home"?homedir():scope==="documents"?docs:scope==="vault"?join(docs,"Obsidian Vault"):undefined
+    return scope==="home"?homedir():scope==="documents"?docs:(scope==="vault"||scope==="auto")?join(docs,"Obsidian Vault"):undefined
   },
   dataDir,refresh,availableModel:(id,project=current)=>agy?models.includes(id):
     !id||(projectKey(project)===projectKey(current)?models.includes(id):!!projectModels.get(projectKey(project))?.has(id)),
@@ -212,7 +221,7 @@ const host:Hotel={
       const projectNotes=job.remember && desk.notes
       const scope=desk.extraFolder ?? (desk.autoVault?"vault":"")
       const documents=join(homedir(),"Documents")
-      const sharedFolder=scope==="home"?homedir():scope==="documents"?documents:scope==="vault"?join(documents,"Obsidian Vault"):undefined
+      const sharedFolder=scope==="home"?homedir():scope==="documents"?documents:(scope==="vault"||scope==="auto")?join(documents,"Obsidian Vault"):undefined
       const extraDir=agy && project===job.cwd ? sharedFolder : undefined
       if(extraDir&&job.permissions.edit==="allow"&&extraDir!==job.lockedExtra)throw Error("A pasta compartilhada mudou. Reinicie a rodada.")
       if(extraDir && !existsSync(extraDir))throw Error("Pasta indisponível. Confira o acesso em Ajustes: "+extraDir)
@@ -221,7 +230,7 @@ const host:Hotel={
       if(agy && !models.includes(job.model))throw Error("Modelo fora do catálogo do Antigravity. Confira a seleção e o perfil do agente.")
       let started=false
       const execute=async (model:string)=>{
-        const res=agy?await runAntigravity({exe:agy,extraDir,cwd:job.cwd,signal:job.signal,model,
+        const res=agy?await runAntigravity({exe:agy,extraDir,autoVault:scope==="auto",cwd:job.cwd,signal:job.signal,model,
         confirmCommand: !desk.terminalBlocked && job.terminal && job.permissions.bash === "allow"
           ? details => {
             started=true
@@ -320,7 +329,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
         if(body.project!==current)throw Error("O projeto mudou. O rascunho não foi salvo.")
         const file=deskFile(current)
         const data={economy:body.economy===true,terminalBlocked:body.terminalBlocked===true,deployBlocked:body.deployBlocked===true,
-          backup:typeof body.backup==="string"?body.backup.slice(0,220):"",continuationId:String(body.continuationId||"").slice(0,64),extraFolder:["vault","documents","home"].includes(body.extraFolder)?body.extraFolder:"",draft:String(body.draft||""),spec:String(body.spec||""),
+          backup:typeof body.backup==="string"?body.backup.slice(0,220):"",continuationId:String(body.continuationId||"").slice(0,64),extraFolder:["auto","vault","documents","home"].includes(body.extraFolder)?body.extraFolder:"",draft:String(body.draft||""),spec:String(body.spec||""),
           notes:String(body.notes||"").slice(0,1200),
           weather:["rain","fog","stars","off","auto"].includes(body.weather)?body.weather:"auto",
           team:String(body.team||"").slice(0,120)}
@@ -336,7 +345,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       }
       if(key==="diagnostics"&&req.method==="GET"){
         const desk=readDesk(current)
-        const path=({vault:join(homedir(),"Documents","Obsidian Vault"),documents:join(homedir(),"Documents"),home:homedir()} as Record<string,string>)[desk.extraFolder]
+        const path=({auto:join(homedir(),"Documents","Obsidian Vault"),vault:join(homedir(),"Documents","Obsidian Vault"),documents:join(homedir(),"Documents"),home:homedir()} as Record<string,string>)[desk.extraFolder]
         return Response.json({runtime:Bun.version,provider:agy?"Antigravity":"OpenCode",catalog:models.length,
           warning,project:existsSync(current),folder:agy&&path?existsSync(path):null,
           backup:desk.backup?models.includes(desk.backup):null})
@@ -360,7 +369,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
         learned=prefs.value.learning===false?undefined:{
           project:projectKey(result.project),metrics:learnFromHistory(result.project,result.graph_runs)
         }
-        result.hotel={...prefs.value,providers,models,labels,suggestions:learned?.metrics.suggestions||[],...(agy?{source:"antigravity",provider:"antigravity"}:{})}
+        result.hotel={...prefs.value,providers,models,labels,suggestions:learned?.metrics.suggestions||[],...(agy?{source:"antigravity",provider:"antigravity",loadingModels:!!catalogPending}:{})}
         for(const [id,p] of Object.entries(prefs.value.profiles) as [string,any][]){
           if(id.startsWith("extra-"))result.floors[id]=[p.name||"Estúdio","#78d4cc"]
         }

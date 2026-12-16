@@ -5,10 +5,10 @@
 [hidden]#terminal-choice {display:none}
 /* Host colours for the Hotel, its floor editor and the IDE loading view. */
 html[data-hotel-kit=ink],body.vscode-dark,body.vscode-high-contrast {
-  --bg:#100e12;--surface:#19161b;--surface-2:#231f25;--field:#100e12;
-  --selected:#402d27;--border:#383038;--accent:#ffbd78;--action:#ffbd78;
-  --on-action:#111218;--text:#fff5e9;--danger:#ff9bac;--muted:#cfbfc1;
-  --hover:#30262c;--green:#f7d598;
+  --bg:#16181d;--surface:#101216;--surface-2:#202329;--field:#16181d;
+  --selected:#30343d;--border:#31353e;--accent:#ff9687;--action:#ff9687;
+  --on-action:#111218;--text:#f4f5f7;--danger:#ff9bac;--muted:#c7cbd3;
+  --hover:#292d35;--green:#a7d5ba;
   color-scheme:dark;
 }
 html[data-hotel-kit=cloud],body.vscode-light,body.vscode-high-contrast-light {

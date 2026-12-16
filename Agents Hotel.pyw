@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog,messagebox
 from contextlib import ExitStack
@@ -9,18 +10,24 @@ from hotel.desktop import start
 
 window=tk.Tk()
 window.title("Agents Hotel")
-window.configure(bg="#100e12",padx=24,pady=20)
+surface="#16181d"
+text="#f4f5f7"
+accent="#ff9687"
+window.configure(bg=surface,padx=24,pady=22)
 window.resizable(False,False)
+mark=tk.PhotoImage(file=str(Path(__file__).resolve().parent/"hotel/web/art/guest0.png")).zoom(2)
+window.iconphoto(True,mark)
+tk.Label(window,image=mark,bg=surface).pack()
 tk.Label(window,text="Agents Hotel",font=("Segoe UI Semibold",18),
-         fg="#fff5e9",bg="#100e12").pack()
+         fg=text,bg=surface).pack()
 label=tk.Label(window,text="Preparando o hotel…",font=("Segoe UI",10),
-               fg="#cfbfc1",bg="#100e12",pady=8)
+               fg="#c7cbd3",bg=surface,pady=9)
 label.pack()
 
-def action(text,command,primary=False):
-    tk.Button(window,text=text,command=command,width=30,pady=7,relief="flat",bd=0,
-              bg="#ffbd78" if primary else "#231f25",fg="#100e12" if primary else "#fff5e9",
-              activebackground="#402d27",activeforeground="#ffbd78",
+def action(title,command,primary=False):
+    tk.Button(window,text=title,command=command,width=31,pady=8,relief="flat",bd=0,
+              bg=accent if primary else "#24272f",fg=surface if primary else text,
+              activebackground="#343941",activeforeground=accent,
               font=("Segoe UI Semibold",10),cursor="hand2").pack(fill="x",pady=3)
 
 cancel=Event()
@@ -46,7 +53,9 @@ def ready():
     action("Monitor clássico",lambda:webbrowser.open(url.replace("/entrar/","/enter/")))
     def close():
         if messagebox.askyesno("Agents Hotel","Encerrar o hotel e interromper os agentes em execução?"):window.destroy()
-    action("Encerrar",close)
+    action("Encerrar serviço",close)
+    tk.Label(window,text="Pode minimizar esta janela enquanto os agentes trabalham.",
+             font=("Segoe UI",9),fg="#c7cbd3",bg=surface,wraplength=235,pady=8).pack()
     window.protocol("WM_DELETE_WINDOW",close)
     window.after(100,lambda:webbrowser.open(url))
 with ExitStack() as stack:

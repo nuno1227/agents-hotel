@@ -1,3 +1,5 @@
+import {basename} from "node:path"
+import {vaultHint} from "./obsidian"
 import {createInterface} from "node:readline"
 import {spawn,execFile} from "node:child_process"
 import {promisify} from "node:util"
@@ -13,7 +15,7 @@ export function catalog(stdout:string){
 }
 
 export async function discover(exe:string){
-  const result=await promisify(execFile)(exe,["models"],{windowsHide:true,timeout:30000,encoding:"utf8"})
+  const result=await promisify(execFile)(exe,["models"],{windowsHide:true,timeout:60000,encoding:"utf8"})
   return catalog(result.stdout)
 }
 
@@ -21,6 +23,7 @@ type Options={
   exe:string;cwd:string;model:string;signal:AbortSignal;edit:boolean;
   parts:{type:string;text?:string;url?:string;mime?:string}[];
   extraDir?:string
+  autoVault?:boolean
   confirmCommand?: (details: string) => Promise<boolean>
   system:string; progress:(parts:any[])=>void
 }
@@ -113,7 +116,7 @@ export async function runAntigravity(opts:Options){
     }
   })
   try{
-    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"1.7.0"}})
+    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"1.7.1"}})
     const session=await rpc("session/new",{cwd:opts.cwd,mcpServers:[]})
     sessionId=session.sessionId
     if(!sessionId||!session.models?.availableModels?.some((m:any)=>m.modelId===modelId))
@@ -121,7 +124,9 @@ export async function runAntigravity(opts:Options){
     await rpc("session/set_model",{sessionId,modelId})
     await rpc("session/set_mode",{sessionId,modeId:opts.edit?"accept-edits":"plan"})
     const prompt=opts.parts.map(p=>p.type==="text"?{type:"text",text:[opts.system,
+      opts.extraDir && opts.autoVault ? vaultHint({root:opts.extraDir,write:opts.edit},basename(opts.cwd)) :
       opts.extraDir && "Pasta disponível sob demanda: "+opts.extraDir+". Leia só o necessário. Edite ali apenas se solicitado.",
+      opts.edit && opts.autoVault && opts.extraDir && "A manutenção da nota do projeto faz parte deste pedido.",
       interactive ? "Edite apenas o que o pedido atual exigir. Use o terminal para validar o trabalho. Peça autorização para comandos e só publique se o pedido atual exigir. Relate as verificações, resultados e pendências com evidências." :
       opts.edit?"Edite apenas arquivos solicitados nas pastas disponíveis. Não execute comandos.":"Somente análise. Não edite arquivos nem execute comandos.",p.text].filter(Boolean).join("\n\n")}:
       {type:"image",mimeType:p.mime,data:p.url?.split(",")[1]})

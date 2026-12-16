@@ -44,7 +44,10 @@ export function claimFiles(root:string, files:Iterable<string>, options:{tree?:b
       for(const row of roots){
         if((options.tree && row.target===key && !row.ownRoot) ||
             (row.wholeTree && row.ownRoot && ancestors.has(row.target)))
-          throw Error("Outra execução do Hotel está editando uma pasta sobreposta. Aguarde o fim dessa etapa.")
+          {
+            const Conflict=folder===base?Error:SharedFolderBusy
+            throw new Conflict("Outra execução do Hotel está editando uma pasta sobreposta. Aguarde o fim dessa etapa.")
+          }
       }
       const addRoot=db.query("INSERT INTO roots VALUES(?,?,?,?)")
       for(const node of ancestors)addRoot.run(node,owner,Number(node===key),Number(!!options.tree))
@@ -68,5 +71,23 @@ export function claimFiles(root:string, files:Iterable<string>, options:{tree?:b
       }).immediate()
     }
     finally{db.close()}
+  }
+}
+
+class SharedFolderBusy extends Error {}
+
+// A shared Vault must not cause the second project to fail. Only queue
+// conflicts on the extra root. Project overlaps still fail immediately.
+export async function claimWriter(root:string,extra:string|undefined,signal:AbortSignal,log:(msg:string)=>void){
+  let waiting=false
+  for(;;){
+    signal.throwIfAborted()
+    try{return claimFiles(root,[],{tree:true,extra})}
+    catch(e){
+      if(!(e instanceof SharedFolderBusy))throw e
+      if(!waiting)log("Aguardando outra edição na pasta compartilhada.")
+      waiting=true
+      await Bun.sleep(400)
+    }
   }
 }

@@ -1,5 +1,12 @@
 # Novidades do Agents Hotel
 
+## 1.8.0
+
+- Navegação horizontal com projeto, equipe e pedido visíveis. Shift+Enter adiciona uma linha.
+- Equipes redesenha o grafo quando há mudanças. O painel consulta menos vezes o servidor quando ocioso.
+- O catálogo do Antigravity agrupa atualizações simultâneas e tolera inicialização mais lenta.
+- O instalador independente e o VSIX compartilham a lista dos módulos necessários.
+
 ## 1.7.0
 
 - Workspace com conversa, alterações, comparação de capturas, divisória ajustável e Estúdio de referências visuais.

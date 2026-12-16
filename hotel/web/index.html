@@ -13,11 +13,11 @@
   <script type="module" src="./adaptive.js"></script>
   <link rel="stylesheet" href="./controls.css">
   <link rel="stylesheet" href="./district.css">
-<link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./brain.css">
 <link rel="stylesheet" href="./journeys.css">
 <link rel="stylesheet" href="./workspace.css">
 <link rel="stylesheet" href="./pilot.css">
+  <link rel="stylesheet" href="./studio.css">
 </head>
 <body>
   <div id="hotel-arrival" role="status" hidden><strong>Agents Hotel</strong></div>
@@ -32,7 +32,7 @@
       <button type="button" id="btn-source-project" class="btn-ghost" hidden>Voltar ao original</button>
     </div>
     <nav class="tabs" aria-label="Navegação principal">
-      <button class="tab active" data-tab="predio"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 21V3h14v18M3 21h18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5"/></svg>Prédio</button>
+      <button class="tab active" aria-pressed="true" data-tab="predio"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 21V3h14v18M3 21h18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5"/></svg>Prédio</button>
       <button class="tab" data-tab="grafo"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a3 3 0 1 1-.01 0M5 15a3 3 0 1 1-.01 0M19 15a3 3 0 1 1-.01 0M12 9v3H5v3m7-3h7v3"/></svg>Equipes</button>
       <button class="tab" data-tab="tarefas"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 7l2 2 4-5m3 3h7M4 16l2 2 4-5m3 3h7"/></svg>Tarefas</button>
       <button class="tab" data-tab="atividade"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Atividade</button>
@@ -57,7 +57,7 @@
       <div class="predio-topbar">
         <button id="btn-back-tower" class="btn-ghost hidden">‹ Todas as áreas</button>
         <button id="district-open" class="btn-ghost" aria-haspopup="dialog" title="Cidade, espaços comuns e fachada">Cidade</button>
-        <span id="predio-status" class="predio-status">Carregando…</span>
+        <span id="predio-status" class="predio-status" title="Clique em um andar para entrar. Arraste para navegar.">Carregando…</span>
         <select id="hotel-floor" class="btn-ghost" aria-label="Ir para um andar"></select><div class="office-zoom" role="group" aria-label="Zoom do cenário">
           <button id="office-zoom-out" class="btn-ghost" aria-label="Diminuir zoom">−</button>
           <button id="office-zoom-reset" class="btn-ghost" aria-label="Restaurar zoom">100%</button>
@@ -111,7 +111,7 @@
       <aside id="service-lift" aria-label="Elevador de serviço">
         <header class="lift-header">
           <button id="lift-maestro" type="button" title="Entrar na sala do Maestro"><img src="./art/guest0.png" alt="Maestro"></button>
-          <div><h2>Elevador de serviço</h2><div id="lift-status" role="status"></div></div>
+          <div><h2>Equipe</h2><div id="lift-status" role="status"></div></div>
         </header>
         <section class="mission">
           <header><span id="mission-label"></span><span id="mission-count"></span></header>
@@ -132,6 +132,11 @@
             <button id="btn-gate-reject" class="btn-danger small" type="button">Recusar</button>
           </div>
         </div>
+        <div class="lift-start" hidden>
+          <strong>Sugestões em modo de leitura</strong>
+          <button type="button" data-intent="Explique a estrutura do projeto e os pontos de entrada. Não altere arquivos.">Conhecer o projeto</button>
+          <button type="button" data-intent="Revise as alterações locais e aponte possíveis regressões. Não altere arquivos.">Revisar mudanças</button>
+        </div>
         <div class="lift-actions">
           <button id="lift-transfer" class="btn-ghost" type="button" hidden>Repasse ↗</button>
           <button id="lift-responses" class="btn-ghost" type="button" disabled>Respostas ↗</button>
@@ -146,7 +151,7 @@
     <section id="view-grafo" class="view">
       <div class="grafo-toolbar">
         <div class="toolbar-group">
-          <span class="toolbar-label">Modelos:</span>
+          <span class="toolbar-label">Equipes prontas</span>
           <button class="btn-chip" data-preset="planejamento">Planejar</button>
           <button class="btn-chip" data-preset="desenvolvimento">Construir e revisar</button>
           <button class="btn-chip" data-preset="completo">Fluxo completo</button>
@@ -161,20 +166,20 @@
       <div class="grafo-body">
         <div class="grafo-canvas-wrap">
           <div class="graph-scroll" tabindex="0" role="region" aria-label="Área rolável do Grafo"><canvas id="graph-canvas"></canvas></div>
-          <div class="canvas-hint">Arraste nós para organizar · Puxe da porta direita para criar dependência · Clique num nó para editar</div>
+          <div class="canvas-hint">Arraste os cartões para organizar. Ligue os círculos para definir a ordem.</div>
         </div>
         <aside id="inspector-panel" class="inspector-panel">
           <div id="inspector-team">
             <div class="panel-title">Sua equipe</div>
             <p class="panel-sub">Salva em <code>.opencode/commands/</code> e configura <code>opencode.json</code>.</p>
-            <label class="field-label" for="team-name-input">Nome do time</label>
+            <label class="field-label" for="team-name-input">Nome da equipe</label>
             <input id="team-name-input" class="input" type="text" value="planejamento" />
             <div id="team-cmd-preview" class="cmd-preview">/time-planejamento</div>
             <label class="field-label">Fluxo atual</label>
             <div id="team-flow-summary" class="flow-summary">—</div>
             <button id="btn-save-team" class="btn-primary full">Salvar e copiar comando</button>
             <div id="team-feedback" class="feedback" role="status"></div>
-            <button id="btn-layout-graph" class="btn-ghost full">Reorganizar nós</button>
+            <button id="btn-layout-graph" class="btn-ghost full">Organizar equipe</button>
             <div class="divider"></div>
             <label class="field-label" for="saved-teams-select">Abrir equipe salva</label>
             <select id="saved-teams-select" class="input"></select>
@@ -268,7 +273,7 @@
         </div>
         <div class="atividade-grid">
           <div>
-            <div class="section-heading">Por andar (clique para abrir)</div>
+            <div class="section-heading">Atividade por andar</div>
             <table class="clean-table">
               <thead>
                 <tr><th>Área</th><th>Em atividade</th><th>Sessões</th></tr>
@@ -317,12 +322,12 @@
         <button id="btn-attach" class="btn-ghost small" type="button" title="Anexar imagens (ou cole com Ctrl+V / arraste aqui)" aria-label="Anexar imagens"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11-9 9a6 6 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
         <textarea id="exec-prompt" class="exec-input" rows="1" aria-label="Pedido" title="Enter para enviar · Shift+Enter para nova linha" placeholder="O que você quer fazer?"></textarea>
         <button id="forecast-btn" type="button" class="btn-ghost" title="Prévia do plano de execução">Plano</button>
-        <button id="options-toggle" title="Ajustes e agenda" type="button" class="btn-ghost" onclick="document.getElementById('run-options').showModal()">Ajustes</button>
+        <button id="options-toggle" title="Ajustes e agenda" type="button" class="btn-ghost" aria-haspopup="dialog" aria-controls="run-options">Ajustes</button>
         <button id="btn-run" class="btn-primary">Iniciar</button>
         <button id="btn-stop" class="btn-danger hidden">Parar</button>
       </div>
       <div class="request-tools">
-        <select id="exec-team" class="exec-select" title="Equipe"></select>
+        <select id="exec-team" class="exec-select" title="Equipe" aria-label="Equipe"></select>
         <div class="model-picker">
           <span hidden id="model-origin">Antigravity</span>
           <select id="exec-model" aria-label="Modelo da execução"><option value="">Modelo padrão</option></select>
@@ -333,7 +338,7 @@
           <option value="read" selected>Só analisar</option>
           <option value="propose">Propor em uma cópia</option>
         </select>
-        <button id="btn-toggle-log" aria-expanded="false" aria-controls="exec-log-drawer" class="btn-ghost small">Log</button>
+        <button title="Ver a saída da execução" id="btn-toggle-log" aria-expanded="false" aria-controls="exec-log-drawer" class="btn-ghost small">Log</button>
         <span id="exec-status" class="exec-status">Pronto</span>
       </div>
       <span id="exec-error" role="alert"></span>
@@ -342,7 +347,7 @@
   </footer>
 
   <dialog id="run-options" class="native-modal settings" aria-label="Ajustes da execução">
-    <h2>Ajustes da execução<button class="btn-ghost" aria-label="Fechar ajustes" onclick="this.closest('dialog').close()">×</button></h2>
+    <h2>Ajustes da execução<button class="btn-ghost" aria-label="Fechar ajustes" type="button" data-close-options>×</button></h2>
     <label>Como saber se ficou pronto?<textarea id="exec-spec" class="input" rows="3" placeholder="O que precisa funcionar na entrega?"></textarea></label>
     <label class="best-field">Alternativas
       <select id="exec-best" class="input" hidden aria-label="Alternativas" title="Cada alternativa usa uma vaga, com testes e revisão próprios, sem memória compartilhada">
@@ -382,11 +387,12 @@
     <label id="extra-folder-label">Acesso do Antigravity neste projeto
       <select id="extra-folder" class="input">
         <option value="">Somente o projeto</option>
-        <option value="vault">Obsidian Vault</option>
+        <option value="auto">Obsidian · consultar e atualizar automaticamente</option>
+        <option value="vault">Obsidian Vault · sob demanda</option>
         <option value="documents">Documents</option>
         <option value="home">Pasta do usuário</option>
       </select>
-      <small>O agente pode consultar a pasta escolhida quando necessário. Desenvolvimento pode editar arquivos nela em Editar original. O conteúdo consultado pode chegar ao modelo. Para outros locais, autorize o terminal na rodada.</small>
+      <small>No modo automático, o Hotel consulta notas relevantes e registra descobertas úteis em .md. Desenvolvimento pode editar arquivos nela em Editar original. O conteúdo consultado pode chegar ao modelo. Para outros locais, autorize o terminal na rodada.</small>
     </label>
     </details>
     <details id="health" class="control-center">
@@ -399,14 +405,14 @@
       <small>Selecione as notas em Documents → Obsidian Vault. Só os arquivos escolhidos serão lidos. O conteúdo segue com o pedido e fica no histórico local.</small>
     </label>
     <div id="vault-notes"></div>
-    <button class="btn-primary" onclick="this.closest('dialog').close()">Voltar ao pedido</button>
+    <button class="btn-primary" type="button" data-close-options>Voltar ao pedido</button>
   </dialog>
   <dialog id="routine-edit" class="native-modal settings" aria-label="Editar rotina">
     <h2>Editar rotina</h2>
     <label>Pedido<textarea class="input" rows="5" id="routine-text"></textarea></label>
     <div class="pair"><label>Próxima execução<input class="input" type="datetime-local" id="routine-at"></label><label>Frequência<select class="input" id="routine-repeat"></select></label></div>
     <small id="routine-error" role="alert"></small>
-    <div class="pair"><button class="btn-ghost" onclick="this.closest('dialog').close()">Cancelar</button><button class="btn-primary" id="routine-save">Salvar</button></div>
+    <div class="pair"><button class="btn-ghost" type="button" data-close-options>Cancelar</button><button class="btn-primary" id="routine-save">Salvar</button></div>
   </dialog>
 
   <!-- Modal Busca Global (Ctrl+K) -->

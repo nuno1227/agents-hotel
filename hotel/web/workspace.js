@@ -23,7 +23,7 @@ const captions={waiting:"Na fila",done:"Entregue",failed:"Falha",running:"Em cur
 const date=t=>new Date(t*1000).toLocaleString("pt-BR",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})
 
 export function setupWorkspace({api,get,selectTask,renderMarkdown}){
-  const tab=el("button","Workspace","tab")
+  const tab=el("button","Painel","tab")
   tab.type="button"
   tab.dataset.tab="workspace"
   tab.insertAdjacentHTML("afterbegin",'<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/></svg>')

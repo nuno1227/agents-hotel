@@ -4,6 +4,7 @@ const fmt=n=>n.toLocaleString("pt-BR");
 export function setupDirector({get,api,poll,apply,selectTask,flush}){
   const entry=el("button","Diretor","btn-ghost");
   entry.id="director-open";
+  entry.title="Diretor · projetos, entregas, fila e consumo";
   document.querySelector("#district-open").after(entry);
   const modal=el("dialog");modal.id="director";modal.setAttribute("aria-label","Modo Diretor");
   document.body.append(modal);

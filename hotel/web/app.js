@@ -140,11 +140,24 @@ async function api(url, opts = {}) {
 }
 
 let graphSized = false;
+function renderCurrentPanel() {
+  if (activeTab === "tarefas") renderTarefas();
+  if (activeTab === "atividade") renderAtividade();
+  if (activeTab === "grafo") {
+    renderSpecialistChips();
+    renderTeamSummary();
+  }
+}
+
 function switchTab(tab) {
   if (tab !== activeTab) sfx.play("click");
   activeTab = tab;
-  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".tab").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === tab);
+    b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
+  });
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+  if (state) renderCurrentPanel();
   if (tab === "grafo" && !graphSized) {
     graphSized = true;
     requestAnimationFrame(() => graph.autoLayout());
@@ -406,7 +419,10 @@ function summarizeRun(section, run, info) {
 function renderPredioUI() {
   $("office-zoom-reset").textContent = `${Math.round(office.zoom * 100)}%`;
   const chefeImg = document.querySelector("#lift-maestro img");
-  if (chefeImg) chefeImg.src = `./art/guest${office.chefeCast}.png`;
+  if (chefeImg && chefeImg.dataset.cast !== String(office.chefeCast)) {
+    chefeImg.dataset.cast = String(office.chefeCast);
+    chefeImg.src = `./art/guest${office.chefeCast}.png`;
+  }
   if (!state) return;
   renderLift();
   const role = office.role;
@@ -418,7 +434,7 @@ function renderPredioUI() {
     $("room-drawer").classList.add("hidden");
     $("predio-status").textContent = state.db_error
       ? state.db_error
-        : `${activeCount} em atividade · ${state.sessions.length} ${state.sessions.length === 1 ? "sessão" : "sessões"} · ${office.sky?.phase||"Hotel"} · Clique num andar para entrar`;
+        : `${activeCount} em atividade · ${state.sessions.length} ${state.sessions.length === 1 ? "sessão" : "sessões"} · ${office.sky?.phase||"Hotel"}`;
     return;
   }
 
@@ -608,6 +624,7 @@ document.querySelectorAll("[data-preset]").forEach((btn) => {
 $("team-name-input").addEventListener("input", renderTeamSummary);
 $("btn-deselect-node").addEventListener("click", () => {
   graph.selectedRole = null;
+  graph._wake();
   renderInspector(null);
 });
 $("btn-remove-node").addEventListener("click", () => {
@@ -1064,7 +1081,17 @@ function renderTarefas() {
     $("reader-title").textContent = taskFilter === "all" ? "Seu primeiro pedido" : "Nenhuma tarefa neste filtro";
     $("reader-tools").innerHTML = "";
     delete reader.dataset.session;
-    reader.textContent = taskFilter === "all" ? "Escreva um pedido na barra inferior para começar." : "Experimente outro filtro.";
+    reader.replaceChildren();
+    const empty = node("div", "task-empty");
+    const first = taskFilter === "all";
+    empty.append(node("p", "", first ? "Acompanhe o andamento, leia as entregas e retome etapas interrompidas aqui." : "Não encontramos pedidos com esse status."));
+    const action = node("button", "btn-ghost", first ? "Escrever pedido" : "Ver todas as tarefas");
+    action.onclick = () => {
+      if (first) $("exec-prompt").focus();
+      else document.querySelector('[data-filter="all"]')?.click();
+    };
+    empty.append(action);
+    reader.append(empty);
     $("btn-goto-floor").classList.add("hidden");
     $("btn-rerun").classList.add("hidden");
   }
@@ -1208,7 +1235,8 @@ function renderModels(current) {
   if(state.hotel?.smart&&!ids.includes(current))current="";
   if(src&&!state.hotel?.smart&&!ids.includes(current))current=src==="antigravity"?"":ids[0]||"";
   const labels=state?.hotel?.labels||{};
-  const key = JSON.stringify([src,ids,labels,state.hotel?.smart]);
+  const loading = !ids.length && !!state.hotel?.loadingModels;
+  const key = JSON.stringify([src,ids,labels,state.hotel?.smart,loading]);
   if (key !== modelKey) {
     const groups = new Map();
     for (const id of ids) {
@@ -1221,11 +1249,12 @@ function renderModels(current) {
       }
       groups.get(provider).append(new Option(labels[id]||id.slice(slash+1),id));
     }
-    picker.replaceChildren(new Option(state.hotel?.smart?"Automático":src?"Selecione um modelo":"Modelo padrão",""), ...groups.values());
+    picker.replaceChildren(new Option(loading?"Carregando modelos…":state.hotel?.smart?"Automático":src?"Selecione um modelo":"Modelo padrão",""), ...groups.values());
     modelKey = key;
   }
   if (picker.value !== current) picker.value = current;
-  picker.title = current || "Modelo padrão";
+  picker.disabled = loading;
+  picker.title = loading ? "Consultando o Antigravity…" : current || "Modelo padrão";
   $("model-origin").hidden=state?.hotel?.source!=="antigravity";
 }
 
@@ -1490,6 +1519,10 @@ async function changeRoutine(id,action,fields={}) {
     poll();
   } catch (e) { $(action==="edit"?"routine-error":"exec-error").textContent=e.message; }
 }
+$("options-toggle").addEventListener("click", () => $("run-options").showModal());
+for (const button of document.querySelectorAll("[data-close-options]")) {
+  button.addEventListener("click", () => button.closest("dialog").close());
+}
 $("run-options").addEventListener("input",updateAlternatives);
 function updateAlternatives() {
   const best = $("exec-best");
@@ -1511,10 +1544,31 @@ $("btn-stop").addEventListener("click", async () => {
   await api("/api/stop", { method: "POST", body: JSON.stringify({ id: state.run.id }) });
   poll();
 });
+function renderLog(run) {
+  const timing = (run.timings || []).map(m=>{
+    const ms = n=> n == null ? "—" : n+"ms"
+    return [m.tag,m.via,m.model || "", "total "+ms(m.total), "início CLI "+ms(m.spawn),
+      "sessão "+ms(m.session), "1º texto "+ms(m.first), "ferramentas "+ms(m.tools),
+      "janela de texto "+ms(m.last == null ? null : m.last-m.first), "espera "+ms(m.idle)].join(" · ")
+  })
+  if (run.route) timing.unshift("Fluxo "+run.route)
+  const output = [...timing,...(run.output_tail || [])].join("\n") || "Sem saída ainda.";
+  const log = $("exec-log-pre");
+  if (log.textContent !== output) {
+    const follow = log.clientHeight > 0 && log.scrollHeight - log.scrollTop - log.clientHeight < 6;
+    log.textContent = output;
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
+}
 function setLogOpen(open) {
   $("exec-log-drawer").classList.toggle("hidden", !open);
   $("btn-toggle-log").setAttribute("aria-expanded", String(open));
   if (!open) $("btn-toggle-log").focus({preventScroll:true});
+  else {
+    renderLog(state?.run || {});
+    const log = $("exec-log-pre");
+    log.scrollTop = log.scrollHeight;
+  }
 }
 $("btn-toggle-log").addEventListener("click", () => setLogOpen($("exec-log-drawer").classList.contains("hidden")));
 $("btn-close-log").addEventListener("click", () => setLogOpen(false));
@@ -1523,8 +1577,12 @@ window.addEventListener("keydown", event => {
       !$("exec-log-drawer").classList.contains("hidden")) setLogOpen(false);
 });
 
-function renderExecBar() {
-  if (!state) return;
+// Rebuilding an open select on every poll loses keyboard position on Windows.
+let teamOptionsKey;
+function syncTeamOptions() {
+  const key = JSON.stringify([state.project, state.floors, state.teams.map(team => team.name)]);
+  if (teamOptionsKey === key) return;
+  teamOptionsKey = key;
   const sel = $("exec-team");
   const hadOptions = sel.options.length > 0;
   const cur = sel.value;
@@ -1545,7 +1603,10 @@ function renderExecBar() {
 
   const savedSel = $("saved-teams-select");
   const curSaved = savedSel.value;
+  savedSel.disabled = !state.teams.length;
+  $("btn-load-team").disabled = $("btn-delete-team").disabled = savedSel.disabled;
   savedSel.innerHTML = "";
+  if (savedSel.disabled) savedSel.add(new Option("Nenhuma equipe salva", ""));
   for (const t of state.teams) {
     const opt = document.createElement("option");
     opt.value = t.name;
@@ -1554,6 +1615,10 @@ function renderExecBar() {
   }
   if ([...savedSel.options].some((o) => o.value === curSaved)) savedSel.value = curSaved;
 
+}
+function renderExecBar() {
+  if (!state) return;
+  syncTeamOptions();
   if (state.hotel?.source !== "antigravity" && state.project !== modelProject && !state.models_loading) {
     modelProject = state.project;
     $("btn-refresh-models").click();
@@ -1567,20 +1632,8 @@ function renderExecBar() {
   const busy = state.graph_runs.filter(r => r.active).length;
   $("btn-run").textContent = $("exec-at").value ? "Agendar" : (state.cityStatus?.some(h=>h.active)||isRunning) ? `Enviar (${state.cityStatus?.reduce((s,h)=>s+h.active,0)??busy}/${state.cityLimit??3})` : "Iniciar";
   $("btn-stop").classList.toggle("hidden", busy !== 1);
-  const timing = (run.timings || []).map(m=>{
-    const ms = n=> n == null ? "—" : n+"ms"
-    return [m.tag,m.via,m.model || "", "total "+ms(m.total), "início CLI "+ms(m.spawn),
-      "sessão "+ms(m.session), "1º texto "+ms(m.first), "ferramentas "+ms(m.tools),
-      "janela de texto "+ms(m.last == null ? null : m.last-m.first), "espera "+ms(m.idle)].join(" · ")
-  })
-  if (run.route) timing.unshift("Fluxo "+run.route)
-  const output = [...timing,...(run.output_tail || [])].join("\n") || "Sem saída ainda.";
-  const log = $("exec-log-pre");
-  if (log.textContent !== output) {
-    const follow = log.clientHeight > 0 && log.scrollHeight - log.scrollTop - log.clientHeight < 6;
-    log.textContent = output;
-    if (follow) log.scrollTop = log.scrollHeight;
-  }
+  if (!$("exec-log-drawer").classList.contains("hidden")) renderLog(run);
+  $("exec-status").title = "";
   if (isRunning) {
     $("exec-status").textContent = run.planning ? "Chefe montando a equipe…" : `Em andamento · ${describeRun(run).current || run.team || "Equipe"}…`;
     $("exec-status").style.color = "var(--green)";
@@ -1886,6 +1939,20 @@ function focusRun(runs){
     || runs.find(r=>r.active&&r.awaiting)||runs.find(r=>r.active&&r.id===selected)||runs.find(r=>r.active);
 }
 
+// Suggestions only prepare an empty draft, never replace a request or submit one.
+document.querySelector(".lift-start").addEventListener("click", event => {
+  const intent = event.target.closest("button")?.dataset.intent;
+  if (!intent) return;
+  const field = $("exec-prompt");
+  if (!field.value.trim()) {
+    $("exec-mode").value = "read";
+    $("exec-mode").dispatchEvent(new Event("change", {bubbles:true}));
+    field.value = intent;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  field.focus();
+});
+
 function renderLift() {
   syncLift();
   if (office.role) return;
@@ -1913,7 +1980,7 @@ function renderLift() {
     (count===1?"1 ativo":count+" ativos")+" · "+done+"/"+steps.length:"";
   $("mission-label").textContent = !run ? "Primeiro pedido" : run.active ? "Em andamento" : "Último pedido";
   $("mission-count").textContent = steps.length ? done + " / " + steps.length + " etapas" : "";
-  $("mission-text").textContent = run?.prompt || "Escreva um pedido abaixo para reunir a equipe.";
+  $("mission-text").textContent = run?.prompt || "Descreva uma tarefa no campo abaixo. Acompanhe as etapas e aprove as decisões aqui.";
   $("mission-fill").style.width = (steps.length ? done * 100 / steps.length : 0) + "%";
   $("mission-fill").parentElement.hidden = !steps.length;
 
@@ -1990,9 +2057,13 @@ function renderLift() {
     : count>1 ? count+" setores trabalhando"+(trip?.unloading?" · Elevador → "+office.floorNumber(trip.floor):"")
     : running ? `${fixPrefix}${liftFloor(destinationFor(running[0]))} em execução${transfer ? ` · ${transfer}` : ""}`
     : run?.active ? "Maestro preparando o despacho"
-    : run ? "Parado · última rodada concluída" : "Parado · aguardando pedido";
+    : run ? "Última rodada concluída" : "Aguardando pedido";
   $("lift-status").textContent = pendingReview(run) ? "Revisão pendente · abra Qualidade" : status;
   $("lift-status").title = status;
+  document.querySelector(".lift-start").hidden = Boolean(run);
+  document.querySelector(".lift-route").hidden = !run;
+  $("service-lift").classList.toggle("is-empty", !run);
+  $("lift-responses").hidden = !run;
   $("lift-responses").disabled = !run;
   $("lift-responses").onclick = () => {
     showLiftDetail("Respostas da rodada", "");
@@ -2154,10 +2225,7 @@ function applyState(next) {
 
   renderPredioUI();
   updateLiftResponses();
-  renderSpecialistChips();
-  renderTeamSummary();
-  renderTarefas();
-  renderAtividade();
+  renderCurrentPanel();
   renderExecBar();
   desk.sync(state);
 
@@ -2214,9 +2282,17 @@ poll().finally(() => {
   arrival.classList.add("ready");
   setTimeout(() => arrival.remove(), 300);
 });
-function scheduleUpdate(){
-  const busy=state?.graph_runs?.some(run=>run.active)||state?.commandRequest||state?.cityStatus?.some(h=>h.active);
-  setTimeout(async()=>{ await poll(); scheduleUpdate() },busy?1000:document.hidden?12000:state?.models_loading||!state?1200:3000);
+// Keep live handoffs responsive and avoid polling invisible idle workspaces every second.
+let updateTimer;
+function scheduleUpdate() {
+  clearTimeout(updateTimer);
+  const busy = state?.graph_runs?.some(run => run.active) || state?.commandRequest || state?.cityStatus?.some(h => h.active);
+  const delay = document.hidden ? (busy ? 4000 : 15000) : busy || !state || state.models_loading || state.queue?.length ? 1000 : 3000;
+  updateTimer = setTimeout(async () => { await poll(); scheduleUpdate(); }, delay);
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(updateTimer);
+  if (document.hidden) scheduleUpdate();
+  else poll().finally(scheduleUpdate);
+});
 scheduleUpdate();

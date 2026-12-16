@@ -4,7 +4,7 @@ import {visualCheck} from "./visual"
 import {type Control, controls, brief, goals, handoff as compact, assess, blocked} from "./quality"
 import {checkpoint,inspectPoint} from "./points"
 import { recordUndo } from "../undo"
-import { claimFiles } from "./locks"
+import { claimFiles, claimWriter } from "./locks"
 import { spawn, execFile, execFileSync, type ChildProcess } from "node:child_process"
 import { promisify } from "node:util"
 const executeFile = promisify(execFile)
@@ -3185,7 +3185,7 @@ export class TorreManager {
           if (writer) {
             try {
               this.lockedExtra=run.mode==="edit"?this.extraRoot?.(cwd):undefined
-              release=claimFiles(cwd,[],{tree:true,extra:this.lockedExtra})
+              release=await claimWriter(cwd,this.lockedExtra,this.checks.signal,log)
             } catch(error) {
               step.status="failed"
               step.error=String(error)

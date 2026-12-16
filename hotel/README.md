@@ -2,6 +2,16 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 1.8.0 · Primeiros passos
+
+1. Use a pasta ao lado do nome do Hotel para conferir ou trocar o projeto.
+2. No **Prédio**, escreva o pedido. **Shift+Enter** insere uma linha e **Enter** envia. Para explorar antes de editar, use uma das sugestões iniciais do elevador. Elas preenchem um pedido em **Só analisar** e esperam sua confirmação.
+3. Confira equipe, modelo e modo de edição. **Ajustes** reúne aprovações, limites e agendamento. **Iniciar** envia o pedido.
+4. Use **Painel** para ver a conversa, a prévia e os arquivos. Em **Tarefas**, filtre pedidos e leia o resultado de cada etapa.
+5. Use **Equipes** para montar um fluxo, **Atividade** para consultar consumo e **Cérebro** para revisar a memória. No prédio, **Diretor** reúne fila e entregas. **Maestro** permite orientar uma execução em andamento.
+
+A janela independente pode ficar minimizada. Encerrar o serviço interrompe o trabalho em andamento.
+
 ## Antigravity IDE
 
 A extensão inicia o painel com `--antigravity`. É preciso Bun e Antigravity CLI com suporte a ACP. Confira `agy models` e use `agy login` se necessário. O modo Antigravity mantém suas preferências e rodadas em uma subpasta própria. As orientações sobre OpenCode abaixo são para o modo independente padrão e o VS Code.
@@ -20,20 +30,20 @@ O ciclo segue a hora do aparelho. O clima dinâmico é uma simulação local por
 
 Para discutir uma decisão, abra **Cidade → Reunião → Preparar reunião**, escreva a pauta, escolha o modelo e clique em **Iniciar**. A Análise levanta os fatos, a Arquitetura compara alternativas e o Planejamento consolida os pareceres. São três etapas com consumo de IA. Para implementar a decisão, volte à equipe automática e escolha o modo de edição desejado.
 
-## Controles da versão 1.0
+## Controles por projeto
 
 - **Ajustes** guarda as escolhas por projeto. O modo econômico encurta o contexto e evita análise redundante em pedidos pontuais. A reserva é opcional e pode ter outro preço. Há uma tentativa extra por chamada, na mesma fonte, quando a cota acaba antes de qualquer progresso observado. No OpenCode, só em leitura. A consulta ao catálogo não mede saldo.
 - **Permissões** permite negar terminal ou comandos comuns de publicação. No Antigravity, confira cada comando, inclusive scripts indiretos. No OpenCode, bloquear publicação também bloqueia o terminal dos agentes. Essas escolhas não controlam comandos executados fora do Hotel.
 - **Tarefas** permite retomar usando o progresso salvo. Confira efeitos externos antes de repetir uma etapa. Para desfazer, primeiro salve os arquivos na IDE. A prévia inclui apenas texto com autoria confirmada no projeto original, dentro dos limites da comparação. Alterações posteriores no disco impedem a restauração. Não edite o mesmo arquivo durante o trabalho do agente. Cópias locais para desfazer podem conter o conteúdo dos arquivos.
 - **Atividade** compara os modelos com dados das rodadas concluídas. Aprovação na primeira revisão é um indicador, sem garantia de qualidade.
 
-## Primeiro pedido
+## Projetos, permissões e salas
 
-1. Escolha a pasta do projeto. Na primeira abertura, o Hotel usa uma pasta vazia em %LOCALAPPDATA%/Agents Hotel/Projetos.
-2. Escolha um modelo conectado no OpenCode. As contas do Nz Code não são importadas. Use opencode auth login para conectar uma conta se necessário.
-3. Comece em Só analisar. A barra do prédio aceita equipes automáticas, personalizadas e especialistas individuais. O modo Editar original permite alterações e execução de comandos no projeto. Use somente projetos confiáveis.
-4. Acompanhe as etapas no elevador e abra Tarefas para conferir as respostas. Enviar pela sala inicia um novo pedido ao departamento. Cobertura e recepção usam a equipe automática. Nos andares especializados, somente Desenvolvimento pode editar. Para uma proposta revisada, use a equipe automática ou uma equipe com desenvolvimento e revisão.
-5. Dentro da sala, abra Layout e salve as mudanças antes de trocar de andar. Cada andar tem um arquivo em %LOCALAPPDATA%/Agents Hotel/salas. A recepção usa o layout clássico como ponto de partida quando existe. O monitor clássico mantém o arquivo original.
+A extensão abre na pasta da IDE quando há um projeto ativo. Sem projeto e sem histórico, o Hotel independente começa em uma pasta local vazia. Confira o nome da pasta no cabeçalho antes de enviar o pedido.
+
+- **Modelos** vêm da fonte ativa. O Antigravity consulta o catálogo da própria IDE. No modo OpenCode, use `opencode auth login` para conectar uma conta. As contas do Snoopy Code ficam separadas.
+- **Só analisar** permite explorar o projeto. **Editar original** permite alterações e comandos na pasta escolhida. Para revisar uma proposta antes de aplicar, use a equipe automática ou inclua Desenvolvimento e Qualidade.
+- **Layout** salva a decoração de cada andar separadamente. Salve as mudanças antes de trocar de sala. O monitor clássico mantém o arquivo original.
 
 ## Ambiente
 
@@ -43,5 +53,7 @@ Os serviços escutam na interface local. O provedor escolhido recebe o conteúdo
 
 ## Validação na raiz do projeto
 
+- `py -3 -X utf8 -m hotel.test_interface` testa os botões de ajustes com a política de scripts da IDE, a navegação e o campo de pedido em quatro tamanhos de janela. Usa Bun, Playwright e Edge com catálogo simulado.
+- `py -3 -X utf8 -m hotel.test_reserve` simula o limite de uso do modelo principal e verifica a troca para a reserva.
 - py -3 -X utf8 -m hotel.test_flow usa o serviço OpenCode e um provedor simulado no próprio computador.
 - bun test ./hotel/motor executa os testes TypeScript. Deixe TORRE_LIVE_MODEL sem valor para os testes simulados.

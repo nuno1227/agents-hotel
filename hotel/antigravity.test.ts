@@ -1,7 +1,9 @@
 import {test,expect} from "bun:test"
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs"
+import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
+import {claimWriter} from "./motor/locks"
+import {withVaultDefault} from "./obsidian"
 import {catalog,runAntigravity} from "./antigravity"
 
 test("O catálogo usa apenas os IDs tabulados pelo Antigravity",()=>{
@@ -23,6 +25,11 @@ for await(const line of createInterface({input:process.stdin})){
  if(method==="session/set_mode"){mode=params.modeId;emit({id,result:{}})}
  if(method==="session/prompt"){
    promptId=id
+   if(process.argv.includes("--add-dir")){
+     const text=params.prompt[0].text
+     if(!text.includes(mode==="accept-edits"?"registre automaticamente":"somente para leitura")||!text.includes("30-Projetos"))
+       throw Error("Instruções de memória incorretas")
+   }
    if(mode==="accept-edits")emit({method:"session/update",params:{sessionId:"demo",update:{
      sessionUpdate:"tool_call_update",toolCallId:"write",kind:"edit",status:"completed",
      rawInput:{Path:"C:/projeto/recado.txt"},locations:[{path:"/C:/projeto/recado.txt"}]
@@ -50,6 +57,8 @@ for(const edit of [false,true])test("ACP respeita o modelo, a sala e as permiss�
    expect(answer.parts.at(-1).text).toBe(edit?"demo accept-edits":"demo plan")
    if(edit)expect(answer.parts.find(part=>part.type==="tool")?.writtenPaths).toEqual(["C:/projeto/recado.txt"])
    expect(answer.info.tokens).toEqual({input:2,output:1})
+   const auto=await runAntigravity({...opts,autoVault:true,extraDir:cwd})
+   expect(auto.parts.at(-1).text).toBe(edit?"demo accept-edits":"demo plan")
    const requests:string[]=[]
    const approved = await runAntigravity({...opts, confirmCommand:async details=>{
      requests.push(JSON.parse(details).command)
@@ -63,4 +72,37 @@ for(const edit of [false,true])test("ACP respeita o modelo, a sala e as permiss�
    await expect(runAntigravity({...opts,model:"antigravity/missing"})).rejects.toThrow("indisponível")
    await expect(runAntigravity({...opts,progress:()=>ctrl.abort()})).rejects.toThrow("cancelado")
  }finally{rmSync(cwd,{recursive:true,force:true,maxRetries:5})}
+})
+
+test("o Vault compartilhado enfileira edições de projetos distintos e permite cancelar",async()=>{
+ const dir=mkdtempSync(join(tmpdir(),"vault-queue-"))
+ const [a,b,v]=["a","b","v"].map(k=>join(dir,k))
+ for(const p of [a,b,v])mkdirSync(p)
+ const controller=new AbortController()
+ const wait:string[]=[]
+ const open=(path:string)=>claimWriter(path,v,controller.signal,msg=>wait.push(msg))
+ let release=await open(a)
+ try{
+   await expect(open(a)).rejects.toThrow("sobreposta")
+   const next=open(b)
+   expect(wait).toHaveLength(1)
+   release()
+   release=()=>{}
+   const done=await next
+   try{
+     const pending=open(a)
+     controller.abort()
+     await expect(pending).rejects.toThrow()
+   }finally{done()}
+ }finally{release();rmSync(dir,{force:true,recursive:true})}
+})
+
+test("padrão do Antigravity herda configuração local e respeita opt-out",()=>{
+ const data=mkdtempSync(join(tmpdir(),"hotel-default-"))
+ try{
+  expect(withVaultDefault(data,{})).toEqual({})
+  writeFileSync(join(data,"obsidian.json"),JSON.stringify({mode:"write"}))
+  expect(withVaultDefault(data,{draft:"rascunho"})).toEqual({draft:"rascunho",extraFolder:"auto"})
+  for(const extraFolder of ["","vault","documents","home"])expect(withVaultDefault(data,{extraFolder})).toEqual({extraFolder})
+ }finally{rmSync(data,{force:true,recursive:true})}
 })

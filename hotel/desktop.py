@@ -59,6 +59,10 @@ def layout(role):
             if n in (1,3,4,7): item["row"]-=1
     return json.dumps(plan).encode()
 
+class HotelServer(host.ThreadingHTTPServer):
+    # A webview opens parallel connections for styles, sprites and the engine.
+    request_queue_size = 64
+
 class Hotel(host.Host):
     def log_message(self,*args): pass
     def reply(self,data,status=200,mime="application/json"):
@@ -66,8 +70,12 @@ class Hotel(host.Host):
         self.send_header("Content-Type",mime)
         self.send_header("Cache-Control","no-store")
         self.send_header("Content-Length",str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            # A closed IDE panel cannot receive a second HTTP error response.
+            self.close_connection = True
     def route(self):
         path=urlsplit(self.path).path
         if path=="/entrar/"+host.token:
@@ -177,7 +185,7 @@ def start(stack,pick,cancel=None,*,antigravity=False,project=None):
                   "HOTEL_SECRET": SECRET, "HOTEL_AI": addr,
                   "HOTEL_PROJECT": str(project) if project is not None else ""}
     port = int(launch([bun, ROOT/"hotel/server.ts"], engine_env, r"^\d{1,5}$", "Motor do Hotel"))
-    http=host.ThreadingHTTPServer(("127.0.0.1",0),Hotel)
+    http=HotelServer(("127.0.0.1",0),Hotel)
     http.engine=f"http://127.0.0.1:{port}"
     http.pick=pick
     stack.callback(http.server_close)

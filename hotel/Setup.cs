@@ -18,6 +18,9 @@ class Setup {
       var test=new ProcessStartInfo(Path.Combine(root,"runtime","python.exe"),"-c \"import tkinter,hotel.desktop;print('Hotel OK')\"");
       test.UseShellExecute=false;test.WorkingDirectory=root;test.CreateNoWindow=true;
       using(var proc=Process.Start(test)){proc.WaitForExit(); if(proc.ExitCode!=0)return 2;}
+      var verify=new ProcessStartInfo(Path.Combine(root,"hotel","bin","bun.exe"),"build hotel/server.ts --target=bun --outdir=check");
+      verify.UseShellExecute=false;verify.WorkingDirectory=root;verify.CreateNoWindow=true;
+      using(var proc=Process.Start(verify)){proc.WaitForExit(); if(proc.ExitCode!=0)return 3;}
       Directory.Delete(root,true);return 0;
     }
     dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));

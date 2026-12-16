@@ -39,6 +39,7 @@ export function setupPilot({api,get,poll}){
   toggle()
   const btn=el("button","Maestro","btn-ghost")
   btn.id="pilot-open"
+  btn.title="Maestro · orientar a equipe durante uma tarefa"
   $("director-open").after(btn)
   const modal=el("dialog","","native-modal")
   modal.id="pilot"

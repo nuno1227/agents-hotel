@@ -36,19 +36,42 @@ export class GraphCanvas {
     this.connectFrom = null;
     this.mousePos = [0, 0];
     this.hovered = null;
-    this.elapsed = 0;
-    this.lastTime = performance.now();
-
+    this.events = new AbortController();
+    this._wake = () => {
+      if (this._raf || document.hidden || this.events.signal.aborted) return;
+      this._raf = requestAnimationFrame(() => {
+        this._raf = 0;
+        this._render();
+      });
+    };
+    this._size = new ResizeObserver(() => {
+      // Keep a hand-arranged graph intact until it would fall outside the viewport.
+      const {clientWidth:w, clientHeight:h} = canvas;
+      if (!w || !h) return;
+      if ([...this.positions.values()].some(([x,y]) => x + NODE_W / 2 > w || y + NODE_H / 2 > h)) {
+        this.autoLayout();
+      } else this._wake();
+    });
+    this._size.observe(canvas);
+    this._theme = new MutationObserver(this._wake);
+    this._theme.observe(document.documentElement, {attributes: true});
+    document.addEventListener("visibilitychange", this._wake, {signal:this.events.signal});
     this._bindEvents();
-    this._loop = this._loop.bind(this);
-    this._raf = requestAnimationFrame(this._loop);
+    this._wake();
   }
 
   destroy() {
+    this.events.abort();
+    this._size.disconnect();
+    this._theme.disconnect();
     cancelAnimationFrame(this._raf);
   }
 
   setMeta({ floors, activeRoles }) {
+    const key = JSON.stringify([floors, [...(activeRoles || [])].sort()]);
+    if (this.metaKey === key) return;
+    this.metaKey = key;
+    this._wake();
     this.floors = floors || {};
     this.activeRoles = activeRoles || new Set();
   }
@@ -69,9 +92,13 @@ export class GraphCanvas {
   }
 
   autoLayout(preserve = false) {
-    const w = Math.max(540, this.canvas.clientWidth || 720);
-    const h = Math.max(300, this.canvas.clientHeight || 420);
     const waves = computeWaves(this.roles, this.deps) || [this.roles];
+    const minWidth = Math.max(540, waves.length * (NODE_W + 48));
+    const minHeight = Math.max(300, ...waves.map(wave => 68 + wave.length * (NODE_H + 24)));
+    this.canvas.style.minWidth = minWidth + "px";
+    this.canvas.style.minHeight = minHeight + "px";
+    const w = Math.max(minWidth, this.canvas.clientWidth);
+    const h = Math.max(minHeight, this.canvas.clientHeight);
     const nextPos = new Map();
     waves.forEach((wave, wi) => {
       const cx = ((wi + 0.5) * w) / Math.max(1, waves.length);
@@ -81,9 +108,11 @@ export class GraphCanvas {
       });
     });
     this.positions = nextPos;
+    this._wake();
   }
 
   setDependency(role, parent, enabled) {
+    this._wake();
     if (role === parent || !this.roles.includes(role) || !this.roles.includes(parent)) return false;
     const parents = (this.deps[role] || []).filter((r) => r !== parent);
     if (enabled) parents.push(parent);
@@ -95,6 +124,7 @@ export class GraphCanvas {
   }
 
   addRole(role) {
+    this._wake();
     if (this.roles.includes(role)) {
       this.selectedRole = role;
       this.onSelectNode(role);
@@ -107,12 +137,13 @@ export class GraphCanvas {
     this.deps[role] = prev ? [prev] : [];
     this.workers[role] = this.workers[role] || 1;
     this.selectedRole = role;
-    this.autoLayout(true);
+    this.autoLayout();
     this.onSelectNode(role);
     this.onChange();
   }
 
   removeRole(role) {
+    this._wake();
     this.roles = this.roles.filter((r) => r !== role);
     delete this.deps[role];
     delete this.workers[role];
@@ -133,6 +164,7 @@ export class GraphCanvas {
     const key = `guest${idx + 1}`;
     if (!this.portraits.has(key)) {
       const im = new Image();
+      im.onload = this._wake;
       im.src = `./art/${key}.png`;
       this.portraits.set(key, im);
     }
@@ -166,12 +198,14 @@ export class GraphCanvas {
   }
 
   _bindEvents() {
+    const listen = (target, name, cb) => target.addEventListener(name, cb, {signal:this.events.signal});
     const pos = (e) => {
       const rect = this.canvas.getBoundingClientRect();
       return [e.clientX - rect.left, e.clientY - rect.top];
     };
 
-    this.canvas.addEventListener("mousedown", (e) => {
+    listen(this.canvas, "mousedown", (e) => {
+      this._wake();
       const [mx, my] = pos(e);
       const hit = this._hitTest(mx, my);
       if (!hit) {
@@ -208,7 +242,12 @@ export class GraphCanvas {
       }
     });
 
-    window.addEventListener("mousemove", (e) => {
+    listen(window, "mousemove", (e) => {
+      if (!this.dragNode && !this.connectFrom && e.target !== this.canvas) {
+        if (this.hovered) { this.hovered = null; this._wake(); }
+        return;
+      }
+      this._wake();
       const [mx, my] = pos(e);
       this.mousePos = [mx, my];
       if (this.dragNode) {
@@ -224,7 +263,9 @@ export class GraphCanvas {
       }
     });
 
-    window.addEventListener("mouseup", (e) => {
+    listen(window, "mouseup", (e) => {
+      if (!this.dragNode && !this.connectFrom) return;
+      this._wake();
       if (this.connectFrom) {
         const [mx, my] = pos(e);
         const hit = this._hitTest(mx, my);
@@ -245,14 +286,6 @@ export class GraphCanvas {
     });
   }
 
-  _loop(now) {
-    const dt = Math.min(0.1, (now - this.lastTime) / 1000);
-    this.lastTime = now;
-    this.elapsed += dt;
-    this._render();
-    this._raf = requestAnimationFrame(this._loop);
-  }
-
   _render() {
     const c = this.canvas;
     const dpr = window.devicePixelRatio || 1;
@@ -264,12 +297,17 @@ export class GraphCanvas {
       c.height = Math.round(h * dpr);
     }
     const ctx = this.ctx;
+    const style = getComputedStyle(c);
+    const color = name => style.getPropertyValue("--"+name).trim();
+    const bg = color("bg"), card = color("surface"), muted = color("muted");
+    const accent = color("accent"), rule = color("border"), text = color("text");
+    ctx.imageSmoothingEnabled = false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#050608";
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
     // Grade pontilhada sutil
-    ctx.fillStyle = "#161920";
+    ctx.fillStyle = rule;
     for (let gx = 24; gx < w; gx += 28) {
       for (let gy = 24; gy < h; gy += 28) {
         ctx.fillRect(gx, gy, 1, 1);
@@ -277,7 +315,7 @@ export class GraphCanvas {
     }
 
     if (!this.roles.length) {
-      ctx.fillStyle = "#78808e";
+      ctx.fillStyle = muted;
       ctx.font = "13px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("Escolha um modelo pronto ou adicione especialistas acima", w / 2, h / 2);
@@ -290,10 +328,10 @@ export class GraphCanvas {
     waves.forEach((wave, wi) => {
       const xs = wave.map((r) => (this.positions.get(r) || [w / 2])[0]);
       const avgX = xs.reduce((a, b) => a + b, 0) / xs.length;
-      ctx.fillStyle = "#5c6473";
+      ctx.fillStyle = muted;
       ctx.font = "bold 10px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillText(`ONDA ${wi + 1}`, avgX, 22);
+      ctx.fillText(`ETAPA ${wi + 1}`, avgX, 22);
     });
 
     // Arestas
@@ -303,7 +341,7 @@ export class GraphCanvas {
         const [fx, fy] = this.positions.get(p) || [0, 0];
         const sx = fx + NODE_W / 2, ex = tx - NODE_W / 2;
         const active = this.activeRoles.has(r) || this.activeRoles.has(p);
-        ctx.strokeStyle = active ? `rgba(243,170,98,${0.55 + 0.35 * Math.sin(this.elapsed * 6)})` : "#2a303c";
+        ctx.strokeStyle = active ? accent : muted;
         ctx.lineWidth = active ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.moveTo(sx, fy);
@@ -324,13 +362,13 @@ export class GraphCanvas {
         const isEdgeHov = this.hovered?.kind === "edge" && this.hovered.from === p && this.hovered.to === r;
         if (isEdgeHov) {
           const midY = (fy + ty) / 2;
-          ctx.fillStyle = "#0c0e13";
-          ctx.strokeStyle = "#f28b82";
+          ctx.fillStyle = card;
+          ctx.strokeStyle = color("danger");
           ctx.beginPath();
           ctx.arc(mx, midY, 8, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = "#f28b82";
+          ctx.fillStyle = color("danger");
           ctx.font = "bold 11px 'Segoe UI', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("×", mx, midY + 4);
@@ -341,7 +379,7 @@ export class GraphCanvas {
     // Linha de conexão sendo puxada
     if (this.connectFrom) {
       const [fx, fy] = this.positions.get(this.connectFrom) || [0, 0];
-      ctx.strokeStyle = "#f3aa62";
+      ctx.strokeStyle = accent;
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
@@ -357,19 +395,21 @@ export class GraphCanvas {
       const [cx, cy] = this.positions.get(r) || [120, 120];
       const x0 = cx - NODE_W / 2, y0 = cy - NODE_H / 2;
       const x1 = cx + NODE_W / 2, y1 = cy + NODE_H / 2;
-      const [label, col] = this.floors[r] || [r.charAt(0).toUpperCase() + r.slice(1), "#f3aa62"];
+      const [label, col] = this.floors[r] || [r.charAt(0).toUpperCase() + r.slice(1), accent];
       const isSel = r === this.selectedRole;
       const isActive = this.activeRoles.has(r);
 
-      ctx.fillStyle = "#0c0e13";
-      ctx.strokeStyle = isSel ? "#f3aa62" : isActive ? "#6ee7a0" : "#1e222a";
+      ctx.fillStyle = card;
+      ctx.strokeStyle = isSel ? accent : isActive ? color("green") : rule;
       ctx.lineWidth = isSel ? 2 : 1;
-      ctx.fillRect(x0, y0, NODE_W, NODE_H);
-      ctx.strokeRect(x0, y0, NODE_W, NODE_H);
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, NODE_W, NODE_H, 12);
+      ctx.fill();
+      ctx.stroke();
 
       // Faixa lateral de cor
       ctx.fillStyle = col;
-      ctx.fillRect(x0, y0, 4, NODE_H);
+      ctx.fillRect(x0 + 6, y0 + 12, 3, NODE_H - 24);
 
       // Retrato
       const img = this._portrait(r);
@@ -378,15 +418,15 @@ export class GraphCanvas {
       }
 
       ctx.textAlign = "left";
-      ctx.fillStyle = "#edeff2";
+      ctx.fillStyle = text;
       ctx.font = "bold 12px 'Segoe UI', sans-serif";
-      ctx.fillText(label, x0 + 46, cy - 5);
-      ctx.fillStyle = "#78808e";
+      ctx.fillText(label, x0 + 46, cy - 5, NODE_W - 65);
+      ctx.fillStyle = muted;
       ctx.font = "11px Consolas, monospace";
-      ctx.fillText(`torre-${r}`, x0 + 46, cy + 13);
+      ctx.fillText(isActive ? "Em atividade" : "Disponível", x0 + 46, cy + 13);
 
       // Botão X
-      ctx.fillStyle = "#78808e";
+      ctx.fillStyle = muted;
       ctx.font = "bold 13px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("×", x1 - 13, y0 + 17);
@@ -394,20 +434,20 @@ export class GraphCanvas {
       // Stepper de trabalhadores ×N (1-5)
       const wn = this.workers[r] || 1;
       const wx = x1 - 40, wy = y1 - 20;
-      ctx.fillStyle = wn > 1 ? "#241d15" : "#13161c";
-      ctx.strokeStyle = wn > 1 ? "#f3aa62" : "#242934";
+      ctx.fillStyle = wn > 1 ? color("selected") : bg;
+      ctx.strokeStyle = wn > 1 ? accent : rule;
       ctx.lineWidth = 1;
       ctx.fillRect(wx, wy, 32, 14);
       ctx.strokeRect(wx, wy, 32, 14);
-      ctx.fillStyle = wn > 1 ? "#f3aa62" : "#8f97a6";
+      ctx.fillStyle = wn > 1 ? accent : muted;
       ctx.font = "bold 10px Consolas, monospace";
       ctx.textAlign = "center";
       ctx.fillText(`×${wn}`, wx + 16, wy + 10);
 
       // Portas entrada/saída
       for (const px of [x0, x1]) {
-        ctx.fillStyle = "#050608";
-        ctx.strokeStyle = isSel ? "#f3aa62" : "#3a4252";
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = isSel ? accent : muted;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(px, cy, 5, 0, Math.PI * 2);
