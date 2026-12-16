@@ -1,6 +1,21 @@
 // Keep the original editor and furniture engine. Scope storage and occupancy to this floor.
 // This embedded room uses the Hotel's own release notes.
-localStorage.setItem("gambiarra-agent:seen","0.7.5");
+// Embedded IDE panels may deny Web Storage. The room renderer also reads
+// this flag during startup, before it begins receiving the Hotel's agents.
+try {
+  localStorage.setItem("gambiarra-agent:seen","0.7.5");
+} catch {
+  // Keep preferences in this frame only. Layouts still use the Hotel API.
+  const prefs=new Map([["gambiarra-agent:seen","0.7.5"]]);
+  Object.defineProperty(window,"localStorage",{configurable:true,value:{
+    getItem:key=>prefs.get(String(key))??null,
+    setItem:(key,value)=>{prefs.set(String(key),String(value))},
+    removeItem:key=>{prefs.delete(String(key))},
+    clear:()=>prefs.clear(),
+    key:index=>Array.from(prefs.keys())[index]??null,
+    get length(){return prefs.size}
+  }});
+}
 const floor = new URLSearchParams(location.search).get("floor");
 const css=document.createElement("style");
 css.textContent=".absolute.left-10.bottom-76.z-30,.absolute.left-10.right-10.bottom-10.z-30:has(.pixel-panel){display:none!important}";

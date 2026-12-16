@@ -1110,6 +1110,14 @@ button.agent-row, button.tarefa-item, button.search-hit {
 
 #hotel-room {flex:1; min-width:0; height:100%; border:0; background:#151625}
 #hotel-room[hidden],#office-canvas[hidden]{display:none!important}
+#room-loading:not([hidden]) {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:3;
+  display:grid; justify-items:center; gap:10px; text-align:center;
+  max-width:90%; padding:16px 22px; border-radius:16px;
+  background:var(--surface); color:var(--text); border:1px solid var(--border);
+}
+#room-loading button[hidden] {display:none}
+#room-loading button {color:var(--accent)}
 #hotel-floor{max-width:150px; color:var(--text); background:var(--surface)}
 #hotel-floor option{background:#201a19;color:white}
 

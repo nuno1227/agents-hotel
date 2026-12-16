@@ -31,6 +31,9 @@ export function conectar(host: Hotel, initialProject?: string) {
     if (method === "GET" && action === "state") return state()
     if (method !== "POST") throw new Error("Método inválido")
     switch (action) {
+      case "evidence":return mgr.evidence(body)
+      case "pilot":return mgr.pilot(body)
+      case "brain":return mgr.notebook(body)
       case "director":return mgr.director(body)
       case "city-limit":
         if(typeof body.limit!=="number")throw Error("Limite inválido.")
@@ -102,6 +105,7 @@ export function conectar(host: Hotel, initialProject?: string) {
           if (typeof body.project === "string" && !sameProject(body.project,mgr.getProject()))
             throw new Error("O projeto mudou. Confira a pasta antes de iniciar.")
           const input = {
+            control:body.control as any,
             continuationId: typeof body.continuationId==="string" ? body.continuationId : undefined,
             reviewModels: Array.isArray(body.reviewModels) ? body.reviewModels.filter((id): id is string => typeof id === "string") : undefined,
             repeat: typeof body.repeat === "string" ? body.repeat : "once",

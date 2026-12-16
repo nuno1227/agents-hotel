@@ -1,5 +1,26 @@
 # Novidades do Agents Hotel
 
+## 1.7.0
+
+- Workspace com conversa, alterações, comparação de capturas, divisória ajustável e Estúdio de referências visuais.
+- Testes opcionais de navegação, cliques, preenchimento fictício e texto visível no desktop e celular antes e depois de editar.
+- Maestro com orientações, pausa entre etapas, consulta a dois setores e limites por rodada. O piloto consulta Arquitetura na segunda tentativa de correção quando aplicável.
+- Avaliações das entregas, desempenho por função e escolha opcional de modelo pelo histórico do projeto.
+- Cérebro com grafo de notas, biblioteca global opcional, habilidades aprovadas, revisão de conflitos e índice de código local.
+- Personagens reagem à atividade dos setores, incluindo testes, terminal e planejamento.
+
+## 1.6.0
+
+- Cérebro por projeto em Markdown com busca automática, notas fixas, links, referências e registro das entregas.
+- Nova navegação adaptativa e revisão do Maestro com evidências por requisito nas edições da equipe automática.
+- Escolha de um único modelo em todas as etapas e separação de falhas de código e bloqueios de validação.
+- Inspeção visual opcional com capturas em duas larguras, referência pública e avaliação de design.
+
+## 1.5.1
+
+- A sala interativa continua recebendo o layout e os personagens quando a IDE bloqueia o armazenamento do navegador.
+- Se o cenário não abrir, o Hotel tenta carregar a sala mais uma vez e oferece um botão para repetir a tentativa. Os pedidos dos agentes permanecem intactos.
+
 ## 1.5.0
 
 - Modo Diretor com favoritos, entregas persistentes, prioridades, dependências e pausa por hotel.

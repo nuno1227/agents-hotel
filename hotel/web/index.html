@@ -13,6 +13,11 @@
   <script type="module" src="./adaptive.js"></script>
   <link rel="stylesheet" href="./controls.css">
   <link rel="stylesheet" href="./district.css">
+<link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./brain.css">
+<link rel="stylesheet" href="./journeys.css">
+<link rel="stylesheet" href="./workspace.css">
+<link rel="stylesheet" href="./pilot.css">
 </head>
 <body>
   <div id="hotel-arrival" role="status" hidden><strong>Agents Hotel</strong></div>
@@ -68,6 +73,10 @@
       </div>
       <div class="predio-stage">
         <canvas id="office-canvas"></canvas><iframe hidden id="hotel-room" title="Sala interativa"></iframe>
+        <div id="room-loading" hidden>
+          <span role="status"></span>
+          <button class="btn-ghost" type="button" hidden>Tentar novamente</button>
+        </div>
           <dialog id="lift-detail" aria-labelledby="lift-detail-title">
             <form method="dialog"><button class="btn-ghost">Fechar</button></form>
             <h3 id="lift-detail-title"></h3>
@@ -349,7 +358,17 @@
     <label>Frequência<select id="repeat" class="input"><option value="once">Uma vez</option><option value="6h">A cada 6 horas</option><option value="daily">Diária</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label></div>
     <small>Deixe a data vazia para rodar agora. Se perder horários com o aplicativo fechado, o Agents Hotel executa uma vez ao voltar.</small>
     <div class="pair"><label class="exec-check"><input id="exec-gate" type="checkbox"> Pedir aprovação entre etapas</label>
-    <label class="exec-check"><input id="exec-memory" type="checkbox" checked> Memória</label></div>
+    <label class="exec-check"><input id="exec-memory" type="checkbox" checked> Usar Cérebro</label></div>
+    <label class="exec-check"><input type="checkbox" id="fixed-model" checked> Usar o mesmo modelo em todas as etapas</label>
+    <small>Desmarque para permitir modelos por função e reserva automática.</small>
+    <details class="qa-tools"><summary>Inspeção visual · desktop e celular</summary>
+      <label class="exec-check"><input type="checkbox" id="view-check"> Capturar telas nesta rodada e enviar ao modelo</label>
+      <small>Equipe automática · Editar original. Usa o index.html da pasta ou a página local indicada. As imagens podem conter dados privados.</small>
+      <label>Página local opcional<input type="url" id="view-url" placeholder="http://localhost:3000/"></label>
+      <label>Referência pública opcional<input type="url" id="view-reference" placeholder="https://…"></label>
+      <label class="exec-check"><input type="checkbox" id="view-start"> Autorizar iniciar o servidor Vite ou Next deste projeto para o teste</label>
+      <small>Use apenas em projetos confiáveis. Requer Python com Playwright e Edge ou Chrome.</small>
+    </details>
     <label class="exec-check"><input type="checkbox" id="economy"> Modo econômico</label>
     <small>Encurta o contexto e evita etapas dispensáveis em pedidos simples. A revisão de edições é mantida.</small>
     <label>Modelo reserva<select class="input" id="backup-model"><option value="">Sem troca automática</option></select>

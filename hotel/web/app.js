@@ -1,3 +1,7 @@
+import {setupJourneys,readJourney,resetJourney} from "./journeys.js";
+import {setupWorkspace} from "./workspace.js";
+import {setupPilot,readPilot,resetPilot} from "./pilot.js";
+import {setupBrain} from "./brain.js";
 import {setupDirector} from "./director.js";
 import { mountUndo } from "./undo.js";
 import { setupHealth } from "./health.js";
@@ -65,15 +69,19 @@ const showRoom=setupRooms(office,()=>state,async (role,message)=>{
   if(!await desk.flush()||state.project!==project)throw Error("Confira a pasta e o rascunho antes de continuar.");
   const model=$("exec-model").value.trim();
   const result=await api("/api/run",{method:"POST",body:JSON.stringify({
-    project,team,mode,model,economy:$("economy").checked,terminal:consent.terminal,prompt:message,reviewModels:state.models,gate:$("exec-gate").checked,
+    project,team,mode,model,economy:$("economy").checked,terminal:consent.terminal,prompt:message,control:{fixed:$("fixed-model").checked},reviewModels:state.models,gate:$("exec-gate").checked,
     memory:$("exec-memory").checked, integration:"manual"
   })});
   selectedTaskId=result.run?.id;
   poll();
   return {ok:true,queued:!!result.run?.queued};
 },id=>{selectedRoomAgentId=id;office.selectAgent(id);renderPredioUI()});
+const syncBrain=setupBrain({get:()=>state,api});
 const syncDirector=setupDirector({get:()=>state,api,apply:applyState,poll,selectTask,flush:()=>desk.flush()});
+const syncWorkspace=setupWorkspace({api,get:()=>state,selectTask,poll,renderMarkdown});
+setupJourneys();
 const district=setupDistrict({office,api,get:()=>state,flush:()=>desk.flush(),apply:applyState,poll,selectTask});
+const syncPilot=setupPilot({api,get:()=>state,poll});
 $("exec-team").addEventListener("change",()=>{
   if(["__meeting__","__round__"].includes($("exec-team").value)){
     $("exec-mode").value="read";
@@ -379,6 +387,15 @@ function summarizeRun(section, run, info) {
     renderMarkdown(text, answer);
     section.append(text);
   }
+  if(run.acceptance?.rows?.length){
+    const review=node("details","task-checks");
+    review.dataset.keep=run.id+":maestro";
+    const rows=run.acceptance.rows;
+    review.append(node("summary","", "Maestro · "+rows.filter(r=>r.ok).length+" de "+rows.length+" requisitos com evidência"));
+    rows.forEach((r,i)=>review.append(node("p","",(r.ok?"✓ ":"○ ")+"R"+(i+1)+" · "+r.goal),node("div","",r.evidence||"Sem evidência registrada.")));
+    section.append(review);
+  }
+  if(run.visualReport)section.append(node("h3","task-caption","Inspeção visual"),node("pre","",run.visualReport));
   if (run.validation) {
     const checks = node("details","task-checks");
     checks.dataset.keep = run.id + ":checks";
@@ -1123,7 +1140,7 @@ function renderAtividade() {
     costBody.innerHTML = "";
     const byRole = new Map();
     for (const run of state.graph_runs || []) {
-      for (const [role, step] of Object.entries(run.steps || {})) {
+      for (const [role, step] of usageEntries(run)) {
         const cur = byRole.get(role) || { input: 0, output: 0, cost: 0 };
         cur.input += Number(step.tokens?.input || 0);
         cur.output += Number(step.tokens?.output || 0);
@@ -1416,6 +1433,12 @@ async function submitRequest() {
   const model = $("exec-model").value.trim();
   const gate = $("exec-gate").checked;
   const memory = $("exec-memory").checked;
+  const control={fixed:$("fixed-model").checked,verify:true,pilot:readPilot()};
+  if($("view-check").checked){
+    let journey;
+    try{journey=readJourney()}catch(e){$("exec-error").textContent=e.message;return}
+    control.visual={...journey,url:$("view-url").value,reference:$("view-reference").value,start:$("view-start").checked};
+  }
   const attachments = [...pendingAttachments];
   modelDirty = false;
   $("exec-error").textContent = "";
@@ -1423,9 +1446,11 @@ async function submitRequest() {
     if(project!==state.project||prompt!==requestText())return;
     const res = await api("/api/run", {
       method: "POST",
-      body: JSON.stringify({ project, economy:$("economy").checked, continuationId:desk.continuationId||undefined, team, prompt, mode, model, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
+      body: JSON.stringify({ project, economy:$("economy").checked, continuationId:desk.continuationId||undefined, team, prompt, mode, model, control, reviewModels: (ideModels.length?ideModels:state.models).filter(id => id.split("/")[0] === model.split("/")[0]), gate, memory, terminal:consent.terminal, attachments, scheduledAt, repeat, integration:$("integration").value, bestOf: mode === "propose" ? Number($("exec-best").value) : 1 }),
     });
     if(project!==state.project){poll();return}
+    resetJourney();
+    $("view-check").checked=$("view-start").checked=false;
     if (res.run?.id && !res.run.queued) {
       selectedTaskId = res.run.id;
       taskFilter = "all";
@@ -1712,9 +1737,17 @@ let responseRun;
 const liftFloor = (role) => state.floors[role]?.[0] || role;
 const fmtTokens = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n || 0));
 const fmtUsd = (c) => `US$ ${Number(c || 0).toFixed(3).replace(".", ",")}`;
+// Use the same per-call counters as the Director and the pilot limits. Old
+// histories only have step summaries. Never add both sources together.
+function usageEntries(run) {
+  const calls=(run?.timings||[]).filter(t=>t.via!=="local"&&(t.input!=null||t.output!=null||t.cost!=null));
+  if(!calls.length)return Object.entries(run?.steps||{});
+  return calls.map(t=>[t.tag,{tokens:t,cost:t.cost}]);
+}
+
 function runUsage(run) {
   let input = 0, output = 0, cost = 0;
-  for (const step of Object.values(run?.steps || {})) {
+  for (const [,step] of usageEntries(run)) {
     input += Number(step.tokens?.input || 0);
     output += Number(step.tokens?.output || 0);
     cost += Number(step.cost || 0);
@@ -2028,6 +2061,9 @@ function applyState(next) {
     if(state){
       $("exec-mode").value="read";
       $("exec-gate").checked=false;
+      resetPilot();resetJourney();
+      $("view-url").value=$("view-reference").value="";
+      $("view-check").checked=$("view-start").checked=false;
       $("exec-memory").checked=$("exec-memory").defaultChecked;
       updateAlternatives();
     }
@@ -2095,6 +2131,9 @@ function applyState(next) {
   }
   if(state.director)office.lastResult=state.director.latest||"empty";
   syncDirector(state);
+  syncBrain?.();
+  syncWorkspace?.();
+  syncPilot?.();
 
   const awaitingRuns = (state.graph_runs || []).filter((r) => r.active && r.awaiting);
   $("needs-count").textContent = String(awaitingRuns.length);

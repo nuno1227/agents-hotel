@@ -1,0 +1,255 @@
+/* The Hotel keeps the host palette. Full-height navigation gives the scene and the
+   order ticket an uninterrupted edge. Shallow IDE panels keep the horizontal bar. */
+:root {
+  --folio:"Sitka Display","Georgia",serif;
+  --folio-mono:"Cascadia Mono",Consolas,monospace;
+  --paper:color-mix(in srgb,var(--surface) 47%,var(--bg));
+  --ink-soft:color-mix(in srgb,var(--text) 67%,var(--bg));
+  --rule:color-mix(in srgb,var(--border) 80%,var(--bg));
+}
+html:root body .masthead {
+  padding:7px 16px;min-height:52px;gap:8px;border-bottom:1px solid var(--rule);
+  background:var(--surface);justify-content:space-between;flex-wrap:wrap;
+}
+html:root body .masthead .brand {
+  font:600 21px/1 var(--folio);letter-spacing:-.045em;text-transform:none;white-space:nowrap
+}
+html:root body .masthead .brand-logo {
+  border:0;border-radius:0;background:none;width:30px;height:31px
+}
+html:root body .masthead #btn-project {border-color:transparent;background:none}
+html:root body .masthead #btn-project:hover {background:var(--hover)}
+html:root body .masthead .project-badge {color:var(--ink-soft)}
+html:root body .masthead .tabs::before {display:none}
+html:root body .masthead .tabs {
+  order:5;flex:1 0 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  height:33px;padding:0;gap:0;border-radius:0;border:none;background:none;align-items:stretch
+}
+html:root body .masthead .tabs :is(.tab,.br-tab) {
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  min-width:0;gap:6px;padding:2px;color:var(--ink-soft);background:none;border:none;border-radius:0;
+  font:500 12px "Segoe UI Variable Text","Segoe UI",sans-serif;letter-spacing:0
+}
+html:root body .masthead .tabs :is(.tab,.br-tab):hover {background:var(--hover);color:var(--text)}
+html:root body .masthead .tabs .tab.active,html:root body:has(#brain[open]) .masthead .tabs .br-tab {
+  color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:600
+}
+@media(min-width:840px) and (min-height:490px){
+  body:not(.immersive){padding-left:76px}
+  html:root body .masthead .brand{display:inline}
+  html:root body .masthead .tabs {
+    position:fixed;inset:0 auto 0 0;z-index:3;
+    width:76px;height:auto;overflow:auto;scrollbar-width:thin;
+    grid-template-columns:1fr;grid-auto-rows:minmax(62px,8vh);align-content:start;
+    padding:63px 0 0;background:var(--surface);border-right:1px solid var(--rule)
+  }
+  html:root body .masthead .brand-logo {position:fixed;left:21px;top:10px;z-index:4;width:34px;height:36px}
+  html:root body .masthead .tabs :is(.tab,.br-tab) {flex-direction:column;font-size:11.5px;gap:7px}
+  html:root body .masthead .tabs :is(.tab,.br-tab) svg {display:block;width:19px;height:19px}
+  html:root body .masthead .tabs .tab.active,html:root body:has(#brain[open]) .masthead .tabs .br-tab {
+    background:color-mix(in srgb,var(--accent) 8%,var(--surface));box-shadow:inset 2px 0 var(--accent)
+  }
+  html:root body .masthead .tabs .br-tab {border-top:1px solid var(--rule)}
+}
+html:root body .masthead :is(.btn-ghost,#concierge), html:root body .predio-topbar .btn-ghost {
+  border-radius:6px;font-size:12.5px
+}
+html:root body .predio-topbar {
+  padding:5px 14px;gap:7px;min-height:43px;height:auto;
+  border-bottom:1px solid var(--rule);background:var(--paper)
+}
+html:root body .predio-topbar :is(#district-open,#director-open):not(.over,.city-waiting),html:root body .predio-topbar #hotel-floor {
+  color:var(--text);background:none;box-shadow:none;border-color:transparent;white-space:nowrap
+}
+html:root body .predio-topbar :is(#district-open,#director-open,#hotel-floor):hover {background:var(--hover)}
+html:root body .predio-topbar #hotel-floor {font-weight:600;max-width:26vw}
+html:root body .predio-status {color:var(--ink-soft);padding-left:12px;border-left:1px solid var(--border)}
+html:root body .office-zoom {background:none;font-variant-numeric:tabular-nums}
+html:root body .predio-stage {margin:0;gap:0;border-radius:0}
+html:root body :is(#office-canvas,#hotel-room,.room-drawer) {border-radius:0}
+html:root body #service-lift {border-radius:9px;background:var(--paper);padding:16px}
+@media(min-width:960px){
+  html:root body .predio-stage #service-lift {
+    inset:auto;border:0;border-left:1px solid var(--rule);border-radius:0;
+    flex-basis:clamp(245px,20vw,310px);padding:19px;max-height:100%
+  }
+}
+html:root body .lift-header h2 {font:600 19px/1.18 var(--folio);letter-spacing:-.035em}
+html:root body #lift-maestro {background:none;border:0;padding:0}
+html:root body #lift-status {font-size:12px;color:var(--ink-soft)}
+html:root body .mission {
+  background:none;border:0;border-radius:0;border-top:1px solid var(--rule);padding:18px 0 2px
+}
+html:root body .mission header {font:500 11px var(--folio-mono);text-transform:uppercase;letter-spacing:.07em}
+html:root body .mission p {font:500 14px/1.55 "Segoe UI",sans-serif}
+html:root body .mission-track {height:2px}
+html:root body #lift-stops .lift-stop {border-radius:5px;gap:1px 9px}
+html:root body #lift-stops .lift-stop b {font-family:var(--folio-mono)}
+html:root body .lift-shaft,html:root body #lift-cab {border-radius:4px}
+html:root body #service-lift .btn-ghost {border:1px solid var(--border);background:none;border-radius:6px}
+html:root body .exec-bar {border-top:1px solid var(--rule);padding:10px 16px;background:var(--surface)}
+html:root body .exec-row {
+  padding:2px 0;max-width:1350px;border:0;border-radius:0;background:none;gap:7px;box-shadow:none
+}
+html:root body .exec-row:focus-within {box-shadow:none}
+html:root body .request-line {gap:8px}
+html:root body .request-tools {border-color:var(--rule);padding-top:6px}
+html:root body .exec-row #exec-prompt {background:none;font-size:15px}
+html:root body .exec-row #btn-run {border-radius:6px;letter-spacing:.01em;min-height:33px}
+html:root body .exec-row #btn-attach {color:var(--accent)}
+html:root body :is(.reader-topbar,.tarefas-sidebar) {background:var(--paper)}
+html:root body :is(.task-sheet,.progress-card,.tarefa-item,.agent-row,.filter-chip) {border-radius:6px}
+html:root body :is(.reader-topbar h2,.task-sheet h2,#district header strong,#director header strong) {
+  font:600 22px/1.25 var(--folio);letter-spacing:-.03em
+}
+html:root body :is(#director,#district,#hotel-settings) {border-radius:12px}
+html:root body #director article {border-radius:5px;background:none}
+html:root body #director .dir-summary {border-radius:5px;color:var(--text);background:var(--tide,var(--selected))}
+html:root body :is(#director,#district) nav button {border-radius:5px}
+html:root body :is(#director,#district) nav button[aria-pressed=true] {color:var(--on-action);background:var(--action)}
+@media(max-width:830px),(max-height:550px){
+  html:root body .masthead {padding:4px 8px;min-height:38px;gap:3px}
+  html:root body .predio-topbar {padding:3px 6px;min-height:35px;gap:3px}
+  html:root body .exec-bar {padding:5px 9px}
+  html:root body .exec-row {gap:3px}
+  html:root body .exec-row #exec-prompt {font-size:13px}
+  html:root body .request-tools {padding-top:3px}
+  html:root body .predio-topbar > .btn-ghost {padding:3px 6px;font-size:12px}
+  html:root body .mission {padding-top:9px}
+}
+@media(max-width:700px){
+  html:root body .masthead .tabs :is(.tab,.br-tab) svg {display:none}
+  html:root body .masthead .brand {display:none}
+  html:root body .predio-topbar {overflow-x:auto;scrollbar-width:thin}
+  html:root body .predio-topbar .predio-status {display:none}
+  html:root body .predio-topbar #hotel-floor {flex-shrink:0;min-width:65px}
+  html:root body .office-zoom button {padding:0 2px;min-width:19px}
+}
+@media(max-width:465px){
+  html:root body .masthead .tabs :is(.tab,.br-tab){font-size:11.5px}
+  html:root body .predio-topbar #toggle-lift .lift-label{display:none}
+  html:root body .predio-topbar #toggle-lift:not([hidden]) svg{display:block}
+  html:root body .predio-topbar #btn-back-tower {font-size:0}
+  html:root body .predio-topbar #btn-back-tower::before {content:"‹";font-size:18px}
+  html:root body .request-tools {overflow-x:auto;scrollbar-width:thin}
+}
+
+/* Brain — index, document and links */
+html:root body #brain {
+  width:min(1090px,95vw);height:min(780px,91dvh);max-width:100vw;max-height:100dvh;
+  margin:auto;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--bg);
+  color:var(--text);box-shadow:0 24px 80px #10081d48;overflow:hidden;
+  font:400 14px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif
+}
+#brain[open] {display:flex;flex-direction:column}
+#brain::backdrop {background:rgba(12,9,17,.54);backdrop-filter:blur(7px)}
+#brain header,#brain .br-tools {display:flex;align-items:center;gap:10px}
+#brain header {border-bottom:1px solid var(--border);padding:14px 18px 14px 22px;background:var(--surface)}
+#brain h2,#brain h1 {font:600 25px/1.18 var(--folio);letter-spacing:-.03em;margin:0}
+#brain h1 {font-size:clamp(27px,3vw,37px);margin-bottom:16px}
+#brain .br-project {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft);font-size:13px}
+#brain .br-project::before {content:"/";margin-right:10px;color:var(--accent)}
+#brain button {
+  font:500 13px "Segoe UI",sans-serif;cursor:pointer;border:1px solid var(--border);
+  padding:7px 12px;color:var(--text);background:none;border-radius:6px;overflow-wrap:anywhere
+}
+#brain button:hover {background:var(--hover)}
+#brain button.br-primary {background:var(--action,var(--accent));color:var(--on-action,var(--bg));border-color:transparent;font-weight:600}
+#brain .br-primary:hover {filter:brightness(1.1)}
+#brain .br-close {border:0;font-size:23px;line-height:1;padding:4px 9px}
+#brain .br-alert:not(:empty) {padding:8px 20px;background:var(--tide,var(--selected));color:var(--accent);overflow:auto;max-height:18vh}
+#brain .br-layout {flex:1;min-height:0;display:grid;grid-template-columns:clamp(235px,26vw,302px) minmax(0,1fr)}
+#brain aside {
+  padding:16px 0 0;background:var(--paper);border-right:1px solid var(--border);
+  min-height:0;display:flex;flex-direction:column;overflow:auto
+}
+#brain :is(input:not([type=checkbox]),textarea) {
+  background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;
+  padding:10px 12px;font:inherit;min-width:0;max-width:100%
+}
+#brain input[type=search] {margin:0 15px;font-size:13px;flex:none}
+#brain :is(input,textarea)::placeholder {color:var(--ink-soft)}
+#brain nav {display:flex;padding:9px 15px 12px;gap:4px;border-bottom:1px solid var(--rule)}
+#brain nav button {flex:1;border:0;color:var(--ink-soft);font-size:12px;padding:6px 4px}
+#brain nav button[aria-pressed=true]{color:var(--accent);background:var(--tide,var(--selected))}
+#brain .br-list {flex:1;overflow:auto;min-height:70px;scrollbar-width:thin}
+#brain .br-list p {padding:4px 18px}
+#brain .br-row {
+  width:100%;text-align:left;border:none;border-bottom:1px solid var(--rule);border-radius:0;
+  display:grid;gap:5px;padding:15px 20px;line-height:1.42
+}
+#brain .br-row[aria-current=true] {background:var(--tide,var(--selected));box-shadow:inset 3px 0 var(--accent)}
+#brain .br-row strong {font-size:14px;font-weight:600}
+#brain .br-row :is(.br-sub,strong) {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#brain .br-sub,#brain details,#brain small {font-size:12px;color:var(--ink-soft);font-weight:400}
+#brain .br-kicker,#brain footer {color:var(--ink-soft);font:11px/1.4 var(--folio-mono);letter-spacing:.03em}
+#brain .br-row[aria-current=true] .br-kicker {color:var(--accent)}
+#brain details {border-top:1px solid var(--border);padding:12px 18px}
+#brain details p {overflow-wrap:anywhere;user-select:text;margin-bottom:0;white-space:pre-wrap}
+#brain summary {cursor:pointer}
+#brain section {min-width:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#brain .br-tools {
+  padding:12px 20px;position:sticky;top:0;z-index:1;justify-content:flex-end;
+  background:var(--bg);border-bottom:1px solid var(--rule)
+}
+#brain .br-tools .br-sub {margin-right:auto}
+#brain .br-back {display:none}
+#brain article,#brain .br-empty {
+  max-width:740px;margin:auto;padding:clamp(24px,4vw,54px);
+  font-size:15px;line-height:1.66;overflow-wrap:anywhere;user-select:text
+}
+#brain article h2 {margin-top:26px;font-size:22px}
+#brain article :is(h3,h4,h5,h6) {font:600 16px/1.42 "Segoe UI",sans-serif;margin:24px 0 5px}
+#brain article p {margin:10px 0}
+#brain article :is(code,pre) {font:13px/1.65 var(--folio-mono);background:var(--surface-2);border-radius:4px;padding:3px 5px}
+#brain article pre {overflow:auto;padding:15px}
+#brain article blockquote {border-left:2px solid var(--accent);padding-left:16px;margin:14px 0;color:var(--ink-soft)}
+#brain article .br-item {padding-left:18px;position:relative;margin:5px 0}
+#brain .br-item::before {content:"•";position:absolute;left:0;color:var(--accent)}
+#brain .br-tags {display:flex;flex-wrap:wrap;gap:5px 12px;color:var(--accent);font:12px var(--folio-mono);margin-bottom:26px}
+#brain .br-refs {border-top:1px solid var(--rule);margin-top:28px;display:grid;justify-items:start;gap:6px;padding-top:16px}
+#brain a,#brain .br-link {
+  display:inline;border:0;background:none;font:inherit;padding:0;color:var(--accent);
+  text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;max-width:100%;text-align:left
+}
+#brain .br-link:hover {text-decoration-color:currentColor}
+#brain footer {margin-top:32px}
+#brain .br-empty {max-width:475px;margin-block:6vh;text-align:center;color:var(--ink-soft)}
+#brain .br-empty h1 {color:var(--text);font-size:30px}
+#brain .br-empty svg {width:56px;height:56px;stroke-width:.8;color:var(--accent);margin-bottom:12px}
+#brain form {display:flex;flex-direction:column;min-height:100%;gap:15px;padding:0 20px 18px}
+#brain form .br-tools {padding-inline:0}
+#brain form input[name=heading] {font:600 23px var(--folio);letter-spacing:-.02em}
+#brain form :is(input[name=heading],input[name=tags]) {border:0;border-bottom:1px solid var(--rule);border-radius:0}
+#brain form textarea {flex:1;min-height:165px;font:14px/1.65 var(--folio-mono);resize:none}
+#brain form label {display:flex;align-items:center;gap:8px;font-size:13px}
+#brain form input[type=checkbox] {accent-color:var(--accent)}
+@media(max-width:660px){
+  html:root body #brain {width:100vw;height:100dvh;border-radius:0}
+  #brain header {padding:8px 10px;gap:6px}
+  #brain header h2 {font-size:22px}
+  #brain .br-layout {grid-template-columns:minmax(0,1fr)}
+  #brain:not(.br-reading) section,#brain.br-reading aside {display:none}
+  #brain .br-back {display:inline;white-space:nowrap}
+  #brain .br-tools {padding:9px 12px}
+  #brain .br-tools .br-sub {font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-oc-static]) #brain[open] {animation:br-in .28s cubic-bezier(.2,.8,.25,1)}
+  html:not([data-oc-static]) #brain :is(article,form) {animation:br-in .18s ease-out}
+  html:not([data-oc-static]) .masthead .tabs :is(.tab,.br-tab) svg {transition:transform .22s ease}
+  html:not([data-oc-static]) .masthead .tabs :is(.tab,.br-tab):hover svg {transform:translateY(-2px)}
+  @keyframes br-in {from{opacity:0;transform:translateY(6px)}}
+}
+
+#brain footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#brain .br-copy {font-size:12px;padding:4px 7px}
+@media(max-width:839px){
+  html:root body .masthead .tabs #brain-open svg {display:none}
+}
+@media(min-width:701px) and (max-width:839px){
+  html:root body .masthead .tabs .tab svg,html:root body .masthead .tabs #brain-open svg {display:block}
+}
+@media(min-width:840px) and (max-height:489px) {
+  html:root body .masthead .tabs .tab svg {display:inline-block}
+}

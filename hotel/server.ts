@@ -1,3 +1,4 @@
+import { transient } from "./motor/quality"
 import { issue,backupFor,commandAllowed,publication } from "./controls"
 import { discover,runAntigravity } from "./antigravity"
 import { preferences,learnFromHistory } from "./preferences"
@@ -239,6 +240,12 @@ const host:Hotel={
       let used=job.model
       const res=await execute(used).catch(async error=>{
         job.signal.throwIfAborted()
+        if(agy&&!started&&job.permissions.edit!=="allow"&&transient(String(error))){
+          await new Promise(resolve=>setTimeout(resolve,750))
+          job.signal.throwIfAborted()
+          return execute(used)
+        }
+        if(job.fixed)throw error
         const fallback=backupFor(used,desk.backup,agy?models:[...projectModels.get(projectKey(project))||[]],started||(!agy && (job.permissions.edit==="allow"||!!row.reply_data)),error)
         if(!fallback)throw error
         used=fallback
@@ -337,6 +344,7 @@ const server=Bun.serve({hostname:"127.0.0.1",port:0,idleTimeout:120,maxRequestBo
       if(key==="run"||key==="preview"){
         if(agy && !models.length)throw Error(warning||"Atualize os modelos do Antigravity.")
         prefs.route(body,models,costs,learned?.project===projectKey(current)?learned.metrics:undefined)
+        if(body.control && typeof body.control==="object")body.control.pool=models
         if(agy && !models.includes(body.model))throw Error("Selecione um modelo do Antigravity.")
         const id=String(body.team||"").slice(1)
         if(id.startsWith("extra-")&&prefs.value.profiles[id])body.team="@"+prefs.value.profiles[id].role+":"+id

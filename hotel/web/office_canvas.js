@@ -325,6 +325,7 @@ export class OfficeCanvas {
     if (run?.id !== this.run?.id || !run?.active) {
       this.waiting.clear();
       this.dispatched.clear();
+      this.handoffs = [];
       this.squad = null;
     }
     if(run?.active&&run.id!==this.run?.id)this.arrivalTime=this.elapsed;
@@ -339,6 +340,19 @@ export class OfficeCanvas {
     if (run.planning) active.set("maestro", {role:"maestro", person:this.sessions[0]});
     for (const [role, step] of Object.entries(run.steps || {})) {
       if (step.status !== "running") continue;
+      // Animate actual dependency transitions only. A poll or a session ID
+      // replacement must never dispatch another envelope.
+      if(!this.still&&!this.dispatched.has(role)&&!this.waiting.has(role)){
+        const to=this.order.indexOf(role)
+        for(const dep of step.deps||[]){
+          const from=this.order.indexOf(dep)
+          if(from<0||to<0||run.steps[dep]?.status!=="done")continue
+          const queue=this.handoffs??=[]
+          if(!queue.some(h=>h.from===from&&h.to===to)){
+            queue.push({from,to,at:this.elapsed+queue.length*.23})
+          }
+        }
+      }
       const workers = (step.workers || []).filter(worker => worker.status === "running");
       for (const entry of workers.length ? workers : [step]) {
         const key = entry === step ? role : role + ":" + entry.idx;
@@ -1061,6 +1075,21 @@ export class OfficeCanvas {
     ctx.font="bold 10px monospace";
     ctx.fillStyle=letter;
     ctx.fillText(hotel.sign||"AGENTS HOTEL",0,16.5,78);
+    if(hotel.path){
+      // Distinct woven pennant per hotel, preserving the chosen marquee.
+      const crest=hashId(hotel.path.toLowerCase())
+      ctx.fillStyle=letter
+      ctx.fillRect(-49,3,1,19)
+      ctx.fillStyle=["#c15852","#6988bf","#5c947c","#b07a43","#996493"][crest%5]
+      ctx.fillRect(-60,4,11,8)
+      ctx.fillRect(-61,4,1,2)
+      ctx.fillRect(-61,10,1,2)
+      ctx.fillStyle=letter
+      for(let i=0;i<3;i++){
+        if(crest&(1<<i))ctx.fillRect(-58+i*3,6,1,4)
+        else ctx.fillRect(-58+i*3,7,1,2)
+      }
+    }
     ctx.fillStyle="#ffbd65";
     for (const x of [-10,0,10]){
       const y=x ? 0 : -4;
@@ -1231,6 +1260,18 @@ export class OfficeCanvas {
       if(role==="maestro"&&this.meeting?.live){
         const party=residents.filter(a=>a.room==="meeting"&&a.id!=="maestro").slice(0,3);
         party.forEach((a,j)=>this._drawGuest(ctx,a.idx,"read",tx+[42,63,114][j]*baseScale,ft+29*baseScale,actorScale));
+        if(party.length){
+          const speaker=this.still?0:Math.floor(this.elapsed/2)%party.length
+          ctx.save()
+          ctx.translate(tx+[42,63,114][speaker]*baseScale,ft)
+          ctx.scale(baseScale,baseScale)
+          ctx.fillStyle="#fff3cf"
+          ctx.fillRect(-6,-4,13,6)
+          ctx.fillRect(-3,2,2,2)
+          ctx.fillStyle="#492d34"
+          for(let i=0;i<3;i++)ctx.fillRect(-3+3*i,this.still?-1:-1+Math.round(Math.sin(this.elapsed*7-i)),1,1)
+          ctx.restore()
+        }
       }
       occ.slice(0, role === "maestro" ? 1 : 4).forEach((s, j) => {
         const idx = this.cast.get(s.id) ?? this.paletteFor(role);
@@ -1309,6 +1350,27 @@ export class OfficeCanvas {
       }
     });
 
+    if(this.handoffs?.length){
+      this.handoffs=this.still?[]:this.handoffs.filter(h=>this.elapsed-h.at<1.9)
+      ctx.save()
+      ctx.translate(tx,ty)
+      ctx.scale(baseScale,baseScale)
+      for(const {from,to,at} of this.handoffs){
+        const t=(this.elapsed-at)/1.9
+        if(t<0)continue
+        const x=Math.round(22+28*Math.max(0,1-4*Math.min(t,1-t)))
+        const y=Math.round(FLOOR_TOP+10+FLOOR_STEP*(from+(to-from)*Math.max(0,Math.min(1,t*2-.5))))
+        ctx.fillStyle="#422536"
+        ctx.fillRect(x-6,y-4,12,9)
+        ctx.fillStyle="#ffecbc"
+        ctx.fillRect(x-5,y-3,10,7)
+        ctx.fillStyle="#b57147"
+        for(let i=0;i<4;i++)ctx.fillRect(x-5+i,y-3+i,10-2*i,1)
+        ctx.fillStyle="#af4136"
+        ctx.fillRect(x-1,y,2,2)
+      }
+      ctx.restore()
+    }
     if (hoveredTool) this._thought(ctx,...hoveredTool);
     if (this.squad) {
       const order = floorEntries.map(([r]) => r);

@@ -6,9 +6,9 @@
 
 [Baixar extensão para VS Code e Antigravity](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [Abrir pelo terminal](#pelo-terminal) · [Baixar NZ Code](https://github.com/nuno1227/nzcode/releases/latest/download/NZ-Code-Setup-x64.exe)
 
-[![Agents Hotel 1.5.0 ao entardecer com aviso de aprovação em outro projeto.](docs/hotel-150-predio.png)](docs/hotel-150-predio.png)
+[![Prédio do Agents Hotel 1.7.0 com navegação lateral e elevador](docs/hotel-170-predio.png)](docs/hotel-170-predio.png)
 
-*Agents Hotel 1.5.0 · Projeto de demonstração com um alerta de aprovação do hotel Parque.*
+*Agents Hotel 1.7.0 · Projeto de demonstração Jardim.*
 
 [Ver a mesa-redonda](docs/hotel-140-mesa.png) · [Explorar a cidade](docs/hotel-150-cidade.png) · [Visitar a cafeteria](docs/hotel-140-cafe.png) · [Novidades](CHANGELOG.md)
 
@@ -27,7 +27,51 @@ Escreva um pedido e acompanhe a equipe pelo elevador. Clique em uma etapa para l
 
 A interface acompanha o tema do sistema ou da IDE. O cenário segue o horário local. O NZ Code tem distribuição e histórico próprios.
 
-## Novidades da extensão e do aplicativo independente
+## Agents Hotel 1.7.0
+
+### Veja o que mudou
+
+[![Workspace com a conversa e a comparação da página antes e depois](docs/hotel-170-workspace.png)](docs/hotel-170-workspace.png)
+
+Em **Workspace**, selecione um pedido. Arraste a divisória para dar mais espaço ao resultado ou use **Ampliar**. Em **Arquivos**, escolha uma alteração. Em **Prévia**, compare capturas da mesma largura. **Destacar** tenta abrir uma janela e oferece uma visualização interna quando o ambiente bloqueia pop-ups.
+
+O **Estúdio** guarda cores, referências e orientações numa nota do Cérebro. Edite os códigos hexadecimais ou use as amostras para ajustar a paleta. Confira o [Estúdio em uso](docs/hotel-170-studio.png).
+
+### Reproduza um defeito antes de aceitar a correção
+
+1. Selecione **Equipe automática** e **Editar original**. Em **Ajustes**, habilite a inspeção visual para um projeto local de teste.
+2. Ative **Testar como usuário**. Experimente **Clicar** em `Abrir` e **Conferir texto** com `Bem-vindo`. Autorize o roteiro após revisar os passos.
+3. Peça a correção. O navegador testa antes da edição e depois de cada tentativa, em 1440 e 390 px. Confira as capturas em **Workspace → Prévia** e a entrega em **Tarefas**.
+
+Cada roteiro aceita até dez passos e usa dados fictícios. Requisições de escrita como POST são bloqueadas. Para testar login, simule a resposta localmente. Evite apontar o teste para serviços com dados reais.
+
+### Oriente a equipe durante uma rodada
+
+Abra **Maestro** para pausar entre etapas, retomar ou enviar uma orientação à equipe ou a um setor. Se o setor já terminou, a orientação aguarda uma próxima etapa dele. **Consultar dupla** usa duas chamadas extras de leitura, de Análise e Arquitetura. Esses controles se aplicam a rodadas simples. Ao final, avalie a entrega de 1 a 5 e consulte o tempo e o uso por setor.
+
+Em **Ajustes**, ligue o piloto automático para limitar minutos, chamadas ao modelo, tokens e correções. O relógio continua durante as pausas. O limite de tokens depende do consumo informado pelo provedor e é verificado antes da próxima chamada. Uma chamada em andamento pode ultrapassá-lo. Zero correções encerra na primeira revisão. Os demais limites ficam desligados em zero.
+
+Para habilitar seleção pelo histórico, desmarque a opção de modelo único. O Hotel só considera modelos disponíveis do mesmo provedor com pelo menos quatro rodadas por setor neste projeto. A avaliação é da entrega inteira. A escolha explícita de um modelo por setor tem prioridade.
+
+### Memória em Markdown
+
+No **Cérebro**, navegue pelos links entre notas e revise sugestões de habilidades por função antes de aprová-las. **Indexar** registra caminhos e declarações de até 480 arquivos em uma varredura limitada, que pode ser parcial. Repita após mudanças grandes. Para compartilhar uma convenção, habilite a biblioteca global nos projetos desejados e crie a nota em **Global**. As notas locais continuam separadas.
+
+## Também incluído desde a última publicação
+
+### Cérebro e revisão por requisito · 1.6.0
+
+[![Editor e navegação entre notas Markdown no Cérebro](docs/hotel-160-cerebro.png)](docs/hotel-160-cerebro.png)
+
+Abra **Cérebro → Nova nota** para registrar uma convenção do projeto. Use a etiqueta `fixa` para priorizar a nota nas buscas e `[[Título da nota]]` para relacionar páginas. Salve com **Ctrl + S**. Em **Pasta .md e biblioteca global**, copie o caminho para abrir as notas no seu editor.
+
+Com **Usar Cérebro** ativo, a equipe recebe trechos relevantes de até quatro notas por consulta. Ao encerrar a rodada, o Hotel registra descobertas, decisões, arquivos ou pendências úteis e evita duplicatas. A memória é separada por projeto e pasta de dados do aplicativo. Edições diferentes podem ter pastas distintas. Não há sincronização automática entre elas. Evite registrar segredos. A filtragem automática não reconhece todos os dados sensíveis.
+
+Nas edições da **Equipe automática**, abra **Tarefas** para ver a lista do Maestro. Cada requisito precisa de uma evidência relatada. Uma verificação indisponível pode exigir uma decisão sua. Em **Ajustes**, desmarque **Usar o mesmo modelo em todas as etapas** se quiser permitir a configuração por função.
+
+**Inspeção visual opcional.** Em **Editar original**, escolha a equipe automática e marque a captura em **Ajustes** para a próxima rodada. Sem endereço, o Hotel procura um `index.html` na raiz. Também é possível informar uma página HTTP em localhost com porta ou autorizar o servidor de desenvolvimento local Vite ou Next. Use apenas projetos confiáveis. Requer Python 3 com Playwright, Edge ou Chrome e modelo com suporte a imagens.
+
+O especialista em design e a revisão recebem capturas de desktop e celular. As imagens ficam na pasta de dados local e podem conter informações privadas. A referência opcional aceita uma URL HTTPS pública sem parâmetros. Páginas com login, redirecionamentos ou recursos de outras origens podem precisar de conferência manual. Os testes cobrem a página indicada. Fluxos de compra, login e outras interações precisam de verificações próprias.
 
 ### Modo Diretor · 1.5.0
 

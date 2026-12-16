@@ -31,7 +31,46 @@ export function setupRooms(office,getState,send,select){
   };
   window.hotelSelect=id=>{if(id)select(id)};
   const canvas=document.getElementById("office-canvas");
-  let previous=null, transition;
+  const loading=document.getElementById("room-loading");
+  const status=loading.querySelector("span"), retry=loading.querySelector("button");
+  let previous=null, transition, timer, visit=0;
+  // An iframe fires load even for a broken document. Wait for both the
+  // renderer and the first session update, including rooms with no guests.
+  function openRoom(role,animate,attempt=0) {
+    clearTimeout(timer);
+    const url=new URL("/sala",location.href);
+    url.searchParams.set("floor",role);
+    url.searchParams.set("visit",String(++visit));
+    url.hash=location.hash;
+    const label=getState().floors[role][0];
+    loading.hidden=false;
+    retry.hidden=true;
+    status.textContent=attempt ? "Reconectando à sala…" : "Abrindo "+label+"…";
+    retry.onclick=()=>openRoom(role,animate);
+    const start=performance.now();
+    room.src=url.href;
+    function check(){
+      const doc=room.contentDocument;
+      const current=doc?.URL===url.href;
+      const screen=current && doc.querySelector("#root canvas");
+      if(screen?.width && screen.height && Array.isArray(doc.defaultView.hotelAgents)){
+        loading.hidden=true;
+        animate();
+        return;
+      }
+      const elapsed=performance.now()-start;
+      const empty=current && doc.readyState==="complete" && !doc.querySelector("#root")?.childElementCount;
+      if((empty && elapsed>1200) || elapsed>12000){
+        // Never automatically replace a mounted editor or replay a request.
+        if(!attempt && !screen)return openRoom(role,animate,1);
+        status.textContent="Não foi possível abrir a sala "+label+".";
+        retry.hidden=false;
+        if(empty)return;
+      }
+      timer=setTimeout(check,retry.hidden?100:750);
+    }
+    timer=setTimeout(check,100);
+  }
   function reveal(target,from,origin) {
     transition?.cancel();
     if (office.still) return;
@@ -60,12 +99,17 @@ export function setupRooms(office,getState,send,select){
     const floor=office.hitboxes.find(hit=>hit.kind==="floor"&&hit.id===(role||from));
     const origin=floor ? (floor.x+floor.w*.65)+"px "+(floor.y+floor.h/2)+"px" : "center";
     room.style.animation="none";
-    room.onload=()=>{
-      if (!role || previous!==role) return;
+    clearTimeout(timer);
+    if(!role){
+      loading.hidden=true;
+      retry.onclick=null;
+      room.src="about:blank";
+      if(from)reveal(canvas,"scale(1.1)",origin);
+      return;
+    }
+    openRoom(role,()=>{
       const direction=Number(office.floorNumber(role))>Number(office.floorNumber(from))?-1:1;
       reveal(room,from?"translateY("+direction*42+"px)":"scale(.92)",origin);
-    };
-    room.src=role?"/sala?floor="+encodeURIComponent(role)+location.hash:"about:blank";
-    if (!role && from) reveal(canvas,"scale(1.1)",origin);
+    });
   };
 }

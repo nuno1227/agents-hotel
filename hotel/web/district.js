@@ -45,7 +45,7 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       project=state.project;city=[];page=0;office.pan=null;
     }
     syncCity(state);
-    office.property=city.find(h=>same(h.path))||{};
+    office.property=city.find(h=>same(h.path))||{path:project};
     const now=new Date();
     const sky=office.sky=world(now,office.weather,project);
     office.residents=roster(state,now.getTime());
