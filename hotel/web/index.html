@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./workspace.css">
 <link rel="stylesheet" href="./pilot.css">
   <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./lobby.css">
 </head>
 <body>
   <div id="hotel-arrival" role="status" hidden><strong>Agents Hotel</strong></div>
@@ -111,8 +112,9 @@
       <aside id="service-lift" aria-label="Elevador de serviço">
         <header class="lift-header">
           <button id="lift-maestro" type="button" title="Entrar na sala do Maestro"><img src="./art/guest0.png" alt="Maestro"></button>
-          <div><h2>Equipe</h2><div id="lift-status" role="status"></div></div>
+          <div><h2>Sua equipe</h2><div id="lift-status" role="status"></div></div>
         </header>
+        <div id="work-clock" hidden></div>
         <section class="mission">
           <header><span id="mission-label"></span><span id="mission-count"></span></header>
           <p id="mission-text"></p>
@@ -133,10 +135,12 @@
           </div>
         </div>
         <div class="lift-start" hidden>
-          <strong>Sugestões em modo de leitura</strong>
+          <strong>Explorar sem editar</strong>
           <button type="button" data-intent="Explique a estrutura do projeto e os pontos de entrada. Não altere arquivos.">Conhecer o projeto</button>
+          <button type="button" data-intent="Confira o que falta para rodar este projeto. Identifique o gerenciador, dependências, scripts de teste e comandos iniciais. Não altere arquivos.">Como rodar e testar</button>
           <button type="button" data-intent="Revise as alterações locais e aponte possíveis regressões. Não altere arquivos.">Revisar mudanças</button>
         </div>
+        <section id="delivery-summary" aria-label="Resultado da tarefa" hidden></section>
         <div class="lift-actions">
           <button id="lift-transfer" class="btn-ghost" type="button" hidden>Repasse ↗</button>
           <button id="lift-responses" class="btn-ghost" type="button" disabled>Respostas ↗</button>
@@ -224,6 +228,7 @@
           <div class="filter-row">
             <button class="filter-chip active" data-filter="all">Todas</button>
             <button class="filter-chip" data-filter="running">Em curso</button>
+            <button class="filter-chip" data-filter="pending">Pendentes</button>
             <button class="filter-chip" data-filter="done">Concluídas</button>
             <button class="filter-chip" data-filter="error">Com erro</button>
           </div>
@@ -320,7 +325,7 @@
       <div class="request-line">
         <input id="exec-files" type="file" accept="image/*" multiple hidden />
         <button id="btn-attach" class="btn-ghost small" type="button" title="Anexar imagens (ou cole com Ctrl+V / arraste aqui)" aria-label="Anexar imagens"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20 11-9 9a6 6 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
-        <textarea id="exec-prompt" class="exec-input" rows="1" aria-label="Pedido" title="Enter para enviar · Shift+Enter para nova linha" placeholder="O que você quer fazer?"></textarea>
+        <textarea id="exec-prompt" class="exec-input" rows="1" aria-label="Pedido" title="Enter para enviar · Shift+Enter para nova linha" placeholder="Descreva a tarefa para a equipe…"></textarea>
         <button id="forecast-btn" type="button" class="btn-ghost" title="Prévia do plano de execução">Plano</button>
         <button id="options-toggle" title="Ajustes e agenda" type="button" class="btn-ghost" aria-haspopup="dialog" aria-controls="run-options">Ajustes</button>
         <button id="btn-run" class="btn-primary">Iniciar</button>
@@ -339,7 +344,7 @@
           <option value="propose">Propor em uma cópia</option>
         </select>
         <button title="Ver a saída da execução" id="btn-toggle-log" aria-expanded="false" aria-controls="exec-log-drawer" class="btn-ghost small">Log</button>
-        <span id="exec-status" class="exec-status">Pronto</span>
+        <button type="button" id="exec-status" class="exec-status" disabled>Pronto</button>
       </div>
       <span id="exec-error" role="alert"></span>
       <span id="connection-status" role="status"></span>

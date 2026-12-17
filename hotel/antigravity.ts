@@ -25,7 +25,7 @@ type Options={
   extraDir?:string
   autoVault?:boolean
   confirmCommand?: (details: string) => Promise<boolean>
-  system:string; progress:(parts:any[])=>void
+  system:string; progress:(parts:any[],phase?:"thinking"|"writing"|"tool"|"editing"|"processing")=>void
 }
 
 // Each Hotel job owns a separate ACP worker, including cancellation and tool requests.
@@ -62,6 +62,7 @@ export async function runAntigravity(opts:Options){
     pending=undefined
   }
   function send(body:any){child.stdin.write(JSON.stringify({jsonrpc:"2.0",...body})+"\n")}
+  let reportedThought=false
   function rpc(method:string,params:any,timeout=30000){
     if(failure)throw failure
     return new Promise<any>((resolve,reject)=>{
@@ -93,6 +94,11 @@ export async function runAntigravity(opts:Options){
     }
     if(m.method==="session/update"&&m.params?.sessionId===sessionId){
       const u=m.params.update
+      if(u?.sessionUpdate==="agent_thought_chunk"){
+        if(!reportedThought)opts.progress([...tools.values(),{type:"text",text}],"thinking")
+        reportedThought=true
+        return
+      }
       if(u?.sessionUpdate==="agent_message_chunk" && u.content?.type==="text")text+=u.content.text
       else if(u?.sessionUpdate==="tool_call"||u?.sessionUpdate==="tool_call_update"){
         calls.set(u.toolCallId, {...calls.get(u.toolCallId), ...u})
@@ -106,7 +112,10 @@ export async function runAntigravity(opts:Options){
         tools.set(u.toolCallId,{type:"tool",tool:u.title||prev?.tool||u.kind||"Antigravity",
           writtenPaths:[...new Set(writtenPaths)],state:{status:call.status||"running"}})
       }else return
-      opts.progress([...tools.values(),{type:"text",text}])
+      reportedThought=false
+      const call=calls.get(u.toolCallId)
+      opts.progress([...tools.values(),{type:"text",text}],u.sessionUpdate==="agent_message_chunk"?"writing":
+        ["completed","failed"].includes(call?.status)?"processing":call?.kind==="edit"?"editing":"tool")
     }
     if(pending&&m.id===pending.id){
       const reply=pending
@@ -116,7 +125,7 @@ export async function runAntigravity(opts:Options){
     }
   })
   try{
-    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"1.7.1"}})
+    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"1.9.0"}})
     const session=await rpc("session/new",{cwd:opts.cwd,mcpServers:[]})
     sessionId=session.sessionId
     if(!sessionId||!session.models?.availableModels?.some((m:any)=>m.modelId===modelId))

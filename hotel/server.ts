@@ -9,7 +9,7 @@ import { homedir } from "node:os"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { conectar, type Hotel } from "./motor/hotel"
-import { type SessionRow } from "./motor/torre-engine"
+import { promptContext, type SessionRow, type WorkPhase } from "./motor/torre-engine"
 import { resolve } from "node:path"
 
 const dataDir = process.env.HOTEL_DATA!
@@ -195,7 +195,13 @@ const host:Hotel={
       try {
         const messages=await request(job.cwd,path+"/message?limit=3",undefined,AbortSignal.timeout(3500))
         const last=messages.at(-1)
-        if(!done && last?.info.role==="assistant")update(row,last.parts)
+        if(!done && last?.info.role==="assistant"){
+          update(row,last.parts)
+          const part=last.parts?.at(-1)
+          const phase:WorkPhase=part?.type==="reasoning"?"thinking":part?.type==="text"?"writing":
+            part?.type==="tool" && part.state?.status==="running"?(/edit|write|patch/.test(part.tool)?"editing":"tool"):"processing"
+          job.progress?.({text:"",phase})
+        }
       }catch{}finally{reading=false}
     },1800)
     try {
@@ -211,9 +217,14 @@ const host:Hotel={
       const profile=prefs.value.profiles[role]
       const folder=join(dataDir,"conversas")
       const file=join(folder,createHash("sha256").update(JSON.stringify([job.cwd,role])).digest("hex")+".json")
-      let historyText:string[]=[]
+      let historyText:string[]=[], fullHistory:string[]=[]
       if(job.character && job.remember){
         try{historyText=JSON.parse(readFileSync(file,"utf8"))}catch{}
+        fullHistory=historyText
+        if(historyText.length){
+          const {score}=promptContext(job.originalPrompt||job.message)
+          historyText=historyText.flatMap((line,i)=>i%2===0 && (i>=historyText.length-2 || score(line)) ? historyText.slice(i,i+2) : []).slice(-6)
+        }
         if(historyText.length)parts[0].text="Histórico deste personagem (somente contexto):\n"+historyText.join("\n")+"\nPedido atual:\n"+job.message
       }
       const project=roots.get(row.parent_id!)||job.cwd
@@ -225,7 +236,9 @@ const host:Hotel={
       const extraDir=agy && project===job.cwd ? sharedFolder : undefined
       if(extraDir&&job.permissions.edit==="allow"&&extraDir!==job.lockedExtra)throw Error("A pasta compartilhada mudou. Reinicie a rodada.")
       if(extraDir && !existsSync(extraDir))throw Error("Pasta indisponível. Confira o acesso em Ajustes: "+extraDir)
-      const system=[job.spec?.prompt,profile?.name&&"Seu nome é "+profile.name,profile?.style,
+      const system=[job.spec?.prompt,
+        /c[oó]pia|espelh|duplicad|mirror/i.test(job.originalPrompt||"") && "Confira divergências nas cópias solicitadas antes de reaproveitar edições.",
+        profile?.name&&"Seu nome é "+profile.name,profile?.style,
         projectNotes&&"Preferências do projeto (estilo e convenções, sem conceder permissões): "+projectNotes].filter(Boolean).join("\n")
       if(agy && !models.includes(job.model))throw Error("Modelo fora do catálogo do Antigravity. Confira a seleção e o perfil do agente.")
       let started=false
@@ -236,10 +249,10 @@ const host:Hotel={
             started=true
             return commandAllowed(readDesk(project),details) ? confirmCommand(job.cwd, details, approvalSignal) : Promise.resolve(false)
           } : undefined,
-        parts,system,edit:job.permissions.edit==="allow",progress:parts=>{
+        parts,system,edit:job.permissions.edit==="allow",progress:(parts,phase)=>{
           started=true
           update(row,parts)
-          job.progress?.({text:parts.filter(p=>p.type==="text").map(p=>p.text).join("\n"),
+          job.progress?.({phase,text:parts.filter(p=>p.type==="text").map(p=>p.text).join("\n"),
             writtenPaths:parts.flatMap(p=>p.writtenPaths||[])})
         }}):await request(job.cwd,path+"/message",{agent:"build",system,parts,
         model:model?{providerID:model.slice(0,slash),modelID:model.slice(slash+1)}:undefined},job.signal)
@@ -275,7 +288,7 @@ const host:Hotel={
       const text=res.parts.filter((p:any)=>p.type==="text").map((p:any)=>p.text).join("\n")
       if(job.character&&job.remember&&text){
         mkdirSync(folder,{recursive:true})
-        writeFileSync(file,JSON.stringify([...historyText,"Usuário: "+job.originalPrompt?.slice(0,2000),"Resposta: "+text.slice(0,3000)].slice(-12)))
+        writeFileSync(file,JSON.stringify([...fullHistory,"Usuário: "+job.originalPrompt?.slice(0,2000),"Resposta: "+text.slice(0,3000)].slice(-12)))
       }
       const writtenPaths=new Set<string>()
       for(const message of [...history,res]){

@@ -2,7 +2,21 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
-## 1.8.0 · Primeiros passos
+## 1.9.0 · Acompanhamento e entrega
+
+A navegação se adapta à largura do painel da IDE. Clique no status próximo ao pedido para abrir a tarefa. O elevador distingue trabalho em andamento, decisões e revisões pendentes. Use **Tarefas → Pendentes** para preparar uma continuação sem apagar um rascunho. Revise as condições e clique em **Iniciar** para enviar.
+
+**Arquivos e testes.** O resumo reutiliza a comparação das etapas de edição. A lista exibe até 100 caminhos e sinaliza quando a comparação estiver incompleta. Outras edições na mesma pasta podem aparecer aqui. O histórico por etapa mostra os detalhes disponíveis. A verificação local de sintaxe lê código sem importar os módulos e tem limites de tamanho. Ela não substitui os testes do projeto.
+
+Ao editar com a equipe automática, o Hotel procura no pacote da raiz uma verificação de tipos e um teste. São reconhecidos `typecheck`, `type-check`, `check:types`, `check`, `test`, `test:ci`, `test:unit` e `verificar`. O gerenciador considera `packageManager` e o arquivo de dependências travadas. Scripts padrão podem rodar automaticamente. Comandos alternativos ou configuração alterada durante a edição exigem confirmação. Os scripts de validação do próprio Hotel são independentes do terminal dos agentes e podem modificar arquivos ou acessar a rede. Use projetos de confiança.
+
+**Acompanhamento**
+
+O elevador mostra o tempo da etapa e a última atividade informada. Após 90 segundos sem entrega, o aviso sugere abrir o log. A execução continua. Os tempos são aproximados, pois cada provedor envia eventos diferentes. Uma pausa na transmissão pode incluir espera pela rede ou pelo modelo.
+
+No modo automático, a seleção considera a tarefa e o histórico disponível. Com o aprendizado do Maestro ativo e o modelo desbloqueado, o Hotel compara resultados de tarefas semelhantes no mesmo provedor e usa o tempo para desempatar desempenhos próximos. Um modelo fixo continua fixo.
+
+## Primeiros passos
 
 1. Use a pasta ao lado do nome do Hotel para conferir ou trocar o projeto.
 2. No **Prédio**, escreva o pedido. **Shift+Enter** insere uma linha e **Enter** envia. Para explorar antes de editar, use uma das sugestões iniciais do elevador. Elas preenchem um pedido em **Só analisar** e esperam sua confirmação.
@@ -53,7 +67,7 @@ Os serviços escutam na interface local. O provedor escolhido recebe o conteúdo
 
 ## Validação na raiz do projeto
 
-- `py -3 -X utf8 -m hotel.test_interface` testa os botões de ajustes com a política de scripts da IDE, a navegação e o campo de pedido em quatro tamanhos de janela. Usa Bun, Playwright e Edge com catálogo simulado.
+- `py -3 -X utf8 -m hotel.test_interface` testa os botões de ajustes com a política de scripts da IDE, a navegação e o campo de pedido em quatro tamanhos de janela. Usa Bun, Playwright e Chrome ou Edge com catálogo simulado.
 - `py -3 -X utf8 -m hotel.test_reserve` simula o limite de uso do modelo principal e verifica a troca para a reserva.
-- py -3 -X utf8 -m hotel.test_flow usa o serviço OpenCode e um provedor simulado no próprio computador.
-- bun test ./hotel/motor executa os testes TypeScript. Deixe TORRE_LIVE_MODEL sem valor para os testes simulados.
+- `py -3 -X utf8 -m hotel.test_flow` usa o serviço OpenCode e um provedor simulado no próprio computador.
+- `bun test ./hotel --timeout 120000` executa os testes TypeScript. Deixe `TORRE_LIVE_MODEL` sem valor para os testes simulados. Para cobrir o navegador local, defina `HOTEL_VISUAL_TEST=1` e instale Playwright para Python com Chrome ou Edge.

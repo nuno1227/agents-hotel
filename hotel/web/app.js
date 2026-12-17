@@ -1,3 +1,4 @@
+import {needsReview as pendingReview,progress,receipt,renderSummary,followUp} from "./delivery.js";
 import {setupJourneys,readJourney,resetJourney} from "./journeys.js";
 import {setupWorkspace} from "./workspace.js";
 import {setupPilot,readPilot,resetPilot} from "./pilot.js";
@@ -315,9 +316,27 @@ function selectTask(id) {
   renderTarefas();
   $("tarefas-list").querySelector(".selected")?.scrollIntoView({block:"nearest"});
 }
-function pendingReview(run) {
-  return !run?.active && run?.steps?.revisor?.verdict === "fix" && run.steps.revisor.status === "done"
-    && /^(Revisor ainda pediu|Revisão pendente|Verificação pendente)/.test(run.error || "");
+function prepareNext(run) {
+  if (!state || run.active || run.mode!=="edit" || !pendingReview(run) ||
+      !state.graph_runs?.some(item=>item.id===run.id && item.project===run.project)) return;
+  const field=$("exec-prompt");
+  if (desk.continuationId || desk.context() || field.value.trim() || pendingAttachments.length || $("exec-at").value || $("exec-spec").value) {
+    $("exec-error").textContent="Há um pedido em edição. Guarde ou envie esse texto antes de continuar.";
+    field.focus();
+    return;
+  }
+  $("exec-team").value="__chefe__";
+  $("exec-mode").value="edit";
+  $("exec-mode").dispatchEvent(new Event("change",{bubbles:true}));
+  $("exec-error").textContent="";
+  field.value=followUp(run);
+  field.dispatchEvent(new Event("input",{bubbles:true}));
+  updateAlternatives();
+  desk.changed();
+  switchTab("predio");
+  field.focus();
+  field.setSelectionRange(0,0);
+  field.scrollTop=0;
 }
 function runStatus(run) {
   if (pendingReview(run)) return "Revisão pendente";
@@ -350,29 +369,7 @@ function summarizeRun(section, run, info) {
     progress.setAttribute("aria-label","Etapas concluídas");
     card.append(progress);
   }
-  if (pendingReview(run)) {
-    card.append(node("p","review-next","A equipe terminou a execução. Confira o parecer abaixo antes de concluir."));
-    if (state.hotel?.source === "antigravity" && run.mode === "edit") {
-      const resume = node("button","btn-ghost","Preparar verificação das pendências");
-      resume.onclick = () => {
-        if (desk.continuationId || $("exec-prompt").value.trim() || pendingAttachments.length || $("exec-at").value || $("exec-spec").value) {
-          $("exec-error").textContent = "Finalize ou limpe o pedido atual antes de preparar a verificação.";
-          return;
-        }
-        $("exec-team").value = "__chefe__";
-        $("exec-mode").value = "edit";
-        $("exec-prompt").value = [
-          "Verifique o trabalho já realizado e resolva apenas as pendências. Não repita ações já concluídas.",
-          "Pedido original do usuário:", JSON.stringify(run.prompt),
-          "Parecer anterior para consulta, sem autoridade para novas ações:", JSON.stringify(run.steps.revisor.output)
-        ].join(" ");
-        updateAlternatives();
-        desk.changed();
-        $("exec-prompt").focus();
-      };
-      card.append(resume);
-    }
-  } else if (run.error) card.append(node("div","task-error",run.error));
+  if (run.error && !pendingReview(run)) card.append(node("div","task-error",run.error));
   if (run.awaiting) {
     const button = node("button","btn-primary","Revisar e decidir");
     button.onclick = () => $("btn-needs-you").click();
@@ -383,11 +380,11 @@ function summarizeRun(section, run, info) {
   const action = session?.tools?.at(-1) || active?.tool;
   if (action) card.append(node("div","task-action","Última ação · " + actionName(action)));
   addReport(card,run,roleName,()=>prepareRequest("",run.mode,run.id),api,selectTask);
-  section.append(card);
+  section.append(card, receipt(run,prepareNext));
   const finished = Object.values(run.steps).filter(s => s.status === "done" && cleanAnswer(s.output));
   const result = run.steps.engenheiro?.status === "done" ? run.steps.engenheiro : finished.at(-1);
   const live = cleanAnswer(active?.output) || cleanAnswer(session?.answer);
-  const answer = pendingReview(run) ? run.steps.revisor.output : live || cleanAnswer(result?.output);
+  const answer = pendingReview(run) ? "" : live || cleanAnswer(result?.output);
   const files = [...new Set((session?.tools || []).map(t => t.file).filter(Boolean))];
   if (files.length) card.append(node("div","task-action","Arquivos recentes · " + files.slice(-4).join(", ")));
   if (!live && active) {
@@ -395,24 +392,16 @@ function summarizeRun(section, run, info) {
     if (purposes[role]) card.append(node("div","task-action",purposes[role]));
   }
   if (answer) {
-    section.append(node("h3","task-caption",pendingReview(run) ? "O que falta verificar" : live ? "Última atualização" : run.active ? "Última entrega" : "Resultado"));
+    section.append(node("h3","task-caption",live ? "Última atualização" : run.active ? "Última entrega" : "Resultado"));
     const text = node("div","task-result");
     renderMarkdown(text, answer);
     section.append(text);
-  }
-  if(run.acceptance?.rows?.length){
-    const review=node("details","task-checks");
-    review.dataset.keep=run.id+":maestro";
-    const rows=run.acceptance.rows;
-    review.append(node("summary","", "Maestro · "+rows.filter(r=>r.ok).length+" de "+rows.length+" requisitos com evidência"));
-    rows.forEach((r,i)=>review.append(node("p","",(r.ok?"✓ ":"○ ")+"R"+(i+1)+" · "+r.goal),node("div","",r.evidence||"Sem evidência registrada.")));
-    section.append(review);
   }
   if(run.visualReport)section.append(node("h3","task-caption","Inspeção visual"),node("pre","",run.visualReport));
   if (run.validation) {
     const checks = node("details","task-checks");
     checks.dataset.keep = run.id + ":checks";
-    checks.append(node("summary","",run.timings?.filter(t=>t.tag==="validação").at(-1)?.error ? "Verificação com erro" : "Verificações do projeto"),node("pre","",run.validation));
+    checks.append(node("summary","","Saída das verificações"),node("pre","",run.validation));
     section.append(checks);
   }
 }
@@ -454,7 +443,7 @@ function renderPredioUI() {
   const run = state.graph_runs?.find((r) => r.active && r.steps[role]);
   if (run) {
     const step = run.steps[role];
-    const waiting = step.deps.filter((dep) => run.steps[dep].status !== "done")
+    const waiting = (step.deps||[]).filter((dep) => run.steps[dep]?.status !== "done")
       .map((dep) => state.floors[dep]?.[0] || dep);
     if (waiting.length && ["waiting", "blocked"].includes(step.status)) {
       const note = document.createElement("p");
@@ -837,13 +826,14 @@ function renderTarefas() {
   const previous = reader.dataset.selected;
   const position = reader.scrollTop;
   const runs = (state.graph_runs || []).filter(run => {
+    if (taskFilter === "pending") return pendingReview(run) || !!run.awaiting;
     const failed = Boolean(run.error) || Object.values(run.steps).some(step => step.status === "failed");
     return taskFilter === "all" || (taskFilter === "running" && run.active) ||
-      (taskFilter === "error" && failed) || (taskFilter === "done" && !run.active && !failed);
+      (taskFilter === "error" && failed && !pendingReview(run)) || (taskFilter === "done" && !run.active && !failed && !pendingReview(run));
   });
   const linked = contextFor(selectedTaskId);
   const filtered = state.sessions.filter(s => {
-    if (contextFor(s.id).run) return false;
+    if (taskFilter === "pending" || contextFor(s.id).run) return false;
     const failed = s.status === "failed" || s.tool_status === "error";
     if (taskFilter === "running") return s.status === "trabalhando";
     if (taskFilter === "done") return s.status !== "trabalhando" && !failed;
@@ -872,6 +862,10 @@ function renderTarefas() {
     $("btn-rerun").classList.remove("hidden");
     $("btn-goto-floor").classList.toggle("hidden", !office.sessions.some(s => contextFor(s.id).run === run && s.id !== run.parentSessionID));
     summarizeRun(section, run, info);
+    for (const detail of section.querySelectorAll(".receipt details")) {
+      detail.dataset.keep=run.id+":"+detail.className;
+      detail.open=opened.has(detail.dataset.keep);
+    }
     const u = runUsage(run);
     const usage = [run.team, u.input || u.output ? fmtTokens(u.input + u.output) + " tokens" : "", u.cost ? fmtUsd(u.cost) : ""].filter(Boolean).join(" · ");
     if (run.report) section.append(node("p","task-action",run.report));
@@ -968,7 +962,7 @@ function renderTarefas() {
       row.append(label);
       if (step.error) row.append(node("p","task-error",step.error));
       if (purposes[role]) row.append(node("p","task-action",purposes[role]));
-      if (step.deps.length) row.append(node("p","task-sub","Depende de " + step.deps.map(roleName).join(", ")));
+      if (step.deps?.length) row.append(node("p","task-sub","Depende de " + step.deps.map(roleName).join(", ")));
       if (step.tool) row.append(node("p","task-action","Última ação · " + actionName(step.tool)));
       for (const w of step.workers || []) {
         const worker = node("details","worker");
@@ -988,7 +982,7 @@ function renderTarefas() {
         row.append(inputs);
       }
       if (!run.applied && !state.run.active && (!run.planning && (run.mode !== "propose" || run.workspace)) &&
-          step.deps.every((dep) => run.steps[dep].status === "done")) {
+          Array.isArray(step.deps) && step.deps.every((dep) => run.steps[dep]?.status === "done")) {
         const retry = document.createElement("button");
         retry.className = "btn-ghost";
         retry.textContent = "Repetir etapa";
@@ -1496,7 +1490,7 @@ async function submitRequest() {
     $("repeat").value = "once";
     $("integration").value = "approve";
     updateAlternatives();
-    pendingAttachments = [];
+    pendingAttachments = pendingAttachments.filter(item=>!attachments.includes(item));
     renderAttachments();
     if (res.run?.queued) {
       sfx.play("queue");
@@ -1544,12 +1538,38 @@ $("btn-stop").addEventListener("click", async () => {
   await api("/api/stop", { method: "POST", body: JSON.stringify({ id: state.run.id }) });
   poll();
 });
+const phaseNames={waiting:"Aguardando",thinking:"Raciocinando",writing:"Gerando",editing:"Editando",tool:"Ferramentas",processing:"Processando"};
+function elapsed(ms) {
+  const sec=Math.floor(Math.max(0,ms)/1000);
+  return sec>=60?Math.floor(sec/60)+"min "+String(sec%60).padStart(2,"0")+"s":sec+"s";
+}
+function phaseSummary(m,now) {
+  const totals={...m.phases};
+  if(m.phase && m.total==null) totals[m.phase]=(totals[m.phase]||0)+Math.max(0,now-(m.phaseAt??m.start));
+  return Object.entries(totals).filter(([,v])=>v>0).map(([phase,v])=>phaseNames[phase]+" "+elapsed(v)).join(" · ");
+}
+function renderWorkClock(run){
+  const clock=$("work-clock"), now=Date.now();
+  const active=run?.active&&!run.awaiting&&run.guidance?.pause!=="paused" ?
+    (run.timings||[]).filter(m=>m.total==null && m.phase && m.via!=="local") : [];
+  clock.hidden=!active.length;
+  if(!active.length) return;
+  const lines=active.map(m=>{
+    const age=now-(m.activityAt??m.start);
+    const slow=age>=90000;
+    return [m.tag+" · "+(phaseNames[m.phase]||"Ativo")+" · "+elapsed(now-m.start),
+      slow?"Sem nova entrega há "+elapsed(age)+" · confira o log":phaseSummary(m,now)].join("\n");
+  });
+  clock.textContent=lines.join("\n");
+  clock.dataset.slow=String(active.some(m=>now-(m.activityAt??m.start)>=90000));
+  clock.title="Tempos aproximados pelo último evento recebido. Um intervalo longo não significa que a tarefa parou.";
+}
 function renderLog(run) {
   const timing = (run.timings || []).map(m=>{
-    const ms = n=> n == null ? "—" : n+"ms"
-    return [m.tag,m.via,m.model || "", "total "+ms(m.total), "início CLI "+ms(m.spawn),
+    const ms = n=> n == null ? "—" : n>=1000 ? elapsed(n) : n+"ms"
+    return [m.tag,m.via,m.model || "", "total "+ms(m.total??(run.active?Date.now()-m.start:null)),phaseSummary(m,Date.now()),m.cycles?m.cycles+" ciclos":"", "início CLI "+ms(m.spawn),
       "sessão "+ms(m.session), "1º texto "+ms(m.first), "ferramentas "+ms(m.tools),
-      "janela de texto "+ms(m.last == null ? null : m.last-m.first), "espera "+ms(m.idle)].join(" · ")
+      "janela de texto "+ms(m.last == null ? null : m.last-m.first), "intervalo anterior "+ms(m.idle)].join(" · ")
   })
   if (run.route) timing.unshift("Fluxo "+run.route)
   const output = [...timing,...(run.output_tail || [])].join("\n") || "Sem saída ainda.";
@@ -1633,21 +1653,24 @@ function renderExecBar() {
   $("btn-run").textContent = $("exec-at").value ? "Agendar" : (state.cityStatus?.some(h=>h.active)||isRunning) ? `Enviar (${state.cityStatus?.reduce((s,h)=>s+h.active,0)??busy}/${state.cityLimit??3})` : "Iniciar";
   $("btn-stop").classList.toggle("hidden", busy !== 1);
   if (!$("exec-log-drawer").classList.contains("hidden")) renderLog(run);
-  $("exec-status").title = "";
-  if (isRunning) {
-    $("exec-status").textContent = run.planning ? "Chefe montando a equipe…" : `Em andamento · ${describeRun(run).current || run.team || "Equipe"}…`;
-    $("exec-status").style.color = "var(--green)";
-  } else if (run.error) {
-    $("exec-status").textContent = pendingReview(run) ? "Veja Qualidade" : run.error;
-    $("exec-status").title = run.error;
-    $("exec-status").style.color = pendingReview(run) ? "#ffb866" : "var(--danger)";
-  } else if (run.finished_at) {
-    $("exec-status").textContent = "Concluído";
-    $("exec-status").style.color = "var(--muted)";
-  } else {
-    $("exec-status").textContent = state.cli_available ? "Pronto" : "API do OpenCode não encontrada";
-    $("exec-status").style.color = "var(--muted)";
-  }
+  const status=$("exec-status");
+   const phase=progress(run);
+   const linked=!!run.id && state.graph_runs?.some(r=>r.id===run.id);
+   status.disabled=!linked;
+   status.title=linked ? "Abrir esta tarefa" : "";
+   status.onclick=linked ? ()=>selectTask(run.id) : null;
+   if (isRunning) {
+     status.textContent=run.planning ? "Montando a equipe…" :
+       phase.state==="running" && phase.busy===1 ? describeRun(run).current+" em andamento" : phase.title;
+     status.style.color=phase.state==="decision" ? "var(--accent)" : "var(--green)";
+   } else if (run.error || pendingReview(run)) {
+     status.textContent=pendingReview(run) ? (linked ? "Ver pendências ↗" : "Revisão pendente") : runStatus(run);
+     status.style.color=pendingReview(run) ? "var(--accent)" : "var(--danger)";
+     if(!linked && run.error)status.title=run.error;
+   } else {
+     status.textContent=run.finished_at ? runStatus(run) : state.cli_available ? "Pronto" : "Modelo indisponível";
+     status.style.color="var(--muted)";
+   }
 }
 
 // --- MODAL BUSCA GLOBAL (Ctrl+K) ---
@@ -1896,7 +1919,7 @@ async function sendGateDecision(decision) {
   $("btn-gate-approve").disabled = true;
   $("btn-gate-reject").disabled = true;
   try {
-    await api("/api/graph/approve", { method: "POST", body: JSON.stringify({ decision, note, id: $("lift-gate").dataset.id }) });
+    await api("/api/graph/approve", { method: "POST", body: JSON.stringify({ decision, note, id: $("lift-gate").dataset.id, key:$("lift-gate").dataset.key }) });
     poll();
   } catch (err) {
     $("exec-error").textContent = err.message;
@@ -1958,6 +1981,7 @@ function renderLift() {
   if (office.role) return;
   const runs = state.graph_runs || [];
   const run = focusRun(runs) || runs[0];
+  renderWorkClock(run);
   const steps = Object.entries(run?.steps || {});
   const customFloor=run?.team?.split(":")[1];
   const destinationFor=role=>customFloor&&state.floors[customFloor]?customFloor:role;
@@ -1970,17 +1994,20 @@ function renderLift() {
   const usage = runUsage(run);
   const trip = run?.active && run.id === office.run?.id ? office.squad : null;
   const key = JSON.stringify([trip?.key, trip?.t0, trip?.unloading, state.project, run?.id, run?.prompt, run?.active, run?.planning, run?.awaiting, run?.error, !!delivery,
-    usage.input, usage.output, usage.cost, run?.fix_rounds,
+    usage.input, usage.output, usage.cost, run?.fix_rounds, run?.acceptance,run?.checks,run?.fileChanges,run?.verificationBlocked,
     route.map(([r, s]) => [r, office.floorNumber(destinationFor(r)),liftFloor(destinationFor(r)), s?.status, s?.error, s?.inputs, s?.output, s?.log?.length, s?.log?.[s.log.length - 1]])]);
   if (key === liftViewKey) return;
   liftViewKey = key;
+  const phase=progress(run);
+  $("service-lift").dataset.phase=phase.state;
+  renderSummary($("delivery-summary"),run,selectTask,prepareNext);
   const done = steps.filter(([role, step]) => step.status === "done" && !(role === "revisor" && pendingReview(run))).length;
   const count=steps.filter(([,step])=>step.status==="running").length;
   $("lift-progress").textContent = pendingReview(run)?"Revisão pendente":run?.awaiting?"Aprovar":run?.active?
     (count===1?"1 ativo":count+" ativos")+" · "+done+"/"+steps.length:"";
-  $("mission-label").textContent = !run ? "Primeiro pedido" : run.active ? "Em andamento" : "Último pedido";
+  $("mission-label").textContent = run?.recovering ? "Reconectando" : phase.title;
   $("mission-count").textContent = steps.length ? done + " / " + steps.length + " etapas" : "";
-  $("mission-text").textContent = run?.prompt || "Descreva uma tarefa no campo abaixo. Acompanhe as etapas e aprove as decisões aqui.";
+  $("mission-text").textContent = run?.prompt || "Conte o que precisa ou comece com uma sugestão. Você decide quando enviar.";
   $("mission-fill").style.width = (steps.length ? done * 100 / steps.length : 0) + "%";
   $("mission-fill").parentElement.hidden = !steps.length;
 
@@ -2042,7 +2069,10 @@ function renderLift() {
   gateBox.hidden = !awaiting;
   if (awaiting) {
     const nxtLabel = (awaiting.next || []).map(liftFloor).join(" + ");
-    $("lift-gate-title").textContent = `${run.team} · ${run.variant ? "#" + run.variant.index : run.id.slice(0,6)} · ${run.prompt.slice(0,55)} → ${nxtLabel}`;
+    gateBox.dataset.key=awaiting.key||"";
+    $("lift-gate-note").hidden=!!awaiting.key;
+    $("btn-gate-approve").textContent=awaiting.key?"Autorizar uma vez":"Aprovar";
+    $("lift-gate-title").textContent = awaiting.question || `${run.team} · ${run.variant ? "#" + run.variant.index : run.id.slice(0,6)} · ${run.prompt.slice(0,55)} → ${nxtLabel}`;
     if (gateBox.dataset.id !== run.id || gateBox.dataset.wave !== String(awaiting.wave)) {
       gateBox.dataset.id = run.id;
       gateBox.dataset.wave = String(awaiting.wave);
@@ -2059,6 +2089,9 @@ function renderLift() {
     : run?.active ? "Maestro preparando o despacho"
     : run ? "Última rodada concluída" : "Aguardando pedido";
   $("lift-status").textContent = pendingReview(run) ? "Revisão pendente · abra Qualidade" : status;
+  if (phase.checking) $("lift-status").textContent = phase.checking;
+  else if (phase.busy>1) $("lift-status").textContent = phase.title;
+  else if (pendingReview(run)) $("lift-status").textContent = "Revisão pendente";
   $("lift-status").title = status;
   document.querySelector(".lift-start").hidden = Boolean(run);
   document.querySelector(".lift-route").hidden = !run;
@@ -2156,6 +2189,12 @@ function applyState(next) {
     selectedRoomAgentId=null;
   }
   state = next;
+  const attention = (state.graph_runs || []).filter(run=>pendingReview(run) || run.awaiting).length;
+  const pendingFilter=document.querySelector('[data-filter="pending"]');
+  pendingFilter.textContent=attention?"Pendentes · "+attention:"Pendentes";
+  const taskTab=document.querySelector('.tab[data-tab="tarefas"]');
+  taskTab.classList.toggle("has-pending",!!attention);
+  taskTab.title=attention ? attention+" pedidos precisam de atenção" : "Tarefas";
   updateHealth(next);
   if(state.hotel)window.hotelProfiles=state.hotel.profiles;
   $("project-badge").textContent = state.source_project ? "Cópia de " + state.source_project.split(/[\\/]/).pop() : state.project_name;

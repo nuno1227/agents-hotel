@@ -1,0 +1,243 @@
+/* Hotel navigation, controls and delivery details. Colours inherit the IDE theme. */
+html:root {
+  --quick:145ms cubic-bezier(.22,.7,.29,1);
+  --glide:320ms cubic-bezier(.22,1,.32,1);
+  --panel:color-mix(in srgb,var(--surface) 70%,var(--bg));
+  --quiet:color-mix(in srgb,var(--text) 67%,var(--bg));
+  --hairline:color-mix(in srgb,var(--text) 10%,transparent);
+  --ok:color-mix(in srgb,var(--green) 87%,var(--text));
+  --amber:#ffc67e;
+  --lift-shade:color-mix(in srgb,var(--surface-2) 48%,transparent)
+}
+html:root:is([data-hotel-kit=ink],:not([data-hotel-kit])):not([data-theme=light]) {
+  --bg:#131417;--surface:#191b20;--surface-2:#24262e;--field:#16181d;
+  --border:#35373e;--hover:#25282f;--text:#f5f4f0;--muted:#a7a8b2;
+  --accent:#ffca82;--action:#ffd194;--on-action:#382007;--selected:#393129;
+  --green:#80d3b5;--danger:#ff999a
+}
+html:root[data-theme=light] {--amber:#92520a}
+html:root:is([data-hotel-kit=cloud],:not([data-hotel-kit]))[data-theme=light] {
+  --bg:#f6f6f4;--surface:#fff;--surface-2:#f2f1ee;--field:#fff;
+  --border:#dededb;--hover:#edede9;--text:#24252a;--muted:#63656d;
+  --accent:#8e4908;--action:#2f2d2e;--on-action:#fff;--selected:#f6ebdb;
+  --green:#197259;--danger:#ad3440
+}
+html:root body {font-variant-numeric:tabular-nums;accent-color:var(--accent)}
+html:root body :is(button,a,select,[role="button"]) {
+  transition:color var(--quick),background-color var(--quick),border-color var(--quick),box-shadow var(--quick),scale var(--quick)
+}
+html:root body button:not(:disabled):active {scale:.965}
+html:root body :is(button,select,a,summary,[role=button]):focus-visible {
+  outline:2px solid var(--accent);outline-offset:-2px
+}
+html:root body :is(.tab,.br-tab) {position:relative}
+html:root body .tab.has-pending:after {
+  content:"";position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:50%;
+  background:var(--amber);box-shadow:0 0 0 2px var(--surface)
+}
+html:root body .masthead {background:var(--bg);border-color:var(--hairline);isolation:auto;box-shadow:none}
+html:root body .masthead .header-actions {grid-column:-2}
+html:root body .masthead #btn-project {background:none;border-color:transparent;gap:8px;max-width:min(34vw,420px)}
+html:root body .masthead #btn-project::after {content:"";width:5px;height:5px;margin:-2px 2px 0 4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;opacity:.64}
+html:root body .masthead #btn-project .project-badge {color:var(--text);font-weight:550}
+html:root body .masthead #btn-project svg {color:var(--quiet)}
+html:root body .masthead #concierge {background:none;border-color:transparent}
+html:root body .masthead :is(#concierge,#btn-project):hover {background:var(--hover)}
+html:root body .masthead .tabs :is(.tab,.br-tab) {color:var(--quiet)}
+html:root body .masthead .tabs .tab.active {color:var(--accent)}
+@media(min-width:900px) and (min-height:570px){
+  html:root body:not(.immersive) {--rail:84px;padding-left:var(--rail)}
+  html:root body .masthead {grid-template-columns:minmax(0,1fr) auto;padding:8px 18px 8px 6px;min-height:60px;gap:8px;transform:none;animation:none;overflow:visible;backdrop-filter:none;filter:none;contain:none}
+  html:root body .masthead .brand-logo {width:42px;height:44px;position:fixed;left:21px;top:15px;z-index:20;display:block;image-rendering:pixelated}
+  html:root body .masthead .brand {display:block;font-size:17px;font-weight:680;letter-spacing:-.038em}
+  html:root body .masthead .brand-group {margin-left:12px;gap:8px}
+  html:root body .masthead .brand-group::after {content:"/";color:var(--quiet);opacity:.6;order:1;font-size:16px;padding-left:6px}
+  html:root body .masthead .brand-group button {order:2}
+  html:root body .masthead .tabs {
+    position:fixed;inset:0 auto 0 0;display:flex;flex-flow:column nowrap;overflow-y:auto;overflow-x:hidden;
+    z-index:10;align-items:stretch;justify-content:flex-start;gap:5px;width:var(--rail);height:100dvh;
+    background:var(--panel);padding:81px 9px 12px;border-right:1px solid var(--hairline);border-radius:0
+  }
+  html:root body .masthead .tabs :is(.tab,.br-tab) {
+    height:clamp(55px,7.5vh,66px);padding:0;gap:6px;flex:none;flex-direction:column;align-items:center;justify-content:center;
+    font-size:11.5px;font-weight:540;letter-spacing:.005em;border-radius:14px
+  }
+  html:root body .masthead .tabs :is(.tab,.br-tab) svg {display:block;width:20px;height:20px;transition:translate var(--glide)}
+  html:root body .masthead .tabs :is(.tab,.br-tab):hover svg {translate:0 -2px}
+  html:root body .masthead .tabs .tab.active {background:var(--wash)}
+  html:root body .masthead .tabs .tab.active::before {content:"";position:absolute;left:-9px;top:26%;bottom:26%;width:3px;background:var(--accent);border-radius:0 3px 3px 0;animation:lobby-marker var(--glide)}
+  html:root body .tab.has-pending:after {right:12px;top:10px}
+  html:root body .masthead .tabs .br-tab {margin-top:auto}
+  html:root body .predio-topbar {padding:8px 18px;gap:5px;min-height:52px;border:none;background:var(--bg)}
+  html:root body .predio-stage {margin:0 18px;gap:16px}
+  html:root body .predio-topbar :is(.btn-ghost,#pilot-open) {min-height:32px;border-radius:9px;font-weight:500;font-size:13px}
+  html:root body .predio-topbar :is(#district-open,#director-open,#pilot-open):not(.over,.city-waiting) {color:var(--quiet)}
+  html:root body .predio-topbar #hotel-floor {background-color:var(--paper);padding-inline:12px 27px}
+  html:root body .predio-topbar #predio-status {font-size:12px}
+  html:root body .predio-topbar .office-zoom {background:transparent;border:0;color:var(--ink-soft)}
+  html:root body :is(#office-canvas,#hotel-room,.room-drawer) {border-radius:18px}
+}
+html:root body .predio-topbar #toggle-lift {background:transparent;border:1px solid transparent;box-shadow:none}
+html:root body .predio-topbar #toggle-lift[aria-expanded=true] {background:var(--paper);border-color:var(--hairline);color:var(--text)}
+html:root body .predio-topbar #toggle-lift:hover {background:var(--hover)}
+html:root body .predio-stage #service-lift {
+  display:flex;flex-direction:column;gap:16px;padding:18px;border:1px solid var(--hairline);
+  border-radius:18px;box-shadow:none;background:var(--panel);color:var(--text);
+  scrollbar-width:thin;scrollbar-color:var(--rule) transparent;overscroll-behavior:contain
+}
+@media(min-width:960px){
+  html:root body .predio-stage #service-lift {flex-basis:clamp(278px,22vw,360px);position:relative;inset:auto;transform:none}
+}
+html:root body #service-lift > * {flex:none}
+html:root body #service-lift .lift-header {gap:12px}
+html:root body #lift-maestro {width:44px;height:46px;border-radius:14px;background:var(--wash);border:none}
+html:root body #lift-maestro img {height:35px;width:auto;image-rendering:pixelated}
+html:root body #lift-status {color:var(--quiet);font:400 12.5px/1.4 var(--folio)}
+html:root body .lift-header h2 {font-size:18px;font-weight:635}
+html:root body #service-lift .mission {background:transparent;border-top:1px solid var(--hairline);padding:16px 0 0;border-radius:0;display:grid;gap:9px}
+html:root body #service-lift .mission header {font:500 12px/1.4 var(--folio);color:var(--quiet);letter-spacing:0;text-transform:none}
+html:root body #mission-label {font-weight:600;color:var(--accent)}
+html:root body #mission-count {color:var(--quiet);font:inherit}
+html:root body #service-lift .mission p {margin:0;font-size:15px;font-weight:550;line-height:1.46;letter-spacing:-.012em}
+html:root body #service-lift #mission-fill {background:var(--accent);border-radius:6px;transition:width 440ms cubic-bezier(.25,1,.5,1)}
+html:root body #service-lift[data-phase="attention"] #mission-fill {background:var(--amber)}
+html:root body #service-lift .mission-track {margin-top:4px}
+html:root body #service-lift .lift-shaft {border:0;background:var(--paper);box-shadow:inset 0 0 0 1px var(--hairline);width:29px;border-radius:12px}
+html:root body #service-lift #lift-cab {background-color:var(--surface-2);border:1.5px solid var(--quiet);border-radius:7px}
+html:root body #lift-stops .lift-stop {display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 9px;border:none;border-radius:10px;padding:10px 12px;margin:0;background:none;color:var(--text);font:550 14px/1.35 var(--folio)}
+html:root body #lift-stops .lift-stop b {grid-row:1/3;align-self:center;color:var(--quiet);font:450 12px/1 var(--folio-mono)}
+html:root body #lift-stops .lift-stop small {color:var(--quiet);font:400 12.5px/1.45 var(--folio)}
+html:root body #lift-stops .lift-stop[data-status=done] small {color:var(--ok)}
+html:root body #lift-stops .lift-stop[data-status=running] {background:var(--wash);color:var(--accent)}
+html:root body #lift-stops .lift-stop[data-status=waiting] small {color:var(--amber)}
+html:root body #lift-stops .lift-stop[data-status=failed] small {color:var(--danger)}
+html:root body #lift-stops .lift-stop:hover {background:var(--hover)}
+html:root body #service-lift .lift-start {border:0;gap:7px;padding:0}
+html:root body #service-lift .lift-start strong {color:var(--quiet);font-weight:500;font-size:13px;padding:6px 0}
+html:root body #service-lift .lift-start button {min-height:46px;font-size:13px;color:var(--text);background:var(--lift-shade);border:1px solid var(--hairline);border-radius:12px;padding:11px 13px}
+html:root body #service-lift .lift-start button:hover {background:var(--wash);border-color:var(--accent)}
+html:root body #service-lift .lift-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+html:root body #service-lift .lift-actions button {flex:auto;background:transparent;color:var(--ink-soft);font-size:13px;font-weight:500}
+html:root body #service-lift .lift-actions button:hover {background:var(--paper);color:var(--text)}
+html:root body #lift-usage {color:var(--quiet);font:400 11.5px/1.55 var(--folio);border-color:var(--hairline);padding-block:10px 0}
+html:root body #delivery-summary {padding:12px 14px;background:var(--lift-shade);border:1px solid var(--hairline);border-radius:13px}
+html:root body #service-lift[data-phase=attention] #delivery-summary {--notice:color-mix(in srgb,var(--amber) 9%,var(--panel));background:var(--notice);border-color:color-mix(in srgb,var(--amber) 23%,var(--notice))}
+html:root body .outcome-link {display:flex;align-items:center;gap:8px;width:100%;min-height:26px;text-align:left;font:600 13px/1.45 var(--folio);padding:0;border:none;color:var(--text);cursor:pointer;background:none}
+html:root body .outcome-light {display:block;background:var(--accent);width:7px;height:7px;border-radius:50%}
+html:root body [data-phase=attention] .outcome-light {background:var(--amber)}
+html:root body [data-phase=finished] .outcome-light {background:var(--ok)}
+html:root body .outcome-arrow {margin-left:auto;transition:translate var(--glide);font-size:16px}
+html:root body .outcome-link:hover .outcome-arrow {translate:3px 0}
+html:root body .outcome-info {color:var(--ink-soft);line-height:1.5;font-size:13px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;margin:6px 0 0}
+html:root body .outcome-next {font:600 13px/1.4 var(--folio);cursor:pointer;padding:9px 12px;background:var(--action);border:none;color:var(--on-action);border-radius:10px;margin-top:13px}
+html:root body #service-lift .outcome-next {width:100%}
+html:root body .outcome-next:hover {box-shadow:0 0 0 3px var(--wash)}
+html:root body .receipt:empty {display:none}
+html:root body .receipt {border:1px solid var(--hairline);background:var(--panel);border-radius:16px;padding:20px;display:block;margin:0 0 18px;font:400 14px/1.6 var(--folio);overflow-wrap:anywhere;min-width:0}
+html:root body .receipt header {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px}
+html:root body .receipt h3 {font:640 18px/1.4 var(--folio);margin:0;letter-spacing:-.03em}
+html:root body .receipt header span,html:root body .receipt small {font-size:12px;color:var(--quiet)}
+html:root body .receipt .outcome-next {margin:0 0 14px}
+html:root body .receipt-pending {padding:10px 16px 10px 30px;margin:14px 0;border-radius:10px;background:color-mix(in srgb,var(--amber) 8%,var(--panel))}
+html:root body .receipt-pending li::marker {color:var(--amber)}
+html:root body .receipt-check {display:flex;gap:6px 13px;align-items:center;padding:10px 0;border-top:1px solid var(--hairline);flex-wrap:wrap}
+html:root body .receipt-check span {margin-left:auto;font-size:13px;color:var(--quiet)}
+html:root body .receipt-check[data-status=passed] span {color:var(--ok)}
+html:root body .receipt-check:is([data-status=blocked],[data-status=failed]) span {color:var(--danger)}
+html:root body .receipt p {color:var(--ink-soft);margin:0 0 8px;font-size:13px;white-space:pre-wrap}
+html:root body .receipt-check p {flex-basis:100%;overflow:auto;max-height:160px;background:var(--bg);padding:8px 10px;border-radius:9px;margin:0;font:400 12px/1.65 var(--folio-mono)}
+html:root body .receipt details {border-top:1px solid var(--hairline);font-size:13px}
+html:root body .receipt summary {cursor:pointer;padding:11px 0;color:var(--text);font-weight:560}
+html:root body .receipt summary:hover {color:var(--accent)}
+html:root body .file-report div {display:grid;grid-template-columns:84px minmax(0,1fr);align-items:baseline;padding-block:3px;gap:10px}
+html:root body .file-report div span {color:var(--accent)}
+html:root body .file-report [data-kind=removed] span {color:var(--danger)}
+html:root body .file-report [data-kind=added] span {color:var(--ok)}
+html:root body .file-report code {background:none;font:400 12.5px/1.6 var(--folio-mono);color:var(--text)}
+html:root body .file-report p {font-size:12px;color:var(--quiet);margin:10px 0}
+html:root body .exec-row {background:var(--surface);border-color:color-mix(in srgb,var(--text) 15%,var(--surface));box-shadow:0 4px 12px #00000008}
+html:root body .exec-row #exec-prompt {font-size:15px;line-height:1.55;color:var(--text)}
+html:root body .exec-row #exec-prompt::placeholder {color:var(--quiet)}
+html:root body .exec-row :is(.btn-ghost,#options-toggle,#btn-toggle-log) {border:0;box-shadow:none;background:none;color:var(--quiet)}
+html:root body .exec-row :is(.btn-ghost,#options-toggle,#btn-toggle-log):hover {background:var(--hover);color:var(--text)}
+html:root body .exec-row :is(.request-tools select,.request-tools button,.model-picker) {background-color:transparent;color:var(--ink-soft);box-shadow:none;border-color:transparent}
+html:root body .exec-row .request-tools select:hover {color:var(--text);background-color:var(--hover)}
+html:root body .exec-row #btn-run {background:var(--action);color:var(--on-action);border:0}
+html:root body .exec-row #btn-run:is(:hover,:focus-visible) {box-shadow:0 0 0 4px var(--wash)}
+html:root body .exec-row #btn-run:after {display:inline-block;transition:translate var(--quick)}
+html:root body .exec-row #btn-run:hover:after {translate:2px -2px}
+@media(min-width:930px) and (min-height:570px) {
+  html:root body .exec-bar {padding:14px 18px 16px}
+  html:root body .exec-row {padding:10px 12px;max-width:1210px;border-radius:19px;gap:9px}
+  html:root body .exec-row .request-line {gap:10px}
+  html:root body .exec-row #exec-prompt {font-size:16px;min-height:40px}
+  html:root body .exec-row :is(#btn-run,#btn-stop) {height:38px;padding-inline:19px;font-size:14px;border-radius:12px}
+  html:root body .exec-row #btn-attach {color:var(--quiet);background:var(--paper);width:36px;height:36px;border:0;border-radius:11px}
+  html:root body .exec-row .request-tools {padding-inline:2px}
+  html:root body .exec-row .request-tools :is(button,select) {font-size:13px}
+}
+html:root body :is(dialog,#brain,#district,#director,#hotel-settings,#run-options) {border:1px solid var(--rule);border-radius:20px;box-shadow:0 18px 84px #0003,0 3px 16px #0001}
+html:root body dialog::backdrop {background:rgb(12 14 18 / .48);backdrop-filter:blur(6px)}
+html:root body .workspace :is(.grafo-toolbar,.tarefas-sidebar,.atividade-grid,.inspector-panel,.task-detail,.task-col,.task-list) {border-color:var(--hairline)}
+html:root body .workspace :is(.panel-title,.detail-title,.task-title,.ws-title) {letter-spacing:-.02em;line-height:1.35}
+html:root body .workspace :is(.canvas-hint,.panel-sub,.field-label,.task-meta) {color:var(--quiet)}
+html:root body .workspace :is(.btn-chip,.btn-ghost,.input,.btn-primary,.btn-accent-outline) {border-radius:9px}
+html:root body .workspace :is(.task-item,.task-row,.act-item,.activity-row,.drawer-agent) {border:1px solid transparent;border-radius:11px}
+html:root body .workspace :is(.task-item,.task-row,.act-item,.activity-row,.drawer-agent):hover {background:var(--hover)}
+html:root body .workspace :is(.task-item,.task-row,.act-item,.activity-row,.drawer-agent).active {color:var(--text);background:var(--wash)}
+html:root body .workspace :is(.btn-chip.active,.btn-chip[aria-pressed=true]) {color:var(--accent);background:var(--wash);border-color:transparent}
+@media(max-height:620px),(max-width:760px) {
+  html:root body .predio-stage #service-lift {gap:10px;padding:13px}
+  html:root body #lift-stops .lift-stop {padding:7px 9px}
+  html:root body .receipt {padding:14px;border-radius:13px}
+  html:root body .exec-row #exec-prompt {font-size:14px}
+}
+@keyframes lobby-marker {from{transform:scaleY(.25);opacity:0}}
+@keyframes lobby-in {from{opacity:0;transform:translateY(6px)}}
+@keyframes lobby-dialog {from{opacity:0;scale:.982;translate:0 8px}}
+@keyframes lobby-stops {from{opacity:0;translate:8px 0}}
+@keyframes lobby-veil {from{opacity:0}}
+@media(prefers-reduced-motion:no-preference) {
+  html:root:not([data-oc-static]) body .view.active {animation:lobby-in var(--glide)}
+  html:root:not([data-oc-static]) body dialog[open] {animation:lobby-dialog var(--glide)}
+  html:root:not([data-oc-static]) body dialog[open]::backdrop {animation:lobby-veil 210ms ease-out}
+  html:root:not([data-oc-static]) body .predio-stage #service-lift:not([hidden]) {animation:lobby-stops var(--glide)}
+  html:root:not([data-oc-static]) body .lift-start:not([hidden]) > button {animation:lobby-in var(--glide) both}
+  html:root:not([data-oc-static]) body .lift-start button:nth-of-type(2) {animation-delay:55ms}
+  html:root:not([data-oc-static]) body .lift-start button:nth-of-type(3) {animation-delay:110ms}
+}
+@media(prefers-reduced-motion:reduce) {
+  html:root body *,html:root body *::before,html:root body *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  html:root body button:active {scale:1!important}
+}
+html:root[data-oc-static] body *,html:root[data-oc-static] body *::before,html:root[data-oc-static] body *::after {animation:none!important;transition:none!important}
+html:root body .exec-row .request-tools :is(#exec-team,#exec-model,#exec-mode) {
+  white-space:nowrap;overflow:hidden;overflow-wrap:normal;text-overflow:ellipsis;min-width:0
+}
+html:root body .exec-row .request-tools select option {color:var(--text);background:var(--surface)}
+html:root body .predio-topbar #toggle-lift {display:flex;align-items:center;gap:6px}
+@media(max-width:490px) {
+  html:root body .masthead .brand-group {max-width:none}
+  html:root body .masthead #btn-project {padding-inline:5px;max-width:48vw}
+  html:root body .masthead #btn-project .project-badge {display:block;max-width:25vw;min-width:0}
+  html:root body .predio-topbar #toggle-lift {font-size:0;gap:0;min-width:28px;justify-content:center}
+  html:root body .exec-row .request-tools {align-items:center;gap:2px}
+  html:root body .exec-row .request-tools :is(#exec-team,#exec-mode) {max-width:26vw;width:26vw!important}
+  html:root body .exec-row .request-tools .model-picker {min-width:0;flex:1}
+  html:root body .exec-row .request-tools .model-picker #exec-model {min-width:0;max-width:calc(100% - 25px)}
+}
+html:root body .predio-stage #service-lift {justify-content:flex-start}
+html:root body .predio-stage #service-lift:not(.is-empty) #delivery-summary {margin-top:0}
+html:root body #service-lift.is-empty .lift-actions:not(:has(button:enabled:not([hidden]))) {display:none}
+html:root body .workspace .stage summary {padding:14px 16px}
+html:root body .task-sheet :is(.stage,.worker) {background:var(--panel);border:1px solid var(--hairline);border-radius:12px;color:var(--text);padding:0}
+html:root body .task-sheet :is(.stage,.worker)[open] {padding:0 17px 14px}
+html:root body .task-sheet :is(.stage,.worker)[open] > summary {margin-inline:-17px}
+html:root body .task-sheet .stage[open] > .agent-text {margin-top:12px}
+html:root body .task-sheet .stage[open] > .agent-text :is(code,pre) {max-width:100%;overflow:auto}
+ html:root body .exec-row button#exec-status {
+   background:transparent;border:none;box-shadow:none;min-height:26px;min-width:0;
+   padding:0 5px;font-weight:500;font-size:12px;line-height:1.35;opacity:1
+ }
+ html:root body .exec-row button#exec-status:disabled {cursor:default}
+ html:root body .exec-row button#exec-status:enabled:hover {background:var(--selected);cursor:pointer}

@@ -56,7 +56,10 @@ export function recommend(history:TorreRun[],pool:string[],base:string){
   for(const row of statistics(history).filter(r=>r.rounds>=4&&pool.includes(r.model)&&
     r.model.split("/")[0]===base.split("/")[0]&&r.success/r.rounds>=.6)
     .map(r=>({...r,score:(r.success+1)/(r.rounds+2)-.15*r.rework/r.rounds-.15*r.fail/r.calls+
-      .15*(r.stars+3)/(r.ratings+1)/5})).sort((a,b)=>b.score-a.score)){
+      .15*(r.stars+3)/(r.ratings+1)/5}))
+    // Round to quality bands before comparing latency. Missing samples are not instant calls.
+    .sort((a,b)=>Math.round(b.score*50)-Math.round(a.score*50) ||
+      (a.ms ? a.ms/a.rounds : Infinity)-(b.ms ? b.ms/b.rounds : Infinity) || b.score-a.score)){
     if(["analista","engenheiro","revisor","devops","planejador","arquiteto"].includes(row.role))
       choices[row.role]??=row.model
   }

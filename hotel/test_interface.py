@@ -1,6 +1,7 @@
-"""Run with py -3 -m hotel.test_interface. Uses Bun, Playwright and Edge, offline."""
+"""Run with py -3 -m hotel.test_interface. Uses Bun, Playwright and Edge or Chrome, offline."""
 from contextlib import ExitStack
 from pathlib import Path
+import os
 import shutil
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -22,7 +23,8 @@ def check():
             url = desktop.start(stack, None, antigravity=True, project=project)
 
         pw = stack.enter_context(sync_playwright())
-        browser = pw.chromium.launch(channel="msedge")
+        chrome = Path(os.environ.get("PROGRAMFILES", "")) / "Google/Chrome/Application/chrome.exe"
+        browser = pw.chromium.launch(executable_path=str(chrome)) if chrome.is_file() else pw.chromium.launch(channel="msedge")
         stack.callback(browser.close)
         page = browser.new_page(locale="pt-BR", reduced_motion="reduce")
         errors = []
@@ -38,7 +40,7 @@ def check():
         page.goto(url)
         page.wait_for_function("document.querySelectorAll('#exec-model option').length === 2")
         assert page.locator(".brand-logo").evaluate("img => img.naturalWidth > 0")
-        assert page.evaluate("Array.from(document.styleSheets).some(s=>s.href?.endsWith('/studio.css'))")
+        assert page.evaluate("Array.from(document.styleSheets).some(s=>s.href?.endsWith('/lobby.css'))")
         for width, height in [(1440, 900), (990, 415), (640, 355), (360, 740)]:
             page.set_viewport_size(dict(width=width, height=height))
             # Measure the new viewport after resize observers have updated the lift.

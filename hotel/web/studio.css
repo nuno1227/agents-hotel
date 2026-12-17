@@ -327,3 +327,6 @@ html:root body #btn-source-project:not([hidden]) {max-width:140px;overflow:hidde
 @media(prefers-reduced-motion:reduce) {
   html:root body :is(.view,.masthead,dialog,.exec-row,.mission-track,.btn-ghost,.tab) {animation:none!important;transition:none!important}
 }
+
+#work-clock:not([hidden]) {display:block;white-space:pre-line;color:var(--text);font:12px/1.55 system-ui;font-variant-numeric:tabular-nums;padding:8px 12px;border-inline-start:2px solid var(--accent);background:var(--surface);border-radius:6px;max-height:112px;overflow:auto;flex:none}
+#work-clock[data-slow="true"] {color:var(--accent)}

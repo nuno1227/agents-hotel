@@ -46,7 +46,7 @@ export function assess(items:string[],text:string){
   return {rows,missing:rows.flatMap((r,i)=>r.ok?[]:[i+1])}
 }
 export function blocked(message:string){
-  return /^(?:Error: )?(?:Scripts alterados|spawn .+ (?:ENOENT|EPERM|EACCES)|(?:bun run \S+ falhou \((?:SIGTERM|SIGKILL)\))|EACCES:|EPERM:)/i.test(message)
+  return /^(?:Error: )?(?:Verificação indisponível|Scripts alterados|spawn .+ (?:ENOENT|EPERM|EACCES)|(?:bun run \S+ falhou \((?:SIGTERM|SIGKILL)\))|EACCES:|EPERM:)/i.test(message)
 }
 export function transient(error:string){
   return !/recusad|denied|permission|cancelad|401|403|quota/i.test(error)&&/timeout|tempo esgotado|temporari|ECONNRESET|EAI_AGAIN|502|503|504|conexão interrompida/i.test(error)

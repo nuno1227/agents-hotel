@@ -141,7 +141,7 @@ export function conectar(host: Hotel, initialProject?: string) {
       case "graph/approve": {
           const decision = typeof body.decision === "string" ? body.decision : ""
           const note = typeof body.note === "string" ? body.note : ""
-          mgr.approveGraph(decision, note, typeof body.id === "string" ? body.id : undefined)
+          mgr.approveGraph(decision, note, typeof body.id === "string" ? body.id : undefined, typeof body.key==="string"?body.key:undefined)
           return ({ ok: true })
       }
       case "memory/clear": {

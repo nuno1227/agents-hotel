@@ -1,5 +1,20 @@
 # Novidades do Agents Hotel
 
+## 1.9.0
+
+- Navegação lateral em telas grandes, atalhos compactos em painéis estreitos e animações que respeitam a redução de movimento.
+- Prédio e Tarefas distinguem decisões, validações e pendências. O status do pedido abre a tarefa correspondente.
+- Resumo com arquivos criados, editados e excluídos, sintaxe local e testes do projeto. Uma revisão incompleta continua visível mesmo com os agentes encerrados.
+- Continuação a partir das pendências, com revisão antes do envio e proteção do rascunho existente.
+- A equipe automática identifica o gerenciador de pacotes e pede confirmação se os scripts mudarem ou se a verificação exigir um nome alternativo.
+- A extensão inclui somente as capturas atuais do README e mantém o mesmo identificador para atualização.
+
+## 1.8.1
+
+- Tempos por atividade no elevador e no log, com aviso de etapas longas.
+- Memória filtrada pelo pedido e preferência por modelos com histórico de qualidade em tarefas semelhantes.
+- Reaproveitamento de edições e ajuste do esforço dependem do motor da IDE. A extensão conserva os recursos do provedor escolhido.
+
 ## 1.8.0
 
 - Navegação horizontal com projeto, equipe e pedido visíveis. Shift+Enter adiciona uma linha.

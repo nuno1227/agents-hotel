@@ -501,7 +501,7 @@ export function addReport(card,run,roleName,continueRun,api,selectTask){
   }
   const report=element("details","","hotel-report");
   report.dataset.keep=run.id+"-report";
-  report.append(element("summary","Resumo e alterações · "+files.length+" arquivo(s)"));
+  report.append(element("summary",files.length ? "Histórico de edições por etapa" : "Resumo da equipe"));
   if(run.continuationId)report.append(action("Abrir pedido anterior",()=>selectTask(run.continuationId)));
   report.append(synthesis(run,entries,roleName));
   for(const [role,step] of entries){
