@@ -8,3 +8,11 @@ node_modules/
 .env
 
 graphify-out/
+
+# build e arquivos de trabalho locais (não publicar)
+agents-hotel.vsix
+AGENTS.md
+CLAUDE.md
+STATUS.md
+HANDOFF.md
+PLANO.md
