@@ -12,3 +12,6 @@
   - `test_interface` precisa de Bun, Playwright e Chrome ou Edge. Para os testes simulados, deixe
     `TORRE_LIVE_MODEL` sem valor.
   - Histórico do motor fica em `%LOCALAPPDATA%/Agents Hotel/torre`.
+  - `torre/` é submódulo (repo `torre-gambiarra`): commite lá dentro primeiro e depois atualize o
+    ponteiro aqui. Clone novo precisa de `git submodule update --init`, e só funciona depois do push
+    da branch da Torre.
