@@ -1,5 +1,14 @@
 # Novidades do Agents Hotel
 
+## 2.0.0 · Suite
+
+- Novo visual em toda a interface, com tema escuro Noir e tema claro Linen, superfícies translúcidas, títulos editoriais e números em fonte monoespaçada. As fontes Inter, Instrument Serif e JetBrains Mono vêm incluídas e funcionam offline.
+- O Hotel avisa quando a equipe termina, para com erro ou precisa de uma decisão. O aviso abre a tarefa e o título da aba mostra o estado quando a janela está em segundo plano.
+- Atalhos: `/` abre o pedido, `Alt+1` a `Alt+5` trocam de área e `?` mostra a lista completa.
+- Cada especialista recebe as entregas anteriores em blocos delimitados com quebras de linha reais, em vez de JSON escapado.
+- Instruções mais rigorosas para Análise, Arquitetura, Planejamento, Desenvolvimento, Qualidade e DevOps. Desenvolvimento termina com o que mudou, como verificou e o que ficou pendente. Projetos que ainda usam as instruções padrão antigas são atualizados automaticamente. Instruções personalizadas são mantidas.
+- Qualidade recebe instruções coerentes com o acesso somente leitura em edições. Antes, ela era orientada a rodar testes sem permissão para isso e tendia a reprovar entregas corretas.
+
 ## 1.9.0
 
 - Navegação lateral em telas grandes, atalhos compactos em painéis estreitos e animações que respeitam a redução de movimento.
