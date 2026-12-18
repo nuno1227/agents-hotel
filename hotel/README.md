@@ -2,6 +2,12 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.0.0 · Suite
+
+A interface foi redesenhada. O tema acompanha o sistema: Noir no escuro e Linen no claro. Quando uma rodada termina, para ou precisa de você, um aviso no canto da tela abre a tarefa. Com a janela em segundo plano, o título da aba mostra o estado. Pressione `?` para ver os atalhos, `/` para escrever um pedido e `Alt+1` a `Alt+5` para trocar de área.
+
+**Entrega entre especialistas.** Cada etapa recebe as anteriores em blocos `<entrega etapa="…">` com o texto original, tratados como dados. Desenvolvimento termina com o que mudou, como verificou e o que ficou pendente. Qualidade abre com o parecer e, por não ter terminal, usa como evidência as verificações locais do Hotel. Instruções padrão antigas salvas em `opencode.json` são atualizadas na próxima rodada. Instruções personalizadas continuam iguais.
+
 ## 1.9.0 · Acompanhamento e entrega
 
 A navegação se adapta à largura do painel da IDE. Clique no status próximo ao pedido para abrir a tarefa. O elevador distingue trabalho em andamento, decisões e revisões pendentes. Use **Tarefas → Pendentes** para preparar uma continuação sem apagar um rascunho. Revise as condições e clique em **Iniciar** para enviar.
