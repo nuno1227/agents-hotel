@@ -11,7 +11,12 @@
   `chore/diretrizes-e-arquivos`). `torre/` virou submódulo, apontando para o commit `08d1fc8`, que
   salvou as 71 mudanças pendentes da Torre.
 
+- 2026-12-18 — Agents Hotel 2.0.0 "Nanquim": `hotel/web/suite.css` (mesma camada do Hotel integrado
+  ao Snoopy Code) e fontes OFL em `hotel/web/fonts/`. Paleta monocromática tinta e papel, sem
+  dourado nem laranja, com o vermelho da coleira só para o que está ativo. Testes: bun 112 pass /
+  0 fail; test_interface, test_flow e test_reserve OK. VSIX 2.0.0 gerado.
+
 ## Pendências / decisões do nuno
 - Prioridade atual: A CONFIRMAR.
-- Push pendente (exige aprovação do nuno): branch `chore/diretrizes-e-arquivos` aqui e
-  `chore/salvar-pendencias` em `torre/` (repo `torre-gambiarra`). Depois, merge no `main` de cada um.
+- Capturas do README (`docs/hotel-190-*.png`) ainda mostram o visual 1.9.0. Refazer com o projeto de
+  demonstração.

@@ -12,7 +12,7 @@
 - **Responsável humano:** nuno (decide e aprova)
 - **Prioridade atual:** A CONFIRMAR
 - **Stack:** Python 3.11+ com Tk (iniciador, `ide/host.py`), TypeScript/Bun (motor em `hotel/`),
-  extensão VS Code em `ide/` (v1.9.0), web em `escritorio-web/` e `hotel/web/`. Precisa de Bun, Git e
+  extensão VS Code em `ide/` (v2.0.0), web em `escritorio-web/` e `hotel/web/`. Precisa de Bun, Git e
   OpenCode (testado com 1.19.4).
 - **Comandos (rodar na raiz):**
   - instalar: sem passo de instalação de dependências no repo; requer os programas acima. A CONFIRMAR

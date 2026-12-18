@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.0.0 · Nanquim
+
+O Hotel usa a mesma linguagem visual do Snoopy Code: tinta sobre papel, cantos redondos e títulos serifados. A camada fica em `web/suite.css`, carregada por último, e as fontes ficam em `web/fonts/` (licença OFL). O vermelho aparece só no que está ativo. Para ajustar cores, edite os blocos de variáveis no início de `suite.css`.
+
 ## 1.9.0 · Acompanhamento e entrega
 
 A navegação se adapta à largura do painel da IDE. Clique no status próximo ao pedido para abrir a tarefa. O elevador distingue trabalho em andamento, decisões e revisões pendentes. Use **Tarefas → Pendentes** para preparar uma continuação sem apagar um rascunho. Revise as condições e clique em **Iniciar** para enviar.

@@ -1,5 +1,12 @@
 # Novidades do Agents Hotel
 
+## 2.0.0
+
+- Visual "Nanquim", o mesmo do Snoopy Code: tinta e papel monocromáticos, sem dourado nem laranja. O vermelho da coleira do Snoopy marca só o que está ativo.
+- Títulos em Instrument Serif, interface em Inter e código em JetBrains Mono, com as fontes incluídas no pacote.
+- Cantos mais redondos, botão Iniciar em pílula de papel e barra de progresso discreta. O tema claro inverte a mesma lógica.
+- Dentro do Snoopy Code, o Hotel fica um tom acima da mesa e acompanha a folha da IDE.
+
 ## 1.9.0
 
 - Navegação lateral em telas grandes, atalhos compactos em painéis estreitos e animações que respeitam a redução de movimento.
