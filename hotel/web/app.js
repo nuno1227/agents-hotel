@@ -1704,7 +1704,7 @@ function renderSearchResults(q) {
       hits.push({ kind: "Andar", title: label, action: () => { office.enterFloor(role); switchTab("predio"); renderPredioUI(); } });
     }
   }
-  for (const t of state.teams) {
+  if (!document.querySelector('[data-tab="grafo"]')?.hidden) for (const t of state.teams) { // Equipes oculta (2026-12-19)
     if (!term || t.name.includes(term)) {
       hits.push({ kind: "Equipe", title: `/time-${t.name}`, action: () => { $("team-name-input").value = t.name; graph.setTeam(t.roles, t.deps, t.workers || {}); switchTab("grafo"); } });
     }

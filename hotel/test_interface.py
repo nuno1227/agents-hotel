@@ -64,7 +64,8 @@ def check():
         field.press("End")
         field.press("Shift+Enter")
         assert field.input_value() == "Linha\n"
-        for tab in ["tarefas", "atividade", "grafo", "workspace", "predio"]:
+        assert not page.locator('.tab[data-tab="grafo"]').is_visible()  # Equipes oculta
+        for tab in ["tarefas", "atividade", "workspace", "predio"]:
             page.locator(f'.tab[data-tab="{tab}"]').click()
             assert page.locator("#view-" + tab).is_visible()
         assert not errors, errors
