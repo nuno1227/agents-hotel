@@ -1,5 +1,10 @@
 # Novidades do Agents Hotel
 
+## 2.7.0
+
+- O painel de cada andar mostra as últimas 5 tarefas que passaram por ele: resultado, tempo gasto pelo andar, testes, quando terminou e o modelo usado.
+- Clicar numa tarefa do histórico abre ela na aba Tarefas.
+
 ## 2.6.0
 
 - A sala abre com o maior zoom que cabe na tela; em monitor grande ela não fica mais pequena no meio.

@@ -1112,3 +1112,62 @@ html:root[data-theme] body #brain button.br-node:not(#_) {
   color: var(--muted);
   max-width: 220px;
 }
+
+.floor-history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  gap: 2px;
+  padding: 12px 8px 8px;
+  border-top: 1px solid var(--border);
+}
+.floor-history h3 {
+  margin: 0 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.history-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.history-row:hover,
+.history-row:focus-visible {
+  background: var(--surface-2, color-mix(in srgb, var(--text) 6%, transparent));
+}
+.history-row .dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.history-row .dot.done {
+  background: var(--text);
+}
+.history-row .dot.error {
+  background: #e2574c;
+}
+.history-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.history-row :is(.agent-row-title, .agent-row-sub) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

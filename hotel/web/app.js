@@ -593,6 +593,10 @@ function renderPredioUI() {
       list.appendChild(item)
     }
   }
+  const history = floorHistory(role)
+  list.append(...history)
+  if (history.length)
+    list.querySelector(".floor-card p")?.replaceChildren("Nada rodando agora. Abaixo, o que este andar fez por último.")
 
   const sel = rows.find((r) => r.id === selectedRoomAgentId)
   if (sel) {
@@ -2646,4 +2650,69 @@ function floorCard(role, label) {
   hint.textContent = "Nenhuma tarefa aqui ainda. Peça algo na barra de baixo ou clique no personagem na sala."
   card.append(face, name, job, hint)
   return card
+}
+
+// Últimas tarefas que passaram por este andar, da mais recente para a mais antiga.
+function floorHistory(role) {
+  const runs = (state.graph_runs || []).filter((r) => !r.active && r.steps?.[role]).slice(0, 5)
+  if (!runs.length) return []
+  const box = node("section", "floor-history")
+  box.append(node("h3", "", "Últimas tarefas"))
+  const now = Date.now()
+  for (const run of runs) {
+    const step = run.steps[role]
+    const failed = step.status === "failed" || step.status === "error" || !!step.error
+    const stopped = step.status === "interrupted" || step.status === "cancelled"
+    const ms = (run.timings || []).filter((t) => t.tag === role).reduce((sum, t) => sum + (t.total || 0), 0)
+    const checks = (run.checks || []).filter((c) => c.status !== "skipped")
+    const tests = !checks.length
+      ? ""
+      : checks.some((c) => c.status === "failed")
+        ? "testes falharam"
+        : checks.every((c) => c.status === "passed")
+          ? "testes ok"
+          : ""
+    const model = String(run.model || "")
+      .split("/")
+      .at(-1)
+    const when = run.finished_at || run.started_at
+    const item = node("button", "history-row")
+    item.type = "button"
+    item.title = run.prompt || ""
+    const title = node("div", "agent-row-title", (run.prompt || "Tarefa").replace(/\s+/g, " ").slice(0, 80))
+    const sub = node(
+      "div",
+      "agent-row-sub",
+      [
+        failed ? "Com erro" : stopped ? "Interrompida" : step.status === "done" ? "Concluída" : statusName(step.status),
+        ms ? span(ms) : "",
+        tests,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    )
+    const meta = node("div", "agent-row-sub", [when ? ago(now - when * 1000) : "", model].filter(Boolean).join(" · "))
+    const dot = node("span", `dot ${failed || tests === "testes falharam" ? "error" : stopped ? "" : "done"}`)
+    const text = node("div")
+    text.append(title, sub, meta)
+    item.append(dot, text)
+    item.addEventListener("click", () => selectTask(run.id))
+    box.append(item)
+  }
+  return [box]
+}
+function span(ms) {
+  const sec = Math.round(ms / 1000)
+  if (sec < 60) return `${sec}s`
+  const min = Math.round(sec / 60)
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + " min" : ""}`.trim()
+}
+function ago(ms) {
+  const min = Math.floor(Math.max(0, ms) / 60000)
+  if (min < 1) return "agora"
+  if (min < 60) return `há ${min} min`
+  const hours = Math.floor(min / 60)
+  if (hours < 24) return `há ${hours} h`
+  const days = Math.floor(hours / 24)
+  return days === 1 ? "ontem" : `há ${days} dias`
 }
