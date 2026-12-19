@@ -16,3 +16,14 @@ CLAUDE.md
 STATUS.md
 HANDOFF.md
 PLANO.md
+torre/
+.gitmodules
+teste-pixel.txt
+sonda.py
+schema_probe.py
+importar_fonte.py
+escritorio.py
+painel.py
+painel.html
+office.html
+build_office.py
