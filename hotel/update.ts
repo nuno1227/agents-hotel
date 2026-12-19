@@ -1,8 +1,10 @@
 import { VERSION } from "./version"
 
-// Procura uma versão nova do Agents Hotel nas releases do GitHub. A resposta fica
-// guardada por 6 horas; sem rede, o hotel só não mostra o aviso.
-const RELEASES = "https://api.github.com/repos/nuno1227/agents-hotel/releases/latest"
+// Procura uma versão nova do Agents Hotel nas releases do GitHub. A página "latest"
+// redireciona para a tag mais nova e, ao contrário da API, não tem limite de 60
+// consultas por hora. A resposta fica guardada por 6 horas; sem rede, não há aviso.
+const RELEASES = "https://github.com/nuno1227/agents-hotel/releases/latest"
+const TAG = /^https:\/\/github\.com\/nuno1227\/agents-hotel\/releases\/tag\/(v?\d+(?:\.\d+)+)$/
 const KEEP = 6 * 60 * 60 * 1000
 
 export type UpdateInfo = { current: string; latest?: string; url?: string }
@@ -23,18 +25,14 @@ export function checkUpdate(fetcher: typeof fetch = fetch, now = Date.now()): Pr
   if (process.env.AGENTS_HOTEL_NO_UPDATE) return Promise.resolve({ current: VERSION })
   if (cached && now - cached.at < KEEP) return cached.info
   const info = fetcher(RELEASES, {
-    headers: { Accept: "application/vnd.github+json", "User-Agent": "agents-hotel" },
+    method: "HEAD",
+    headers: { "User-Agent": "agents-hotel" },
     signal: AbortSignal.timeout(5000),
   })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((release: any) => {
-      const tag = typeof release?.tag_name === "string" ? release.tag_name : ""
-      const url =
-        typeof release?.html_url === "string" && release.html_url.startsWith("https://github.com/")
-          ? release.html_url
-          : ""
-      return tag && url && newer(tag, VERSION)
-        ? { current: VERSION, latest: tag.replace(/^v/, ""), url }
+    .then((res): UpdateInfo => {
+      const tag = TAG.exec(res.url)?.[1]
+      return tag && newer(tag, VERSION)
+        ? { current: VERSION, latest: tag.replace(/^v/, ""), url: res.url }
         : { current: VERSION }
     })
     .catch(() => ({ current: VERSION }))

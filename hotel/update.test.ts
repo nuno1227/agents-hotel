@@ -16,20 +16,19 @@ test("compara versões", () => {
   expect(newer("lixo", "2.4.0")).toBe(false)
 })
 
-const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch
+const landing = (url: string) => (async () => ({ ok: true, url })) as unknown as typeof fetch
+const page = (tag: string) => "https://github.com/nuno1227/agents-hotel/releases/tag/" + tag
 
-test("avisa só de release mais nova e do GitHub", async () => {
+test("avisa só de release mais nova e do repositório do Hotel", async () => {
   resetUpdateCache()
-  const info = await checkUpdate(
-    reply({ tag_name: "v99.0.0", html_url: "https://github.com/nuno1227/agents-hotel/releases/tag/v99.0.0" }),
-  )
-  expect(info.latest).toBe("99.0.0")
+  const info = await checkUpdate(landing(page("v99.0.0")))
+  expect(info).toEqual({ current: VERSION, latest: "99.0.0", url: page("v99.0.0") })
   resetUpdateCache()
-  expect((await checkUpdate(reply({ tag_name: "v99.0.0", html_url: "https://exemplo.com/x" }))).latest).toBeUndefined()
+  expect((await checkUpdate(landing("https://exemplo.com/releases/tag/v99.0.0"))).latest).toBeUndefined()
   resetUpdateCache()
-  expect(
-    (await checkUpdate(reply({ tag_name: "v" + VERSION, html_url: "https://github.com/x" }))).latest,
-  ).toBeUndefined()
+  expect((await checkUpdate(landing(page("v" + VERSION)))).latest).toBeUndefined()
+  resetUpdateCache()
+  expect((await checkUpdate(landing("https://github.com/nuno1227/agents-hotel/releases"))).latest).toBeUndefined()
   resetUpdateCache()
   const fail = (async () => {
     throw Error("offline")
@@ -40,7 +39,7 @@ test("avisa só de release mais nova e do GitHub", async () => {
 test("guarda a resposta por um tempo", async () => {
   resetUpdateCache()
   let calls = 0
-  const counting = (async () => (calls++, { ok: false, json: async () => null })) as unknown as typeof fetch
+  const counting = (async () => (calls++, { ok: true, url: page("v0.0.1") })) as unknown as typeof fetch
   await checkUpdate(counting, 0)
   await checkUpdate(counting, 1000)
   expect(calls).toBe(1)

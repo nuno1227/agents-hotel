@@ -1,5 +1,9 @@
 # Novidades do Agents Hotel
 
+## 2.5.1
+
+- O aviso de versão nova consulta a página de releases do GitHub em vez da API, que tem limite de 60 consultas por hora por rede.
+
 ## 2.5.0
 
 - Os controles da sala interativa seguem o tom do Hotel, sem o roxo do editor original, e estão em português (Editar sala, Ajustes, rádio, ferramentas do editor).
