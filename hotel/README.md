@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.5.0 · Sala no tom do Hotel
+
+Os controles da sala interativa (Editar sala, Ajustes, zoom e rádio) usam as cores do Hotel e estão em português. As opções da extensão original que não valem para o Hotel saíram das Ajustes, junto com a etiqueta de versão do editor.
+
 ## 2.4.0 · Avisos
 
 O Hotel avisa pelo Windows quando uma tarefa termina, falha ou pede sua aprovação, só se você estiver em outra janela. Quando sai uma versão nova no GitHub, aparece "Nova versão" no topo, com link para baixar (consulta no máximo a cada 6 horas; `AGENTS_HOTEL_NO_UPDATE=1` desliga). O cabelo escuro dos personagens ganhou contorno para não sumir no fundo escuro. Para quem mexe no código, `py -3 -m hotel.sync_web <torre>` confere se as duas cópias da interface (Hotel e Snoopy Code) estão em dia.

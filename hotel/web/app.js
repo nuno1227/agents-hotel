@@ -540,7 +540,7 @@ function renderPredioUI() {
   const busyHere = rows.filter((s) => s.status === "trabalhando").length
 
   $("predio-status").textContent =
-    `${label} · ${rows.length} ${rows.length === 1 ? "sessão" : "sessões"} (${busyHere} trabalhando) · Edite a sala em Layout ou abra um agente na lateral`
+    `${label} · ${rows.length} ${rows.length === 1 ? "sessão" : "sessões"} (${busyHere} trabalhando) · Mude os móveis em Editar sala ou abra um agente na lateral`
   $("drawer-floor-name").textContent = [label, window.hotelProfiles?.[role]?.name]
     .filter((v, i) => v && (!i || v !== label))
     .join(" · ")

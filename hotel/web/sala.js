@@ -38,13 +38,123 @@ css.textContent += `
 html[data-hotel-kit] .pixel-panel{--color-bg:var(--surface);--color-border:var(--border);--color-text:var(--text);--color-text-muted:var(--muted);color:var(--text);background:var(--surface);border-color:var(--border)}
 `
 document.head.append(css)
+// Controles da sala no tom do Hotel e em português. As cores do editor original
+// (roxo e azul) passam a vir do tema do Hotel; o que só vale para a extensão
+// original some, e a etiqueta de versão do editor também.
+css.textContent += `
+html[data-hotel-kit]{--color-bg:var(--surface);--color-bg-dark:var(--bg);--color-panel:var(--surface-2);--color-panel-hover:var(--hover);--color-border:var(--border);--color-btn-bg:var(--surface-2);--color-btn-hover:var(--hover);--color-accent:var(--action);--color-accent-bright:var(--action);--color-active-bg:var(--selected);--color-text-on-accent:var(--on-action);--color-text:var(--text);--color-text-solid:var(--text);--color-text-muted:var(--muted);--color-text-muted-solid:var(--muted);--color-status-active:var(--action)}
+html[data-hotel-kit] #root button{border-radius:8px}
+html[data-hotel-kit] #root button[title^="Aproximar"],html[data-hotel-kit] #root button[title^="Afastar"]{border-color:var(--border)}
+`
+const PT = {
+  Layout: "Editar sala",
+  Settings: "Ajustes",
+  "Export Layout": "Exportar sala",
+  "Import Layout": "Importar sala",
+  "Sound Notifications": "Sons de aviso",
+  "Music Player": "Rádio",
+  "Always Show Labels": "Sempre mostrar nomes",
+  Furniture: "Móveis",
+  Floor: "Piso",
+  Walls: "Paredes",
+  Pets: "Bichos",
+  Erase: "Apagar",
+  Mood: "Clima",
+  "Show Areas": "Mostrar áreas",
+  "Song code": "Código da música",
+  Copy: "Copiar",
+  Play: "Tocar",
+  "Hide player": "Esconder rádio",
+  "Bring it back from Settings.": "Volte com ele em Ajustes.",
+  Town: "Cidade",
+  Route: "Estrada",
+  Lab: "Laboratório",
+  Night: "Noite",
+  Orbit: "Órbita",
+  Rain: "Chuva",
+  Dawn: "Aurora",
+  Arcade: "Fliperama",
+  "Zoom in (Ctrl+Scroll)": "Aproximar (Ctrl + roda do mouse)",
+  "Zoom out (Ctrl+Scroll)": "Afastar (Ctrl + roda do mouse)",
+  "Edit office layout": "Editar a sala",
+  "Next tune": "Próxima música",
+  Mute: "Silenciar",
+  "Mute music": "Silenciar",
+  Unmute: "Ativar som",
+  "Unmute music": "Ativar som",
+  "Play music": "Tocar música",
+  "Pause music": "Pausar música",
+  Pause: "Pausar",
+  "Music settings": "Ajustes do rádio",
+  Close: "Fechar",
+  "Close agent": "Fechar",
+  "New agent": "Novo agente",
+  Roster: "Personagens",
+  "Launch an agent as one of your characters, or edit them": "Escolher ou editar personagens",
+  "Terminal unavailable on this server.": "Terminal indisponível aqui.",
+  "Place furniture": "Colocar móveis",
+  "Paint floor tiles": "Pintar o piso",
+  "Paint walls (click to toggle)": "Pintar paredes (clique para alternar)",
+  "Place pets": "Colocar bichos",
+  "Erase tiles to void": "Apagar pisos",
+  "Paste a song code": "Cole um código de música",
+  "Song code to play": "Código da música",
+  "The office radio's player, bottom of the office": "O rádio da sala, no canto de baixo",
+}
+// Opções da extensão original que não fazem nada dentro do Hotel.
+const UNUSED = new Set([
+  "Watch All Sessions",
+  "Instant Detection (Hooks)",
+  "Skip Permissions",
+  "Show Start Directory",
+  "Debug View",
+])
+const ATTRS = ["title", "aria-label", "placeholder"]
+function localize(root) {
+  if (!root) return
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let node = walker.currentNode; node; node = walker.nextNode()) {
+    if (node.nodeType !== Node.TEXT_NODE) continue
+    const text = node.nodeValue.trim()
+    const parent = node.parentElement
+    if (!text || !parent) continue
+    if (PT[text]) node.nodeValue = node.nodeValue.replace(text, PT[text])
+    else if (UNUSED.has(text)) (parent.closest("label,button") || parent.parentElement).hidden = true
+    else if (/^v\d+(\.\d+)+$/.test(text)) parent.closest("div").hidden = true
+    else {
+      const mood = text.match(/^(\w+) · /)?.[1]
+      if (PT[mood]) node.nodeValue = node.nodeValue.replace(mood, PT[mood])
+    }
+  }
+  const elements = root.nodeType === Node.ELEMENT_NODE ? [root, ...root.querySelectorAll("*")] : []
+  for (const el of elements) {
+    for (const name of ATTRS) {
+      const value = el.getAttribute(name)
+      if (value && PT[value]) el.setAttribute(name, PT[value])
+    }
+    if (el.getAttribute("placeholder") === "Absolute asset directory path") el.parentElement.hidden = true
+  }
+}
+new MutationObserver((records) => {
+  for (const record of records) {
+    if (record.type === "childList") record.addedNodes.forEach((n) => localize(n.nodeType === 1 ? n : n.parentElement))
+    else localize(record.type === "characterData" ? record.target.parentElement : record.target)
+  }
+}).observe(document.documentElement, {
+  subtree: true,
+  childList: true,
+  characterData: true,
+  attributes: true,
+  attributeFilter: ATTRS,
+})
+addEventListener("DOMContentLoaded", () => localize(document.body))
 // Match each newly spawned actor to its Hotel atlas variant. The room
 // renderer stores six base profiles plus alternate clothing separately.
 let arrivals = []
 const awayNotice = document.createElement("span")
 awayNotice.setAttribute("role", "status")
 awayNotice.style.cssText =
-  "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:12px;background:var(--surface,#201926);color:var(--text,#ffe5ce);font:13px system-ui;pointer-events:none"
+  "position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:12px;background:var(--surface,#201926);color:var(--text,#ffe5ce);font:13px system-ui;pointer-events:none"
 // Personagens próprios do Hotel (art/cast.png, o mesmo atlas do prédio). A sala aceita figuras extras
 // depois dos seus perfis-base, no mesmo formato: 8 quadros de 16x32 para baixo, cima e direita.
 const castURL = new URL("art/cast.png", document.currentScript?.src || location.href).href

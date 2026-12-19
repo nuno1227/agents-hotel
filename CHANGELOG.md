@@ -1,5 +1,11 @@
 # Novidades do Agents Hotel
 
+## 2.5.0
+
+- Os controles da sala interativa seguem o tom do Hotel, sem o roxo do editor original, e estão em português (Editar sala, Ajustes, rádio, ferramentas do editor).
+- Saíram das Ajustes da sala as opções da extensão original que não faziam nada no Hotel, e também a etiqueta "v0.7.5".
+- O aviso "Em descanso" não fica mais por cima do "Aguardando conversa".
+
 ## 2.4.0
 
 - Aviso de versão nova: quando sair uma release mais nova no GitHub, aparece "Nova versão" no topo, com link para baixar. O hotel consulta o GitHub no máximo a cada 6 horas; para desligar, defina `AGENTS_HOTEL_NO_UPDATE=1`.
