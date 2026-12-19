@@ -1,5 +1,12 @@
 # Novidades do Agents Hotel
 
+## 2.2.0
+
+- Personagens próprios do Hotel, desenhados para cada função: Maestro de fraque, Dev de moletom com fone, Qualidade de jaleco com lupa, DevOps de colete e boné, Arquiteta com planta azul, Analista com tablet, Planejadora com prancheta, carregador na Recepção e barista na Cafeteria. Eles aparecem no prédio, nas salas interativas, no Cérebro e no logo.
+- O prédio reage ao que acontece: fogos ao lado do telhado quando uma entrega termina com todos os testes passando, luz vermelha piscando no andar com teste ou etapa falhando e hóspedes com mala esperando na porta para cada pedido na fila.
+- A aba Equipes saiu. A equipe automática e os comandos `/time-…` já salvos continuam funcionando.
+- Os geradores das artes ficam em `hotel/arte/`.
+
 ## 2.1.0
 
 - Cada andar tem a sua sala desenhada: monitores de código no Desenvolvimento, quadro de testes na Qualidade, servidores com luzes piscando no DevOps, planta azul na Arquitetura, gráficos e estante na Análise, quadro de tarefas no Planejamento, janela panorâmica na Cobertura e balcão com chaves na Recepção.

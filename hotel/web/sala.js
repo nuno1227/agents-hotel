@@ -34,11 +34,64 @@ let arrivals=[];
 const awayNotice=document.createElement("span");
 awayNotice.setAttribute("role","status");
 awayNotice.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:12px;background:var(--surface,#201926);color:var(--text,#ffe5ce);font:13px system-ui;pointer-events:none";
+// Personagens próprios do Hotel (art/cast.png, o mesmo atlas do prédio). A sala aceita figuras extras
+// depois dos seus perfis-base, no mesmo formato: 8 quadros de 16x32 para baixo, cima e direita.
+const castURL=new URL("art/cast.png",document.currentScript?.src||location.href).href;
+let baseProfiles=null, castSent=false;
+const castSprites=new Promise(resolve=>{
+  const image=new Image();
+  image.onload=()=>{
+    try{
+      const canvas=document.createElement("canvas");
+      canvas.width=image.width; canvas.height=image.height;
+      const pen=canvas.getContext("2d",{willReadFrequently:true});
+      pen.drawImage(image,0,0);
+      const data=pen.getImageData(0,0,image.width,image.height).data;
+      const hex=n=>n.toString(16).padStart(2,"0");
+      const color=i=>data[i+3]<2?"":("#"+hex(data[i])+hex(data[i+1])+hex(data[i+2])).toUpperCase()+(data[i+3]>=255?"":hex(data[i+3]).toUpperCase());
+      const people=[];
+      for(let k=0;k<Math.floor(image.height/128);k++){
+        const set={down:[],up:[],right:[]};
+        ["down","up","right"].forEach((dir,r)=>{
+          for(let f=0;f<8;f++){
+            const frame=[];
+            for(let y=0;y<32;y++){
+              const row=[];
+              for(let x=0;x<16;x++)row.push(color((((4*k+r)*32+y)*image.width+f*16+x)*4));
+              frame.push(row);
+            }
+            set[dir].push(frame);
+          }
+        });
+        people.push(set);
+      }
+      resolve(people);
+    }catch{resolve(null)}
+  };
+  image.onerror=()=>resolve(null);
+  image.src=castURL;
+});
 window.addEventListener("message",event=>{
-  if(event.source!==window||event.data?.type!=="agentCreated"||!arrivals.length)return;
+  if(event.source!==window)return;
+  const type=event.data?.type;
+  if(type==="characterProfilesLoaded")baseProfiles=Array.isArray(event.data.profiles)?event.data.profiles.length:null;
+  if(type==="characterSpritesLoaded"&&!event.data.hotelCast){
+    // Troca a lista vazia da sala pelo elenco do Hotel assim que o atlas carregar.
+    castSprites.then(people=>{
+      if(!people||!baseProfiles)return;
+      castSent=true;
+      window.dispatchEvent(new MessageEvent("message",{data:{type:"characterSpritesLoaded",characters:people,hotelCast:true},source:window,origin:location.origin}));
+    });
+  }
+  if(type!=="agentCreated"||!arrivals.length)return;
   const {palette}=arrivals.shift();
-  event.data.palette=palette%6;
-  event.data.repeat=Math.floor(palette/6);
+  if(castSent){
+    event.data.palette=baseProfiles+palette%15;
+    event.data.repeat=0;
+  }else{
+    event.data.palette=palette%6;
+    event.data.repeat=Math.floor(palette/6);
+  }
 },true);
 const baseFetch=window.fetch.bind(window);
 window.fetch=async (url,opts={})=>{

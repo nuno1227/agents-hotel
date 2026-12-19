@@ -64,7 +64,7 @@ def check():
         field.press("End")
         field.press("Shift+Enter")
         assert field.input_value() == "Linha\n"
-        assert not page.locator('.tab[data-tab="grafo"]').is_visible()  # Equipes oculta
+        assert page.locator('.tab[data-tab="grafo"]').count() == 0  # editor de Equipes removido
         for tab in ["tarefas", "atividade", "workspace", "predio"]:
             page.locator(f'.tab[data-tab="{tab}"]').click()
             assert page.locator("#view-" + tab).is_visible()

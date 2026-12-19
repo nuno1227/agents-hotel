@@ -114,7 +114,7 @@ export function interior(c,room,people,office,t){
     }
     p(ink,14,66,34,23);p("#b8af9f",16,68,30,19);p("#483942",18,74,25,12);
     p("#ff9965",20,70,5,2);p("#628783",28,70,12,2);
-    sprite(c,office.imgs.motion,cafe?6:office.paletteFor("lobby"),75,104,0,1,2);
+    sprite(c,office.atlas,cafe?6:office.paletteFor("lobby"),75,104,0,1,2);
     plank(3,87,140);p(ink,6,93,134,36);p(oak,8,93,130,32);
     for(let x=10;x<136;x+=7)p("#663335",x,94,2,30);
     p(edge,8,122,130,2);
@@ -144,7 +144,7 @@ export function interior(c,room,people,office,t){
       const read=person.habit==="Leitura";
       c.save();
       c.beginPath();c.rect(x-17,y-64,34,58);c.clip();
-      sprite(c,office.imgs.motion,person.idx,x,y,dir,read?5+Math.floor(t*2)%2:1,2);
+      sprite(c,office.atlas,person.idx,x,y,dir,read?5+Math.floor(t*2)%2:1,2);
       c.restore();
       for(const leg of [-7,2]){
         p("#43334a",x+leg,y-8,6,6);p(ink,x+leg,y-3,7,4);

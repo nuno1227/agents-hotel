@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.2.0 · Elenco próprio
+
+O Hotel tem personagens próprios, um para cada função, no prédio e nas salas. O prédio também reage a eventos. Quando uma entrega termina com todos os testes passando, estouram fogos ao lado do telhado. Um teste ou uma etapa falhando faz a luz do andar piscar em vermelho, e cada pedido na fila vira um hóspede esperando na porta. Com movimento reduzido, nada pisca e não há fogos. O atlas fica em `web/art/cast.png`. Para redesenhar, edite `arte/gen_cast.py` e rode `py -3 arte/gen_cast.py web/art`.
+
 ## 2.1.0 · Prédio vivo
 
 O prédio conta o que está acontecendo. O andar com trabalho acende, o andar que precisa de você ganha um balão vermelho e os andares parados escurecem. Cada função tem a sua sala desenhada, e clicar num andar leva a câmera para dentro dela. A fachada Nanquim é o padrão. As fachadas Âmbar, Cereja, Safira e Jade continuam em **Cidade**. As salas ficam em `web/art/andar_*.png` e o prédio Nanquim em `web/art/tower_nanquim.png`.

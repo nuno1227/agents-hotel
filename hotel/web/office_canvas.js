@@ -221,7 +221,7 @@ export class OfficeCanvas {
     this.attention = false;
     this.highlightRole = null;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    this.chefeCast = Math.floor(Math.random() * 15);
+    this.chefeCast = 0; // o Maestro de fraque
     this._chefe = {
       x: 156,
       y: 132,
@@ -238,7 +238,7 @@ export class OfficeCanvas {
       "tower", "office", "penthouse", "extension",
       "working", "working0", "working1", "working2", "motion", "guest0",
       "room_devops", "room_revisor", "room_engenheiro", "room_arquiteto", "room_analista", "room_planejador", "room_lobby",
-      "ext_0", "ext_1", "ext_2", "tower_nanquim",
+      "ext_0", "ext_1", "ext_2", "tower_nanquim", "cast",
       "andar_engenheiro", "andar_revisor", "andar_devops", "andar_arquiteto", "andar_analista",
       "andar_planejador", "andar_maestro", "andar_lobby",
     ]) {
@@ -271,6 +271,35 @@ export class OfficeCanvas {
     document.removeEventListener("visibilitychange", this._wake);
     this.reducedMotion.removeEventListener("change", this._wake);
     for (const image of Object.values(this.imgs)) image.onload = null;
+  }
+
+  // Personagens próprios do Hotel (art/cast.png). O atlas antigo fica como reserva.
+  get atlas() {
+    const cast = this.imgs.cast;
+    return cast?.complete && cast.naturalWidth ? cast : this.imgs.motion;
+  }
+
+  // Recebe todas as execuções (inclusive as encerradas). Quando uma execução que estava ativa termina:
+  // todos os testes passando = fogos no telhado; algum teste falhando = Qualidade pisca por 2 minutos.
+  noteRuns(runs) {
+    const live = new Set(runs.filter(r => r.active).map(r => r.id));
+    for (const id of this._live || []) {
+      if (live.has(id)) continue;
+      const run = runs.find(r => r.id === id);
+      if (!run) continue;
+      const checks = run.checks || [];
+      const passed = checks.length > 0 && checks.every(c => ["passed", "skipped"].includes(c.status)) &&
+        checks.some(c => c.status === "passed");
+      if (passed && !run.error && !needsReview(run)) this.fireworksAt = this.elapsed;
+      this.failedUntil = checks.some(c => c.status === "failed") ? performance.now() + 120000 : 0;
+      this._wake();
+    }
+    this._live = live;
+  }
+
+  setQueue(count) {
+    const next = Math.max(0, Math.min(5, count | 0));
+    if (next !== this.queueCount) { this.queueCount = next; this._wake(); }
   }
 
   get still() {
@@ -862,13 +891,13 @@ export class OfficeCanvas {
     }
     if (this.zoom !== this.targetZoom || this.squad?.unloading || this.role) this._wake();
     else {
-      const active = this.sky?.weather === "rain" || this.sessions.some(s => s.status === "trabalhando" || this.actors.get(s.id)?.celebrateUntil > now);
+      const active = this.sky?.weather === "rain" || this.elapsed - (this.fireworksAt ?? -99) < 5 || this.failing || this.sessions.some(s => s.status === "trabalhando" || this.actors.get(s.id)?.celebrateUntil > now);
       this._timer = setTimeout(this._wake, active ? 25 : 84);
     }
   }
 
   _drawActorFrame(idx, dir, frame, x, y, scale) {
-    const atlas = this.imgs.motion;
+    const atlas = this.atlas;
     if (!atlas.complete || !atlas.naturalWidth) return;
     const sx = frame * 16;
     const sy = (4 * idx + dir) * 32;
@@ -1211,6 +1240,8 @@ export class OfficeCanvas {
     }
 
     const actorScale=Math.min(baseScale,Math.max(1,Math.round(baseScale)));
+    this._drawFireworks(ctx,tx,ty,baseScale);
+    this._drawQueue(ctx,tx,ground,baseScale,actorScale);
     const journey=this.squad ? this.elapsed-this.squad.t0 : Infinity;
     const trip = this.squad;
     const rider = trip?.unloading && this.sessions.find(s => s.id === trip.id);
@@ -1232,6 +1263,11 @@ export class OfficeCanvas {
           occ.some(s=>s.status==="waiting"||s.status==="failed")) alerts.add(role);
     }
     if (run?.awaiting && !alerts.size && this.order.includes("maestro")) alerts.add("maestro");
+    // Teste falhando pisca a Qualidade (ou a Recepção, se não houver Qualidade); etapa com erro pisca o próprio andar.
+    const failing=new Set();
+    for (const [role] of floorEntries) if (["failed","error"].includes(steps[role]?.status)) failing.add(role);
+    if (run?.checks?.some(c=>c.status==="failed") || this.failedUntil > performance.now()) failing.add(this.order.includes("revisor")?"revisor":"lobby");
+    this.failing=failing.size>0;
     const focus=busyRoles.size>0||alerts.size>0;
     floorEntries.forEach(([role, [label, color]], i) => {
       const ft = ty + (FLOOR_TOP + i * FLOOR_STEP) * baseScale;
@@ -1258,10 +1294,10 @@ export class OfficeCanvas {
         }
       }
       if(role==="lobby"&&!occ.length){
-        sprite(ctx,this.imgs.motion,this.paletteFor("lobby"),tx+79*baseScale,ft+26*baseScale,0,1,actorScale);
+        sprite(ctx,this.atlas,this.paletteFor("lobby"),tx+79*baseScale,ft+26*baseScale,0,1,actorScale);
         if(!this.still&&phase>=0&&phase<2.1){
           const x=tx+(31+phase*17)*baseScale;
-          sprite(ctx,this.imgs.motion,this.paletteFor("analista"),x,ft+28*baseScale,RIGHT,[0,1,2,1][Math.floor(phase*7)%4],actorScale);
+          sprite(ctx,this.atlas,this.paletteFor("analista"),x,ft+28*baseScale,RIGHT,[0,1,2,1][Math.floor(phase*7)%4],actorScale);
           ctx.fillStyle="#d69450";ctx.fillRect(x-8*actorScale,ft+22*baseScale,6*actorScale,5*actorScale);
         }
         if(outcome){
@@ -1278,11 +1314,22 @@ export class OfficeCanvas {
         venue(ctx,role,tx+28*baseScale,ft,baseScale,this.elapsed);
         if(role==="cafe"){
           const a=actorScale;
-          sprite(ctx,this.imgs.motion,6,tx+50*baseScale,ft+28*baseScale,2,3+Math.floor(this.elapsed*2)%2,a);
+          sprite(ctx,this.atlas,6,tx+50*baseScale,ft+28*baseScale,2,3+Math.floor(this.elapsed*2)%2,a);
         }
         members.slice(0,4).forEach((person,j)=>{
           this._drawBreak(ctx,person.idx,tx+((role==="cafe"?67:43)+j*(role==="cafe"?18:24))*baseScale,ft+29*baseScale,actorScale,baseScale,i,j,j%2===1||j+1<members.length,role);
         });
+      }
+      if (failing.has(role)) {
+        // Luz de emergência: a faixa do teto pisca em vermelho; com movimento reduzido, fica acesa.
+        const on=this.still || Math.floor(this.elapsed*2.6)%2===0;
+        const rx=Math.round(tx+TOWER_LEFT*baseScale), rw=Math.round(108*baseScale);
+        ctx.save();
+        ctx.fillStyle=on?"rgba(226,87,76,0.30)":"rgba(226,87,76,0.08)";
+        ctx.fillRect(rx,Math.round(ft),rw,Math.round(31*baseScale));
+        ctx.fillStyle=on?"#e2574c":"#5a2622";
+        for (const lx of [6,54,100]) ctx.fillRect(Math.round(rx+lx*baseScale),Math.round(ft+baseScale),Math.round(4*baseScale),Math.max(1,Math.round(baseScale)));
+        ctx.restore();
       }
       const busyCount = occ.filter(s=>s.status==="trabalhando").length;
       const isHov = role === this.highlightRole || role === this.hoveredHit?.role ||
@@ -1608,6 +1655,53 @@ export class OfficeCanvas {
   }
 
   // Paint the landscape once per viewport. Only the lights move between frames.
+  _drawFireworks(ctx, tx, ty, s) {
+    const age = this.elapsed - (this.fireworksAt ?? -99);
+    if (this.still || age < 0 || age > 4.6) return;
+    // De dia o céu é claro: cores mais fortes para os fogos aparecerem.
+    const colors = this.sky?.day === false ? ["#ffc97a", "#ecebe7", "#8cbf9a", "#e89c54"] : ["#d9822b", "#3f6f9e", "#3f7d52", "#a0612a"];
+    const u = Math.max(1, Math.round(s));
+    ctx.save();
+    for (let b = 0; b < 5; b++) {
+      const t = age - b * 0.7;
+      if (t < 0 || t > 1.9) continue;
+      // Estouram no céu ao lado do telhado (as placas ocupam o lado esquerdo), sempre dentro da tela.
+      const bx = tx + [186, 226, 166, 240, 206][b] * s;
+      const top = Math.max(30 * s, ty + [24, 6, 74, 58, 40][b] * s);
+      if (t < 0.45) {
+        // rastro subindo
+        const y = ty + 90 * s + (top - ty - 90 * s) * (t / 0.45);
+        ctx.fillStyle = "#ecebe7"; ctx.fillRect(Math.round(bx), Math.round(y), u, 2 * u);
+        continue;
+      }
+      const k = (t - 0.45) / 1.45, r = (8 + 24 * Math.sqrt(k)) * s;
+      ctx.globalAlpha = Math.max(0, 1 - k * k);
+      ctx.fillStyle = colors[b % colors.length];
+      for (let i = 0; i < 20; i++) {
+        const a = i / 20 * Math.PI * 2 + b;
+        const px = Math.round(bx + Math.cos(a) * r), py = Math.round(top + Math.sin(a) * r + k * k * 6 * s);
+        ctx.fillRect(px, py, 2 * u, 2 * u);
+        if (k < 0.7) ctx.fillRect(Math.round(bx + Math.cos(a) * r * 0.6), Math.round(top + Math.sin(a) * r * 0.6), u, u);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Pedidos na fila viram hóspedes esperando na porta, com mala.
+  _drawQueue(ctx, tx, ground, s, a) {
+    const n = this.queueCount || 0;
+    for (let k = 0; k < n; k++) {
+      const x = tx + (54 - k * 12) * s, y = ground + 6 * s;
+      const idx = [1, 4, 8, 10, 13][k];
+      const idle = this.still ? 1 : [1, 1, 1, 0][Math.floor(this.elapsed * 0.7 + k * 1.3) % 4];
+      sprite(ctx, this.atlas, idx, x, y, RIGHT, idle, a);
+      ctx.fillStyle = ["#8a6f55", "#4b5d86", "#6b2f35", "#3f5a4f", "#5d5f66"][k];
+      ctx.fillRect(Math.round(x + 5 * a), Math.round(y - 7 * a), 5 * a, 6 * a);
+      ctx.fillStyle = "#15161b";
+      ctx.fillRect(Math.round(x + 6 * a), Math.round(y - 8 * a), 3 * a, a);
+    }
+  }
+
   _drawSky(ctx, w, h, unit = 1) {
     const root = document.documentElement;
     const {day,phase:period,arc}=this.sky||world(new Date());

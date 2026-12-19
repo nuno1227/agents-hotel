@@ -8,17 +8,10 @@ import { mountUndo } from "./undo.js";
 import { setupHealth } from "./health.js";
 import { setupDistrict } from "./district.js";
 import { OfficeCanvas } from "./office_canvas.js";
-import { GraphCanvas, computeWaves } from "./graph_canvas.js";
 import { sfx } from "./sfx.js";
 
 const $ = (id) => document.getElementById(id);
 
-const PRESETS = {
-  planejamento: { name: "planejamento", roles: ["analista", "planejador"] },
-  desenvolvimento: { name: "desenvolvimento", roles: ["engenheiro", "revisor"] },
-  completo: { name: "completo", roles: ["analista", "arquiteto", "engenheiro", "revisor"] },
-  limpar: { name: "equipe", roles: [] },
-};
 
 let state = null;
 let activeTab = "predio";
@@ -49,13 +42,6 @@ const office = new OfficeCanvas($("office-canvas"), {
   },
 });
 
-const graph = new GraphCanvas($("graph-canvas"), {
-  onSelectNode: (role) => renderInspector(role),
-  onChange: () => {
-    renderTeamSummary();
-    renderSpecialistChips();
-  },
-});
 
 import {setupRooms} from "./rooms.js";
 import {configureHotel} from "./concierge.js";
@@ -140,14 +126,9 @@ async function api(url, opts = {}) {
   return data;
 }
 
-let graphSized = false;
 function renderCurrentPanel() {
   if (activeTab === "tarefas") renderTarefas();
   if (activeTab === "atividade") renderAtividade();
-  if (activeTab === "grafo") {
-    renderSpecialistChips();
-    renderTeamSummary();
-  }
 }
 
 function switchTab(tab) {
@@ -159,10 +140,6 @@ function switchTab(tab) {
   });
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
   if (state) renderCurrentPanel();
-  if (tab === "grafo" && !graphSized) {
-    graphSized = true;
-    requestAnimationFrame(() => graph.autoLayout());
-  }
 }
 
 document.querySelectorAll(".tab").forEach((btn) => {
@@ -501,240 +478,6 @@ $("office-zoom-in").onclick = () => office.changeZoom(0.2);
 $("office-zoom-reset").onclick = () => office.changeZoom(0);
 
 // --- GRAFO & INSPECTOR ---
-function allSpecialistKeys() {
-  if (!state) return ["analista", "planejador", "arquiteto", "engenheiro", "revisor", "devops"];
-  const base = Object.keys(state.floors).filter((k) => k !== "maestro" && k !== "lobby");
-  const extra = Object.keys(state.agents || {})
-    .filter((k) => k.startsWith("torre-") && !["torre-maestro", "torre-projetista", "torre-chefe"].includes(k))
-    .map((k) => k.replace(/^torre-/, ""));
-  return [...new Set([...base, ...extra])];
-}
-
-function renderSpecialistChips() {
-  const wrap = $("specialist-chips");
-  const roles = allSpecialistKeys();
-  const key = JSON.stringify(roles.map(r => [r, state?.floors?.[r]?.[0], graph.roles.includes(r)]));
-  if (wrap.dataset.renderKey === key) return;
-  wrap.dataset.renderKey = key;
-  wrap.innerHTML = "";
-  for (const r of roles) {
-    const label = state?.floors?.[r]?.[0] || r.charAt(0).toUpperCase() + r.slice(1);
-    const btn = document.createElement("button");
-    btn.className = "btn-chip";
-    btn.textContent = graph.roles.includes(r) ? label : `+ ${label}`;
-    btn.setAttribute("aria-label", `${graph.roles.includes(r) ? "Editar" : "Adicionar"} ${label}`);
-    btn.addEventListener("click", () => {
-      graph.addRole(r);
-      $("node-desc").focus();
-    });
-    wrap.appendChild(btn);
-  }
-}
-
-function renderTeamSummary() {
-  const clean = ($("team-name-input").value || "").trim() || "equipe";
-  $("team-cmd-preview").textContent = `/time-${clean}`;
-  const waves = computeWaves(graph.roles, graph.deps);
-  if (!graph.roles.length) {
-    $("team-flow-summary").textContent = "Nenhum agente no grafo.";
-  } else if (!waves) {
-    $("team-flow-summary").textContent = "Ciclo detectado nas dependências.";
-  } else {
-    $("team-flow-summary").textContent = waves
-      .map((w) => w.map((r) => state?.floors?.[r]?.[0] || r).join(" + "))
-      .join(" → ");
-  }
-}
-
-function renderInspector(role) {
-  if (!role) {
-    $("inspector-team").classList.remove("hidden");
-    $("inspector-node").classList.add("hidden");
-    renderTeamSummary();
-    return;
-  }
-  $("inspector-team").classList.add("hidden");
-  $("inspector-node").classList.remove("hidden");
-  const key = `torre-${role}`;
-  const spec = state?.agents?.[key] || {};
-  const perm = spec.permission || {};
-  $("node-insp-title").textContent = state?.floors?.[role]?.[0] || key;
-  $("node-desc").value = spec.description || "";
-  $("node-prompt").value = spec.prompt || "";
-  $("node-model").value = spec.model || "";
-  $("perm-read").checked = perm.read === "allow";
-  $("perm-edit").checked = perm.edit === "allow";
-  $("perm-bash").checked = perm.bash === "allow";
-  $("agent-feedback").textContent = "";
-  renderDependencies();
-}
-
-function renderDependencies() {
-  const role = graph.selectedRole;
-  const box = $("node-deps");
-  $("dep-feedback").textContent = "";
-  box.replaceChildren();
-  for (const parent of graph.roles.filter((r) => r !== role)) {
-    const label = document.createElement("label");
-    label.className = "check";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = graph.deps[role]?.includes(parent) ?? false;
-    input.onchange = () => {
-      if (!graph.setDependency(role, parent, input.checked)) {
-        input.checked = !input.checked;
-        $("dep-feedback").textContent = "Essa ligação criaria um ciclo.";
-      } else $("dep-feedback").textContent = "";
-    };
-    label.append(input, state?.floors?.[parent]?.[0] || parent);
-    box.append(label);
-  }
-  if (!box.childElementCount) box.textContent = "Adicione outro especialista para criar dependências.";
-}
-
-$("btn-layout-graph").onclick = () => graph.autoLayout();
-$("graph-canvas").addEventListener("mouseup", () => {
-  if (graph.selectedRole) renderDependencies();
-});
-
-document.querySelectorAll("[data-preset]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const p = PRESETS[btn.dataset.preset];
-    if (!p) return;
-    $("team-name-input").value = p.name;
-    const deps = {};
-    p.roles.forEach((r, i) => { deps[r] = i > 0 ? [p.roles[i - 1]] : []; });
-    graph.setTeam(p.roles, deps);
-    renderInspector(null);
-    renderSpecialistChips();
-  });
-});
-
-$("team-name-input").addEventListener("input", renderTeamSummary);
-$("btn-deselect-node").addEventListener("click", () => {
-  graph.selectedRole = null;
-  graph._wake();
-  renderInspector(null);
-});
-$("btn-remove-node").addEventListener("click", () => {
-  if (graph.selectedRole) graph.removeRole(graph.selectedRole);
-});
-
-function showFeedback(el, msg, ok = true) {
-  el.textContent = msg;
-  el.className = `feedback ${ok ? "ok" : "err"}`;
-}
-
-$("btn-save-team").addEventListener("click", async () => {
-  const fb = $("team-feedback");
-  try {
-    const res = await api("/api/teams", {
-      method: "POST",
-      body: JSON.stringify({
-        name: $("team-name-input").value.trim(),
-        roles: graph.roles,
-        deps: graph.deps,
-        workers: graph.workers,
-      }),
-    });
-    applyState(res.state);
-    try {
-      await navigator.clipboard.writeText(res.command);
-      showFeedback(fb, `✓ Salvo e copiado: ${res.command}`);
-    } catch {
-      showFeedback(fb, `✓ Salvo. Copie manualmente: ${res.command}`);
-    }
-  } catch (err) {
-    showFeedback(fb, err.message, false);
-  }
-});
-
-function loadSelectedTeam() {
-  const name = $("saved-teams-select").value;
-  const team = state?.teams?.find((t) => t.name === name);
-  if (!team) return;
-  $("team-name-input").value = team.name;
-  graph.setTeam(team.roles, team.deps, team.workers || {});
-  renderInspector(null);
-  renderSpecialistChips();
-  showFeedback($("team-feedback"), `Equipe '${team.name}' carregada.`, true);
-}
-
-$("saved-teams-select").addEventListener("change", loadSelectedTeam);
-$("btn-load-team").addEventListener("click", loadSelectedTeam);
-
-$("btn-delete-team").addEventListener("click", async () => {
-  const name = $("saved-teams-select").value;
-  if (!name) return;
-  try {
-    const res = await api(`/api/teams/${encodeURIComponent(name)}`, { method: "DELETE" });
-    applyState(res.state);
-    showFeedback($("team-feedback"), `Equipe '${name}' removida.`, true);
-  } catch (err) {
-    showFeedback($("team-feedback"), err.message, false);
-  }
-});
-
-$("btn-save-agent").addEventListener("click", async () => {
-  const role = graph.selectedRole;
-  if (!role) return;
-  const fb = $("agent-feedback");
-  const perm = { "*": "deny", external_directory: "deny" };
-  if ($("perm-read").checked) { perm.read = "allow"; perm.glob = "allow"; perm.grep = "allow"; }
-  if ($("perm-edit").checked) perm.edit = "allow";
-  if ($("perm-bash").checked) perm.bash = "allow";
-  try {
-    const res = await api("/api/agents", {
-      method: "POST",
-      body: JSON.stringify({
-        id: `torre-${role}`,
-        description: $("node-desc").value,
-        prompt: $("node-prompt").value,
-        model: $("node-model").value,
-        permission: perm,
-      }),
-    });
-    applyState(res.state);
-    showFeedback(fb, "✓ Especialista salvo em opencode.json.", true);
-  } catch (err) {
-    showFeedback(fb, err.message, false);
-  }
-});
-
-// Novo especialista modal
-$("btn-new-agent").addEventListener("click", () => {
-  $("new-agent-id").value = "";
-  $("new-agent-desc").value = "";
-  $("new-agent-prompt").value = "";
-  $("new-agent-modal").showModal();
-  $("new-agent-id").focus();
-});
-$("btn-cancel-new-agent").addEventListener("click", () => $("new-agent-modal").close());
-$("btn-confirm-new-agent").addEventListener("click", async () => {
-  const raw = ($("new-agent-id").value || "").trim().toLowerCase().replace(/^torre-/, "");
-  if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(raw)) {
-    alert("Use um ID curto com letras minúsculas, números e hífen.");
-    return;
-  }
-  try {
-    const res = await api("/api/agents", {
-      method: "POST",
-      body: JSON.stringify({
-        id: `torre-${raw}`,
-        description: $("new-agent-desc").value || raw,
-        prompt: $("new-agent-prompt").value || `Atue como especialista ${raw}.`,
-        permission: { "*": "deny", read: "allow", glob: "allow", grep: "allow", edit: "allow", external_directory: "deny" },
-      }),
-    });
-    $("new-agent-modal").close();
-    applyState(res.state);
-    graph.addRole(raw);
-    renderSpecialistChips();
-  } catch (err) {
-    alert(err.message);
-  }
-});
-
 // --- TAREFAS ---
 document.querySelectorAll(".filter-chip").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -1621,19 +1364,6 @@ function syncTeamOptions() {
   if (hadOptions && [...sel.options].some((o) => o.value === cur)) sel.value = cur;
   else sel.value = "__chefe__";
 
-  const savedSel = $("saved-teams-select");
-  const curSaved = savedSel.value;
-  savedSel.disabled = !state.teams.length;
-  $("btn-load-team").disabled = $("btn-delete-team").disabled = savedSel.disabled;
-  savedSel.innerHTML = "";
-  if (savedSel.disabled) savedSel.add(new Option("Nenhuma equipe salva", ""));
-  for (const t of state.teams) {
-    const opt = document.createElement("option");
-    opt.value = t.name;
-    opt.textContent = t.name;
-    savedSel.appendChild(opt);
-  }
-  if ([...savedSel.options].some((o) => o.value === curSaved)) savedSel.value = curSaved;
 
 }
 function renderExecBar() {
@@ -1702,11 +1432,6 @@ function renderSearchResults(q) {
   for (const [role, [label]] of Object.entries(state.floors)) {
     if (!term || label.toLowerCase().includes(term) || role.includes(term)) {
       hits.push({ kind: "Andar", title: label, action: () => { office.enterFloor(role); switchTab("predio"); renderPredioUI(); } });
-    }
-  }
-  if (!document.querySelector('[data-tab="grafo"]')?.hidden) for (const t of state.teams) { // Equipes oculta (2026-12-19)
-    if (!term || t.name.includes(term)) {
-      hits.push({ kind: "Equipe", title: `/time-${t.name}`, action: () => { $("team-name-input").value = t.name; graph.setTeam(t.roles, t.deps, t.workers || {}); switchTab("grafo"); } });
     }
   }
   for (const run of state.graph_runs || []) {
@@ -2235,6 +1960,8 @@ function applyState(next) {
   office.setState({ floors: state.floors, sessions: [...sessions.values()] });
   const activeRun = focusRun(state.graph_runs||[]) || null;
   office.setRun(activeRun);
+  office.setQueue((state.queue || []).filter(item => !item.scheduledAt).length);
+  office.noteRuns(state.graph_runs || []);
   district.sync(state);
   if(state.director?.latest&&office.lastResult&&state.director.latest!==office.lastResult&&state.director.finished?.[0]?.project===state.project){
     office.resultAt=office.elapsed;office.resultError=state.director.finished?.[0]?.error;office._wake();
@@ -2249,18 +1976,6 @@ function applyState(next) {
   $("needs-count").textContent = String(awaitingRuns.length);
   $("btn-needs-you").classList.toggle("hidden", !awaitingRuns.length);
 
-  const activeRoles = new Set(
-    state.sessions
-      .filter((s) => s.status === "trabalhando")
-      .map((s) => (s.agent || "").replace(/^torre-/, ""))
-  );
-  for (const run of state.graph_runs || []) {
-    if (!run.active) continue;
-    for (const [role, step] of Object.entries(run.steps)) {
-      if (step.status === "running") activeRoles.add(role);
-    }
-  }
-  graph.setMeta({ floors: state.floors, activeRoles });
 
   renderPredioUI();
   updateLiftResponses();

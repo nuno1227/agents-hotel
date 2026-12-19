@@ -395,7 +395,7 @@ function boardroom(c,office,run,t){
       rect(x+(j===2?-24:18),y-21+hand,6,4,gold);
     }
     const actor=office.residents.find(a=>a.id===roles[j]);
-    sprite(c,office.imgs.motion,actor?.idx??j,x,y,[2,0,3][j],j===focus?5+Math.floor(t*3)%2:1,3);
+    sprite(c,office.atlas,actor?.idx??j,x,y,[2,0,3][j],j===focus?5+Math.floor(t*3)%2:1,3);
   }
   if(c.canvas.closest(".cinema")&&focus>=0&&t){
     const center=xs[focus];
