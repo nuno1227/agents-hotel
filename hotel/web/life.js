@@ -1,4 +1,5 @@
 export const palettes={
+  ink:["#d9d7d0","#5d5f66","#15161b","#ecebe7"],
   amber:["#ffbf72","#b86441","#582936","#ffedbf"],
   rose:["#ffa3ad","#bb5166","#542743","#ffead8"],
   blue:["#97ceff","#5067ac","#2c2959","#e4faff"],

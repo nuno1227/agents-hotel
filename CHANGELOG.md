@@ -1,5 +1,11 @@
 # Novidades do Agents Hotel
 
+## Próxima versão
+
+- Prédio e paisagem no visual Nanquim, com a fachada Nanquim como padrão. As outras fachadas continuam disponíveis.
+- O prédio mostra o estado: andar com trabalho acende, andar que precisa de você ganha um alerta vermelho e os andares parados escurecem.
+- O fundo usa o mesmo tamanho de pixel do prédio. Placas dos andares redesenhadas.
+
 ## 2.0.0
 
 - Visual "Nanquim", o mesmo do Snoopy Code: tinta e papel monocromáticos, sem dourado nem laranja. O vermelho da coleira do Snoopy marca só o que está ativo.

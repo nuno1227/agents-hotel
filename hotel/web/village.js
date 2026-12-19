@@ -7,7 +7,7 @@ function pixels(c){
   };
 }
 export function trim(c,hotel,x,y,scale,count){
-  const [light,mid,dark,white]=palettes[hotel.facade]||palettes.amber;
+  const [light,mid,dark,white]=palettes[hotel.facade]||palettes.ink;
   c.save();c.translate(x,y);c.scale(scale,scale);
   const p=pixels(c);
   for(let i=0;i<count;i++){
@@ -80,7 +80,7 @@ export function venue(c,kind,x,y,scale,t,width=108){
   c.restore();
 }
 export function cityBlock(c,hotel,x,base,t,active,status,scale=1){
-  const [light,mid,dark,white]=palettes[hotel.facade]||palettes.amber,p=pixels(c);
+  const [light,mid,dark,white]=palettes[hotel.facade]||palettes.ink,p=pixels(c);
   const n=seed(hotel.path),floors=Math.min(14,hotel.floors),top=base-8*floors-12;
   const busy=status?.active>0;
   c.save();

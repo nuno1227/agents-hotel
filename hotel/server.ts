@@ -50,9 +50,9 @@ try {
 } catch {}
 function visit(project:string, floors:number, style?:any){
   const old=city.find(h=>projectKey(h.path)===projectKey(project))
-  const hotel:Address={path:project,floors,facade:old?.facade||"amber",decor:old?.decor||"lights",sign:old?.sign||""}
+  const hotel:Address={path:project,floors,facade:old?.facade||"ink",decor:old?.decor||"lights",sign:old?.sign||""}
   if(style){
-    if(["amber","rose","blue","jade"].includes(style.facade))hotel.facade=style.facade
+    if(["ink","amber","rose","blue","jade"].includes(style.facade))hotel.facade=style.facade
     if(["lights","ivy","flowers","clean"].includes(style.decor))hotel.decor=style.decor
     hotel.sign=String(style.sign||"").trim().slice(0,16)
   }

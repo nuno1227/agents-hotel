@@ -255,9 +255,9 @@ export function setupDistrict({office,api,get,flush,apply,poll,selectTask}){
       main.append(button("Abrir projeto…",()=>{dialog.close();$("btn-project").click()}));
     }else if(tab==="style"){
       preview={...office.property};
-      main.innerHTML='<label>Letreiro<input maxlength="16" class="input" placeholder="AGENTS HOTEL"></label><label>Fachada<select class="input"><option value="amber">Âmbar</option><option value="rose">Cereja</option><option value="blue">Safira</option><option value="jade">Jade</option></select></label><label>Decoração<select class="input"><option value="lights">Luzes</option><option value="ivy">Hera</option><option value="flowers">Flores</option><option value="clean">Clássica</option></select></label>';
+      main.innerHTML='<label>Letreiro<input maxlength="16" class="input" placeholder="AGENTS HOTEL"></label><label>Fachada<select class="input"><option value="ink">Nanquim</option><option value="amber">Âmbar</option><option value="rose">Cereja</option><option value="blue">Safira</option><option value="jade">Jade</option></select></label><label>Decoração<select class="input"><option value="lights">Luzes</option><option value="ivy">Hera</option><option value="flowers">Flores</option><option value="clean">Clássica</option></select></label>';
       const [sign,facade,decor]=main.querySelectorAll("input,select");
-      sign.value=preview.sign||"";facade.value=preview.facade||"amber";decor.value=preview.decor||"lights";
+      sign.value=preview.sign||"";facade.value=preview.facade||"ink";decor.value=preview.decor||"lights";
       for(const el of [sign,facade,decor])el.oninput=()=>Object.assign(preview,{sign:sign.value,facade:facade.value,decor:decor.value});
       main.append(button("Salvar no projeto",async()=>{
         const from=project;
