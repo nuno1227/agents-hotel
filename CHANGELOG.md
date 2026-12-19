@@ -1,7 +1,11 @@
 # Novidades do Agents Hotel
 
-## Próxima versão
+## 2.1.0
 
+- Cada andar tem a sua sala desenhada: monitores de código no Desenvolvimento, quadro de testes na Qualidade, servidores com luzes piscando no DevOps, planta azul na Arquitetura, gráficos e estante na Análise, quadro de tarefas no Planejamento, janela panorâmica na Cobertura e balcão com chaves na Recepção.
+- Ao clicar num andar, a câmera mergulha na sala.
+- A decoração de Natal continua colorida no prédio Nanquim, e em dezembro cai uma neve fina. Com movimento reduzido, a cena fica parada.
+- Cafeteria, Descanso, elevador e o interior das salas seguem o mesmo tom.
 - Prédio e paisagem no visual Nanquim, com a fachada Nanquim como padrão. As outras fachadas continuam disponíveis.
 - O prédio mostra o estado: andar com trabalho acende, andar que precisa de você ganha um alerta vermelho e os andares parados escurecem.
 - O fundo usa o mesmo tamanho de pixel do prédio. Placas dos andares redesenhadas.

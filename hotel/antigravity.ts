@@ -125,7 +125,7 @@ export async function runAntigravity(opts:Options){
     }
   })
   try{
-    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"2.0.0"}})
+    await rpc("initialize",{protocolVersion:1,clientCapabilities:{},clientInfo:{name:"agents-hotel",version:"2.1.0"}})
     const session=await rpc("session/new",{cwd:opts.cwd,mcpServers:[]})
     sessionId=session.sessionId
     if(!sessionId||!session.models?.availableModels?.some((m:any)=>m.modelId===modelId))

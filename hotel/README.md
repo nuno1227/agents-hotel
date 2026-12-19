@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.1.0 · Prédio vivo
+
+O prédio conta o que está acontecendo. O andar com trabalho acende, o andar que precisa de você ganha um balão vermelho e os andares parados escurecem. Cada função tem a sua sala desenhada, e clicar num andar leva a câmera para dentro dela. A fachada Nanquim é o padrão. As fachadas Âmbar, Cereja, Safira e Jade continuam em **Cidade**. As salas ficam em `web/art/andar_*.png` e o prédio Nanquim em `web/art/tower_nanquim.png`.
+
 ## 2.0.0 · Nanquim
 
 O Hotel usa a mesma linguagem visual do Snoopy Code: tinta sobre papel, cantos redondos e títulos serifados. A camada fica em `web/suite.css`, carregada por último, e as fontes ficam em `web/fonts/` (licença OFL). O vermelho aparece só no que está ativo. Para ajustar cores, edite os blocos de variáveis no início de `suite.css`.

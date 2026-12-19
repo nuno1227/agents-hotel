@@ -238,7 +238,9 @@ export class OfficeCanvas {
       "tower", "office", "penthouse", "extension",
       "working", "working0", "working1", "working2", "motion", "guest0",
       "room_devops", "room_revisor", "room_engenheiro", "room_arquiteto", "room_analista", "room_planejador", "room_lobby",
-      "ext_0", "ext_1", "ext_2",
+      "ext_0", "ext_1", "ext_2", "tower_nanquim",
+      "andar_engenheiro", "andar_revisor", "andar_devops", "andar_arquiteto", "andar_analista",
+      "andar_planejador", "andar_maestro", "andar_lobby",
     ]) {
       const im = new Image();
       im.src = `./art/${name}.png`;
@@ -438,6 +440,8 @@ export class OfficeCanvas {
 
   enterFloor(role) {
     this._wake();
+    const rect = !this.role && role && !this.still ? this.floorRects?.[role] : null;
+    this.dive = rect ? {rect, pan:{...this.pan}, zoom:this.zoom, t0:performance.now()} : null;
     this.pan = {x: 0, y: 0};
     this.role = role || null;
     this.zoom = this.targetZoom = 1;
@@ -999,40 +1003,6 @@ export class OfficeCanvas {
     ctx.restore();
   }
 
-  // Converte a fachada para nanquim uma vez. Luzes quentes (janelas, lâmpadas, letreiro) ficam;
-  // tijolo, madeira e tecido viram tinta. Se a imagem não puder ser lida, usa a original.
-  _towerInk() {
-    if (this.towerInk !== undefined) return this.towerInk;
-    const im = this.imgs.tower;
-    if (!(im?.complete && im.naturalWidth)) return null;
-    try {
-      const c = document.createElement("canvas");
-      c.width = im.naturalWidth; c.height = im.naturalHeight;
-      const g = c.getContext("2d");
-      g.drawImage(im, 0, 0);
-      const data = g.getImageData(0, 0, c.width, c.height), p = data.data;
-      for (let i = 0; i < p.length; i += 4) {
-        if (!p[i+3]) continue;
-        const r = p[i], gr = p[i+1], b = p[i+2];
-        const max = Math.max(r, gr, b), min = Math.min(r, gr, b), d = max - min;
-        const l = (max + min) / 510, s = d ? d / (255 - Math.abs(max + min - 255)) : 0;
-        let hue = 0;
-        if (d) hue = 60 * (max === r ? ((gr - b) / d + 6) % 6 : max === gr ? (b - r) / d + 2 : (r - gr) / d + 4);
-        if (l > .58 && s > .35 && hue >= 25 && hue <= 62) continue;
-        const keep = hue < 45 || hue > 320 ? .1 : .38;
-        const y = .3 * r + .59 * gr + .11 * b;
-        p[i] = y + (r - y) * keep - 3;
-        p[i+1] = y + (gr - y) * keep;
-        p[i+2] = y + (b - y) * keep + 7;
-      }
-      g.putImageData(data, 0, 0);
-      this.towerInk = c;
-    } catch {
-      this.towerInk = null;
-    }
-    return this.towerInk;
-  }
-
   _render() {
     const c = this.canvas;
     const dpr = window.devicePixelRatio || 1;
@@ -1052,9 +1022,42 @@ export class OfficeCanvas {
 
     if (!this.role) {
       this._renderOverview(ctx, w, h);
-    } else {
+    } else if (!this._diving(ctx, w, h)) {
       this._renderRoom(ctx, w, h);
+      this._reveal(ctx, w, h);
     }
+  }
+
+  // A câmera mergulha no andar escolhido e a sala surge de um fundo de tinta.
+  _diving(ctx, w, h) {
+    const d = this.dive;
+    if (!d) return false;
+    const k = (performance.now() - d.t0) / 360;
+    if (k >= 1) { this.dive = null; this.revealAt = performance.now(); return false; }
+    const e = k * k * (3 - 2 * k), r = d.rect;
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const z = 1 + e * (Math.min(w / r.w, h / r.h) * .92 - 1);
+    const keep = {role:this.role, pan:this.pan, zoom:this.zoom};
+    Object.assign(this, {role:null, pan:{...d.pan}, zoom:d.zoom});
+    ctx.save();
+    ctx.translate(cx + (w / 2 - cx) * e, cy + (h / 2 - cy) * e);
+    ctx.scale(z, z);
+    ctx.translate(-cx, -cy);
+    this._renderOverview(ctx, w, h);
+    ctx.restore();
+    Object.assign(this, keep);
+    this.hitboxes = [];
+    ctx.fillStyle = `rgba(13,14,16,${(e * e * .9).toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+    return true;
+  }
+
+  _reveal(ctx, w, h) {
+    if (!this.revealAt) return;
+    const k = (performance.now() - this.revealAt) / 240;
+    if (k >= 1) { this.revealAt = 0; return; }
+    ctx.fillStyle = `rgba(13,14,16,${(.9 * (1 - k)).toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
   }
 
   _renderOverview(ctx, w, h) {
@@ -1086,8 +1089,9 @@ export class OfficeCanvas {
     this._drawSky(ctx,w,h,Math.max(1,Math.round(baseScale)));
     this._drawEntrance(ctx,w,h,cx,ground,towerWidth,daylight);
     const facade=this.property?.facade||"ink";
-    const tower=facade==="ink" ? (this._towerInk()||this.imgs.tower) : this.imgs.tower;
-    if(tower.width && (tower.naturalWidth ?? tower.width)){
+    const inked=this.imgs.tower_nanquim;
+    const tower=facade==="ink" && inked.complete && inked.naturalWidth ? inked : this.imgs.tower;
+    if(tower.complete && tower.naturalWidth){
       // Reuse office storeys above the lobby. Snap shared edges to avoid seams.
       const strip=(source,dest,size)=>{
         const top=Math.round(dest*baseScale);
@@ -1214,6 +1218,7 @@ export class OfficeCanvas {
     let walkingActor, hoveredTool;
     const outcome=this.resultAt!==undefined&&this.elapsed-this.resultAt<3.8;
     const phase=this.elapsed-(this.arrivalTime??-10);
+    this.floorRects={};
     // A cena mostra o estado: andar com trabalho acende, andar que precisa de você ganha um alerta
     // vermelho e, enquanto algo acontece, os andares parados escurecem.
     const run=this.run, steps=run?.steps||{}, review=needsReview(run);
@@ -1234,6 +1239,24 @@ export class OfficeCanvas {
       const residents=this.residents||[];
       const members=residents.filter(a=>a.room===role);
       const occ=this.membersFor(role);
+      this.floorRects[role]={x:tx+TOWER_LEFT*baseScale,y:ft,w:108*baseScale,h:31*baseScale};
+      // Cada função tem a sua sala desenhada; papéis personalizados usam a sala da função base.
+      const job=window.hotelProfiles?.[role]?.role||role;
+      const room=!amenities[role]&&this.imgs["andar_"+job];
+      if(room?.complete&&room.naturalWidth){
+        const rx=Math.round(tx+TOWER_LEFT*baseScale), ry=Math.round(ft);
+        ctx.drawImage(room,rx,ry,Math.round(tx+(TOWER_LEFT+108)*baseScale)-rx,Math.round(ft+31*baseScale)-ry);
+        if(job==="devops"&&!this.still){
+          // LEDs dos servidores piscam fora de sincronia.
+          ctx.save();ctx.translate(rx,ry);ctx.scale(baseScale,baseScale);
+          for(const x of [85,96])for(let y=6;y<26;y+=3){
+            const on=Math.sin(this.elapsed*(3+(x+y)%5)+x*y)>.35;
+            ctx.fillStyle=on?((x+y)%2?"#8cbf9a":"#e2b866"):"#23262e";
+            ctx.fillRect(x+2,y,1,1);
+          }
+          ctx.restore();
+        }
+      }
       if(role==="lobby"&&!occ.length){
         sprite(ctx,this.imgs.motion,this.paletteFor("lobby"),tx+79*baseScale,ft+26*baseScale,0,1,actorScale);
         if(!this.still&&phase>=0&&phase<2.1){
@@ -1474,9 +1497,9 @@ export class OfficeCanvas {
       const cy0 = cy - ch;
 
       // Trilhos metálicos verticais na fachada direita
-      ctx.fillStyle = "#131018";
+      ctx.fillStyle = "#0f1014";
       ctx.fillRect(sx + u, topY, cw - 2 * u, botY - topY);
-      ctx.fillStyle = "#2c2633";
+      ctx.fillStyle = "#2a2c34";
       ctx.fillRect(sx + u, topY, 2 * u, botY - topY);
       ctx.fillRect(sx + cw - 3 * u, topY, 2 * u, botY - topY);
 
@@ -1494,7 +1517,7 @@ export class OfficeCanvas {
       ctx.fillRect(sx + cw - 7 * u, topY + 4 * u, u, Math.max(0, cy0 - topY - 4 * u));
 
       // Casa de máquinas + polia no topo com touca de neve natalina
-      ctx.fillStyle = "#221d26";
+      ctx.fillStyle = "#1b1c22";
       ctx.fillRect(sx, topY - 4 * u, cw, 6 * u);
       ctx.fillStyle = "#e8f0fc";
       ctx.fillRect(sx, topY - 5 * u, cw, u);
@@ -1508,14 +1531,14 @@ export class OfficeCanvas {
       ctx.fillRect(sx + 8 * u, topY - u, 2 * u, u);
 
       // Cabine panorâmica de mogno e latão
-      ctx.fillStyle = "#1c100b";
+      ctx.fillStyle = "#0d0e10";
       ctx.fillRect(sx, cy0, cw, ch);
-      ctx.fillStyle = "#5a3826";
+      ctx.fillStyle = "#2b2e38";
       ctx.fillRect(sx + u, cy0 + u, cw - 2 * u, ch - 2 * u);
-      ctx.fillStyle = "#7a4d36";
+      ctx.fillStyle = "#3d414d";
       ctx.fillRect(sx + u, cy0 + u, cw - 2 * u, u);
       // Teto escalonado + lanterna de status
-      ctx.fillStyle = "#3a2216";
+      ctx.fillStyle = "#1b1c22";
       ctx.fillRect(sx + 3 * u, cy0 - 2 * u, cw - 6 * u, 2 * u);
       const blink = !moving || Math.floor(this.elapsed * 6) % 2 === 0;
       ctx.fillStyle = moving ? (blink ? "#ffd27a" : "#7a5828") : "#ffbf70";
@@ -1621,6 +1644,20 @@ export class OfficeCanvas {
       }
     }
     ctx.restore();
+    if (new Date().getMonth() === 11 && !["rain","fog"].includes(this.sky?.weather||this.weather)) {
+      // Dezembro: neve fina sobre o hotel, no mesmo tamanho de pixel do prédio.
+      ctx.save();
+      ctx.fillStyle = "#ecebe7";
+      const flakes = Math.min(140, Math.ceil(w * h / 9000));
+      for (let i = 0; i < flakes; i++) {
+        const speed = 14 + (i % 5) * 6;
+        const x = Math.floor(((i * 397 + Math.sin(tick * .7 + i) * 12) % w + w) % w);
+        const y = Math.floor((i * 211 + tick * speed) % h);
+        ctx.globalAlpha = .35 + (i % 3) * .2;
+        ctx.fillRect(x, y, unit, unit);
+      }
+      ctx.restore();
+    }
     const climate=this.sky?.weather||this.weather;
     if (climate==="off")return;
     ctx.save();
@@ -1858,13 +1895,13 @@ export class OfficeCanvas {
     // Placa de madeira do andar, no mesmo estilo das plaquinhas do hotel
     const pw = 84, ph = 14, px0 = Math.round(left + 114 * n), py0 = Math.round(top + 7 * n);
     const P = (x, y, w2, h2, c) => { ctx.fillStyle = c; ctx.fillRect(px0 + x * n, py0 + y * n, w2 * n, h2 * n); };
-    P(0, 0, pw, ph, "#24140e");
-    P(1, 1, pw - 2, ph - 2, "#5a3826");
-    P(1, 1, pw - 2, 1, "#7a4d36");
-    P(1, ph - 2, pw - 2, 1, "#3e2519");
-    for (const nx of [3, pw - 4]) P(nx, 3, 1, 1, "#e9d7b4"), P(nx, ph - 4, 1, 1, "#e9d7b4");
+    P(0, 0, pw, ph, "#0d0e10");
+    P(1, 1, pw - 2, ph - 2, "#1f2230");
+    P(1, 1, pw - 2, 1, "#2e3344");
+    P(1, ph - 2, pw - 2, 1, "#15161b");
+    for (const nx of [3, pw - 4]) P(nx, 3, 1, 1, "#8b8a85"), P(nx, ph - 4, 1, 1, "#8b8a85");
     P(8, ph - 3, pw - 16, 1, col);
-    drawPixelText(ctx, label.toUpperCase(), px0 + (pw / 2) * n, py0 + 4 * n, n, "#ffe3a8", "#24140e");
+    drawPixelText(ctx, label.toUpperCase(), px0 + (pw / 2) * n, py0 + 4 * n, n, "#ecebe7", "#0d0e10");
     if (isPenthouse) {
       // Coroa pixelada dourada ao lado da placa da Cobertura
       for (const [cx2, cy2] of [[8, 6], [10, 6], [12, 6], [8, 7], [9, 7], [10, 7], [11, 7], [12, 7], [8, 8], [9, 8], [10, 8], [11, 8], [12, 8]]) {

@@ -30,26 +30,27 @@ export function trim(c,hotel,x,y,scale,count){
 export function venue(c,kind,x,y,scale,t,width=108){
   c.save();c.translate(x,y);c.scale(scale,scale);
   const p=pixels(c),coffee=kind==="cafe", desk=kind==="lobby",meeting=kind==="meeting";
-  const dark="#291d31",rim="#70414a",oak="#ba7250",gold="#ffd791",ivory="#fff1d2";
-  p(coffee?"#744235":desk?"#563542":meeting?"#344057":"#413754",0,0,width,31);
+  // Nanquim: paredes de tinta, madeira apagada; luz quente só nas lâmpadas.
+  const dark="#15161b",rim="#3a2f2a",oak="#8a6f55",gold="#e9c98a",ivory="#ecebe7";
+  p(coffee?"#2a2523":desk?"#22252f":meeting?"#1f2533":"#24222c",0,0,width,31);
   for(let i=0;i<width;i+=6)p("#fff4c407",i,0,3,22);
   p(dark,0,0,width,2);p(rim,0,22,width,9);
   for(let i=0;i<3;i++)p(oak,0,22+3*i,width);
   for(const x of [5,width-21]){
-    p(dark,x,4,16,14);p("#7975ab",x+1,5,14,11);p("#e2999b",x+1,12,14,4);
+    p(dark,x,4,16,14);p("#2c3650",x+1,5,14,11);p("#47536b",x+1,12,14,4);
     p("#f7df9f",x+4,7,1);p(dark,x+7,5,2,12);p(dark,x,10,15);
     p(oak,x-1,17,18,2);
   }
   const m=width/2;
   if(coffee||desk){
-    p(dark,m-21,3,42,10);p(coffee?"#375350":"#72414b",m-20,4,40,8);
+    p(dark,m-21,3,42,10);p(coffee?"#2f4a45":"#3a3f4c",m-20,4,40,8);
     c.fillStyle=ivory;c.textAlign="center";c.font="bold 6px monospace";c.fillText(coffee?"CAFÉ":"HOTEL",m,10);
     p(dark,m-28,18,56,9);p(oak,m-26,20,52,6);p(gold,m-28,18,56,2);
     for(let i=-22;i<=22;i+=5)p(rim,m+i,21,2,5);
     if(coffee){
       p(dark,m+10,10,12,8);p("#9d9aa8",m+11,11,10,3);p(ivory,m+14,15,4,3);
       for(let j=0;j<3;j++){p(ivory,m-16+j*6,15,4,3);p("#fff2deaa",m-15+j*6+Math.sin(t*4+j),14-((t*4+j)%4),1,2)}
-    }else{p(gold,m+10,16,7,2);p(gold,m+12,14,3,2);p(dark,m-21,11,11,7);p("#8ee3ea",m-20,12,9,4)}
+    }else{p(gold,m+10,16,7,2);p(gold,m+12,14,3,2);p(dark,m-21,11,11,7);p("#7fb3a0",m-20,12,9,4)}
   }else if(meeting){
     p(dark,m-20,3,40,14);p("#506d7e",m-19,4,38,12);
     for(let i=0;i<4;i++){p(ivory,m-16+i*9,6,6,4);p(gold,m-16+i*9,12,4)}
@@ -57,16 +58,16 @@ export function venue(c,kind,x,y,scale,t,width=108){
     for(let j=-2;j<=2;j++)p(ivory,m+10*j,20,6,2);
   }else{
     for(const x of [m-28,m+4]){
-      p(dark,x,15,24,11);p("#bb6584",x+1,16,22,8);p("#fba2a3",x+1,21,22,2);p(gold,x+3,17,5,4);
+      p(dark,x,15,24,11);p("#4a4558",x+1,16,22,8);p("#6e6680",x+1,21,22,2);p(gold,x+3,17,5,4);
     }
-    p(dark,m-13,5,26,7);p(oak,m-12,6,24,5);for(let i=0;i<7;i++)p([gold,"#8ac6bf","#f09a8f"][i%3],m-10+i*3,6,2,4);
+    p(dark,m-13,5,26,7);p(oak,m-12,6,24,5);for(let i=0;i<7;i++)p([gold,"#8ab5ad","#c9a19a"][i%3],m-10+i*3,6,2,4);
   }
   for(const a of [24,width-27]){
     p(dark,a,1,1,5);p(gold,a-2,6,5,3);p("#ffdb7524",a-4,9,9,11);
   }
   // Pots, leaves, shelves and a softly flickering reading lamp.
   for(const a of [4,width-9]){
-    p(dark,a-1,23,7,6);p("#b95f46",a,24,5,4);p("#efa575",a-1,23,7,2);
+    p(dark,a-1,23,7,6);p("#6b5a50",a,24,5,4);p("#8f7a6b",a-1,23,7,2);
     p("#9ca55b",a+2,17,1,6);
     for(let j=0;j<3;j++){
       p("#35604c",a-1+(j%2)*4,17+2*j,4,2);p("#8fbc70",a+(j%2)*4,16+2*j,3);
