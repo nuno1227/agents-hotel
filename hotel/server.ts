@@ -3,6 +3,7 @@ import { transient } from "./motor/quality"
 import { issue, backupFor, commandAllowed, publication } from "./controls"
 import { discover, runAntigravity } from "./antigravity"
 import { preferences, learnFromHistory } from "./preferences"
+import { checkUpdate } from "./update"
 import { createHash } from "node:crypto"
 import { mkdirSync, renameSync, readFileSync, writeFileSync, rmSync } from "node:fs"
 import { homedir } from "node:os"
@@ -560,6 +561,7 @@ const server = Bun.serve({
         visit(current, city[0].floors, body)
         return Response.json({ city })
       }
+      if (key === "update" && req.method === "GET") return Response.json(await checkUpdate())
       if (key === "diagnostics" && req.method === "GET") {
         const desk = readDesk(current)
         const path = (

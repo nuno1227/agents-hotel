@@ -6,6 +6,7 @@ import { setupBrain } from "./brain.js"
 import { setupDirector } from "./director.js"
 import { mountUndo } from "./undo.js"
 import { setupHealth } from "./health.js"
+import { setupUpdate } from "./update.js"
 import { setupDistrict } from "./district.js"
 import { OfficeCanvas } from "./office_canvas.js"
 import { sfx } from "./sfx.js"
@@ -48,6 +49,7 @@ const office = new OfficeCanvas($("office-canvas"), {
 import { setupRooms } from "./rooms.js"
 import { configureHotel } from "./concierge.js"
 configureHotel(api, () => state, poll)
+setupUpdate(api)
 const updateHealth = setupHealth(
   api,
   () => state,

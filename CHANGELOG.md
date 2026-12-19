@@ -1,7 +1,8 @@
 # Novidades do Agents Hotel
 
-## Em preparo
+## 2.4.0
 
+- Aviso de versão nova: quando sair uma release mais nova no GitHub, aparece "Nova versão" no topo, com link para baixar. O hotel consulta o GitHub no máximo a cada 6 horas; para desligar, defina `AGENTS_HOTEL_NO_UPDATE=1`.
 - Aviso do Windows quando uma tarefa termina, falha ou pede sua aprovação, só se você não estiver olhando o hotel. A permissão é pedida no primeiro clique.
 - Cabelo escuro ganhou um contorno suave e não some mais em fundo escuro.
 

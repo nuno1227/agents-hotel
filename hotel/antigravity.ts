@@ -1,4 +1,5 @@
 import { basename } from "node:path"
+import { VERSION } from "./version"
 import { vaultHint } from "./obsidian"
 import { createInterface } from "node:readline"
 import { spawn, execFile } from "node:child_process"
@@ -171,7 +172,7 @@ export async function runAntigravity(opts: Options) {
     await rpc("initialize", {
       protocolVersion: 1,
       clientCapabilities: {},
-      clientInfo: { name: "agents-hotel", version: "2.3.0" },
+      clientInfo: { name: "agents-hotel", version: VERSION },
     })
     const session = await rpc("session/new", { cwd: opts.cwd, mcpServers: [] })
     sessionId = session.sessionId

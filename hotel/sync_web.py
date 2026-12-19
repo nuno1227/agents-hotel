@@ -27,7 +27,7 @@ ADAPTED = {
     "app.js", "concierge.css", "concierge.js", "index.html", "office_canvas.js",
     "rooms.js", "sala.js", "studio.css", "styles.css", "theme.js",
 }
-HOTEL_ONLY = {"adaptive.css", "adaptive.js", "controls.css", "desk.css", "desk.js", "health.js", "hotel.css", "undo.js"}
+HOTEL_ONLY = {"adaptive.css", "adaptive.js", "controls.css", "desk.css", "desk.js", "health.js", "hotel.css", "undo.js", "update.js"}
 TORRE_ONLY = {"skill-menu.js", "suite.js"}
 TORRE_ONLY_DIRS = ("room/",)
 
