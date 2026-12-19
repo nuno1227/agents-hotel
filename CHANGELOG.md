@@ -1,5 +1,13 @@
 # Novidades do Agents Hotel
 
+## 2.3.0
+
+- Personagens repaginados, mais fofos: olhos grandes com brilho, bochechas e contorno suave. O elenco passou de 15 para 24 figuras, com homens e mulheres de vários tons de pele, cabelos (black, tranças, coque, dreads, lenço, careca e outros) e roupas.
+- Quando mais de um especialista trabalha no mesmo andar, entram variações da função, como o dev e a dev, ou o DevOps e a DevOps.
+- Em Hotel e IA → Andares, a Aparência mostra o retrato e o nome de cada figura, com a opção Automática.
+- As salas interativas seguem o tom do prédio: parede de tinta, piso de madeira apagada e canto de estar cinza-azulado.
+- Código reorganizado e formatado de um jeito só, sem mudar o funcionamento. Arquivos que não eram mais usados foram removidos.
+
 ## 2.2.0
 
 - Personagens próprios do Hotel, desenhados para cada função: Maestro de fraque, Dev de moletom com fone, Qualidade de jaleco com lupa, DevOps de colete e boné, Arquiteta com planta azul, Analista com tablet, Planejadora com prancheta, carregador na Recepção e barista na Cafeteria. Eles aparecem no prédio, nas salas interativas, no Cérebro e no logo.

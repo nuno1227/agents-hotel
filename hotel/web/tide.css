@@ -1,76 +1,331 @@
 /* Maré — integrated workspace */
 html[data-hotel-kit] {
-  --tide:color-mix(in srgb,var(--accent) 12%,var(--surface));
-  --tide-line:color-mix(in srgb,var(--accent) 28%,var(--border));
-  --ease:cubic-bezier(.2,.8,.2,1);
+  --tide: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --tide-line: color-mix(in srgb, var(--accent) 28%, var(--border));
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-html[data-hotel-kit] .masthead {padding:10px 16px;min-height:62px;background:var(--bg)}
-html[data-hotel-kit] .masthead .brand-logo {border-radius:12px;background:var(--tide);border:1px solid var(--tide-line)}
-html[data-hotel-kit] .masthead .tabs {isolation:isolate;position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:38px;padding:3px;gap:0;background:var(--surface-2);border-radius:14px;overflow:hidden}
-.masthead .tabs:before {content:"";position:absolute;inset:3px auto 3px 3px;width:calc(25% - 1.5px);background:var(--tide);border:1px solid var(--tide-line);box-sizing:border-box;border-radius:11px;z-index:-1;transform:translateX(var(--at,0%))}
-.tabs:has([data-tab=grafo].active){--at:100%}
-.tabs:has([data-tab=tarefas].active){--at:200%}
-.tabs:has([data-tab=atividade].active){--at:300%}
-html[data-hotel-kit] .masthead .tab, html[data-hotel-kit] :is(#concierge,#toggle-lift):not([hidden]) {display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:11px}
-html[data-hotel-kit] .masthead .tab.active,html[data-hotel-kit] .masthead .tab:hover {background:transparent;color:var(--accent)}
-html[data-hotel-kit] .header-actions #btn-search {display:grid;place-items:center;width:32px}
-html[data-hotel-kit] .predio-topbar {background:var(--bg);border:0;padding-bottom:7px;gap:12px}
-html[data-hotel-kit] .predio-status {color:var(--muted);font-size:12px}
-html[data-hotel-kit] .office-zoom {background:var(--surface-2);border-radius:10px;gap:0}
-html[data-hotel-kit] #toggle-lift {color:var(--text);background:var(--surface-2);border-color:var(--border)}
-html[data-hotel-kit] #toggle-lift[aria-expanded=true] {background:var(--tide);color:var(--accent);border-color:var(--tide-line)}
-html[data-hotel-kit] .predio-stage {margin:0 12px;background:var(--bg);gap:12px;border-radius:18px}
-#office-canvas,#hotel-room {border-radius:18px}
-#service-lift[hidden], #toggle-lift[hidden] {display:none!important}
-html[data-hotel-kit] #service-lift {padding:17px;background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:auto}
-html[data-hotel-kit] .lift-header h2 {font-size:15px;font-weight:600;letter-spacing:-.02em}
-html[data-hotel-kit] .lift-header {border:0;padding:0;gap:12px}
-html[data-hotel-kit] #lift-maestro {border-radius:13px;background:var(--surface-2)}
-html[data-hotel-kit] #lift-status {margin-top:3px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
-.mission {margin:18px 0 12px;background:linear-gradient(135deg,var(--tide),var(--surface-2));border:1px solid var(--tide-line);border-radius:14px;padding:14px}
-.mission header {display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:600;color:var(--accent)}
-#mission-count {color:var(--muted);font-weight:400}
-.mission p {font:500 14px/1.42 "Segoe UI",sans-serif;margin:8px 0 0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-.mission-track {margin-top:14px;height:4px;overflow:hidden;background:var(--border);border-radius:4px}
-#mission-fill {height:100%;border-radius:4px;background:var(--accent)}
-html[data-hotel-kit] .lift-route {--stop-height:57px;margin-block:12px 18px}
-html[data-hotel-kit] #lift-stops .lift-stop {border-radius:12px}
-html[data-hotel-kit] #lift-stops [data-status=running] {background:var(--tide)}
-html[data-hotel-kit] #lift-stops [data-status=running] small {color:var(--accent)}
-html[data-hotel-kit] #lift-cab {border-color:var(--accent);border-radius:7px;background:var(--tide)}
-html[data-hotel-kit] .lift-shaft {border-radius:11px}
-html[data-hotel-kit] .exec-bar {border:none;background:var(--bg);padding:12px}
-html[data-hotel-kit] .exec-row {max-width:1180px;background:var(--surface);border-radius:19px;padding:10px 12px}
-html[data-hotel-kit] .exec-row:focus-within {box-shadow:0 0 0 3px var(--tide)}
-html[data-hotel-kit] #btn-run {border-radius:12px;padding-inline:20px}
-html[data-hotel-kit] :is(.tarefas-reader,.grafo-body,.reader-body,.inspector-panel,.drawer-list) {background:var(--bg)}
-html[data-hotel-kit] :is(.reader-topbar,.tarefas-sidebar,.room-drawer,.drawer-head) {background:var(--surface);border-color:var(--border)}
-html[data-hotel-kit] :is(.room-drawer,.task-sheet,.native-modal,dialog,#hotel-settings) {border-radius:18px}
-html[data-hotel-kit] dialog::backdrop {backdrop-filter:blur(8px)}
-html[data-hotel-kit] :is(.reader-body,.drawer-list){scrollbar-width:thin}
-html[data-hotel-kit] button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
-@media(max-width:959px){
-  html[data-hotel-kit] #service-lift {position:absolute;inset:8px 8px auto auto;transform:none;max-height:calc(100% - 16px);width:280px;max-width:94%;box-shadow:0 14px 46px #0004}
-  html[data-hotel-kit] .predio-stage {margin-inline:6px}
-  html[data-hotel-kit] .predio-topbar {gap:5px;padding-inline:7px}
+html[data-hotel-kit] .masthead {
+  padding: 10px 16px;
+  min-height: 62px;
+  background: var(--bg);
 }
-@media(max-width:680px){
-  html[data-hotel-kit] .masthead {padding:6px}
-  .masthead .tabs .tab svg,.predio-topbar #toggle-lift svg {display:none}
-  html[data-hotel-kit] .predio-topbar .predio-status {display:none}
-  html[data-hotel-kit] .exec-bar {padding:5px}
+html[data-hotel-kit] .masthead .brand-logo {
+  border-radius: 12px;
+  background: var(--tide);
+  border: 1px solid var(--tide-line);
 }
-@media(prefers-reduced-motion:no-preference) {
-  html:not([data-oc-static]) .tabs:before {transition:transform 360ms var(--ease)}
-  html:not([data-oc-static]) #mission-fill {transition:width .6s var(--ease)}
-  html:not([data-oc-static]) #service-lift:not([hidden]),html:not([data-oc-static]) .room-drawer:not(.hidden) {animation:tide-slide .38s var(--ease)}
-  html:not([data-oc-static]) :is(dialog[open],#hotel-room:not([hidden])) {animation:tide-focus .34s var(--ease)}
-  html:not([data-oc-static]) .masthead button svg {transition:transform .24s var(--ease)}
-  html:not([data-oc-static]) .masthead button:hover svg {transform:translateY(-1px) scale(1.08)}
-  html:not([data-oc-static]) .exec-row {transition:border-color .24s,box-shadow .24s}
-  html:not([data-oc-static]) .lift-stop[data-status=running] small:before {content:"";display:inline-block;vertical-align:middle;width:6px;height:6px;border-radius:50%;margin-right:5px;background:currentColor;animation:tide-live 1.8s ease-in-out infinite}
+html[data-hotel-kit] .masthead .tabs {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 38px;
+  padding: 3px;
+  gap: 0;
+  background: var(--surface-2);
+  border-radius: 14px;
+  overflow: hidden;
 }
-@keyframes tide-live {50%{opacity:.4;box-shadow:0 0 0 4px var(--tide-line)}}
-@keyframes tide-slide {from{opacity:0;translate:20px 0}}
-@keyframes tide-focus {from{opacity:0;scale:.97;translate:0 8px}}
-@keyframes hotel-reveal {from{opacity:0;translate:0 6px;filter:blur(2px)}}
+.masthead .tabs:before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(25% - 1.5px);
+  background: var(--tide);
+  border: 1px solid var(--tide-line);
+  box-sizing: border-box;
+  border-radius: 11px;
+  z-index: -1;
+  transform: translateX(var(--at, 0%));
+}
+.tabs:has([data-tab="grafo"].active) {
+  --at: 100%;
+}
+.tabs:has([data-tab="tarefas"].active) {
+  --at: 200%;
+}
+.tabs:has([data-tab="atividade"].active) {
+  --at: 300%;
+}
+html[data-hotel-kit] .masthead .tab,
+html[data-hotel-kit] :is(#concierge, #toggle-lift):not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+}
+html[data-hotel-kit] .masthead .tab.active,
+html[data-hotel-kit] .masthead .tab:hover {
+  background: transparent;
+  color: var(--accent);
+}
+html[data-hotel-kit] .header-actions #btn-search {
+  display: grid;
+  place-items: center;
+  width: 32px;
+}
+html[data-hotel-kit] .predio-topbar {
+  background: var(--bg);
+  border: 0;
+  padding-bottom: 7px;
+  gap: 12px;
+}
+html[data-hotel-kit] .predio-status {
+  color: var(--muted);
+  font-size: 12px;
+}
+html[data-hotel-kit] .office-zoom {
+  background: var(--surface-2);
+  border-radius: 10px;
+  gap: 0;
+}
+html[data-hotel-kit] #toggle-lift {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+html[data-hotel-kit] #toggle-lift[aria-expanded="true"] {
+  background: var(--tide);
+  color: var(--accent);
+  border-color: var(--tide-line);
+}
+html[data-hotel-kit] .predio-stage {
+  margin: 0 12px;
+  background: var(--bg);
+  gap: 12px;
+  border-radius: 18px;
+}
+#office-canvas,
+#hotel-room {
+  border-radius: 18px;
+}
+#service-lift[hidden],
+#toggle-lift[hidden] {
+  display: none !important;
+}
+html[data-hotel-kit] #service-lift {
+  padding: 17px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: auto;
+}
+html[data-hotel-kit] .lift-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+html[data-hotel-kit] .lift-header {
+  border: 0;
+  padding: 0;
+  gap: 12px;
+}
+html[data-hotel-kit] #lift-maestro {
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+html[data-hotel-kit] #lift-status {
+  margin-top: 3px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mission {
+  margin: 18px 0 12px;
+  background: linear-gradient(135deg, var(--tide), var(--surface-2));
+  border: 1px solid var(--tide-line);
+  border-radius: 14px;
+  padding: 14px;
+}
+.mission header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+#mission-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.mission p {
+  font:
+    500 14px/1.42 "Segoe UI",
+    sans-serif;
+  margin: 8px 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.mission-track {
+  margin-top: 14px;
+  height: 4px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 4px;
+}
+#mission-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+html[data-hotel-kit] .lift-route {
+  --stop-height: 57px;
+  margin-block: 12px 18px;
+}
+html[data-hotel-kit] #lift-stops .lift-stop {
+  border-radius: 12px;
+}
+html[data-hotel-kit] #lift-stops [data-status="running"] {
+  background: var(--tide);
+}
+html[data-hotel-kit] #lift-stops [data-status="running"] small {
+  color: var(--accent);
+}
+html[data-hotel-kit] #lift-cab {
+  border-color: var(--accent);
+  border-radius: 7px;
+  background: var(--tide);
+}
+html[data-hotel-kit] .lift-shaft {
+  border-radius: 11px;
+}
+html[data-hotel-kit] .exec-bar {
+  border: none;
+  background: var(--bg);
+  padding: 12px;
+}
+html[data-hotel-kit] .exec-row {
+  max-width: 1180px;
+  background: var(--surface);
+  border-radius: 19px;
+  padding: 10px 12px;
+}
+html[data-hotel-kit] .exec-row:focus-within {
+  box-shadow: 0 0 0 3px var(--tide);
+}
+html[data-hotel-kit] #btn-run {
+  border-radius: 12px;
+  padding-inline: 20px;
+}
+html[data-hotel-kit] :is(.tarefas-reader, .grafo-body, .reader-body, .inspector-panel, .drawer-list) {
+  background: var(--bg);
+}
+html[data-hotel-kit] :is(.reader-topbar, .tarefas-sidebar, .room-drawer, .drawer-head) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+html[data-hotel-kit] :is(.room-drawer, .task-sheet, .native-modal, dialog, #hotel-settings) {
+  border-radius: 18px;
+}
+html[data-hotel-kit] dialog::backdrop {
+  backdrop-filter: blur(8px);
+}
+html[data-hotel-kit] :is(.reader-body, .drawer-list) {
+  scrollbar-width: thin;
+}
+html[data-hotel-kit] button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (max-width: 959px) {
+  html[data-hotel-kit] #service-lift {
+    position: absolute;
+    inset: 8px 8px auto auto;
+    transform: none;
+    max-height: calc(100% - 16px);
+    width: 280px;
+    max-width: 94%;
+    box-shadow: 0 14px 46px #0004;
+  }
+  html[data-hotel-kit] .predio-stage {
+    margin-inline: 6px;
+  }
+  html[data-hotel-kit] .predio-topbar {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 680px) {
+  html[data-hotel-kit] .masthead {
+    padding: 6px;
+  }
+  .masthead .tabs .tab svg,
+  .predio-topbar #toggle-lift svg {
+    display: none;
+  }
+  html[data-hotel-kit] .predio-topbar .predio-status {
+    display: none;
+  }
+  html[data-hotel-kit] .exec-bar {
+    padding: 5px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-oc-static]) .tabs:before {
+    transition: transform 360ms var(--ease);
+  }
+  html:not([data-oc-static]) #mission-fill {
+    transition: width 0.6s var(--ease);
+  }
+  html:not([data-oc-static]) #service-lift:not([hidden]),
+  html:not([data-oc-static]) .room-drawer:not(.hidden) {
+    animation: tide-slide 0.38s var(--ease);
+  }
+  html:not([data-oc-static]) :is(dialog[open], #hotel-room:not([hidden])) {
+    animation: tide-focus 0.34s var(--ease);
+  }
+  html:not([data-oc-static]) .masthead button svg {
+    transition: transform 0.24s var(--ease);
+  }
+  html:not([data-oc-static]) .masthead button:hover svg {
+    transform: translateY(-1px) scale(1.08);
+  }
+  html:not([data-oc-static]) .exec-row {
+    transition:
+      border-color 0.24s,
+      box-shadow 0.24s;
+  }
+  html:not([data-oc-static]) .lift-stop[data-status="running"] small:before {
+    content: "";
+    display: inline-block;
+    vertical-align: middle;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 5px;
+    background: currentColor;
+    animation: tide-live 1.8s ease-in-out infinite;
+  }
+}
+@keyframes tide-live {
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 0 4px var(--tide-line);
+  }
+}
+@keyframes tide-slide {
+  from {
+    opacity: 0;
+    translate: 20px 0;
+  }
+}
+@keyframes tide-focus {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 8px;
+  }
+}
+@keyframes hotel-reveal {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    filter: blur(2px);
+  }
+}

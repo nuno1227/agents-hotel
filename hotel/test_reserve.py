@@ -20,7 +20,7 @@ def main():
         work.mkdir()
         (work/"models.ts").write_text(r'console.log("demo\tMain\nbackup\tBackup")')
         fixture = Path(__file__).with_name("antigravity.test.ts").read_text(encoding="utf8")
-        worker = fixture.split("const fixture=")[1].split(chr(96))[1]
+        worker = fixture.split("const fixture = ")[1].split(chr(96))[1]
         worker = worker.replace('[{modelId:"demo"}]', '[{modelId:"demo"},{modelId:"backup"}]')
         worker = worker.replace('promptId=id', """
           if(model==="demo"){emit({id,error:{code:429,message:"Slow down"}});continue}

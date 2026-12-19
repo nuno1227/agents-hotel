@@ -3,255 +3,325 @@
 // Embedded IDE panels may deny Web Storage. The room renderer also reads
 // this flag during startup, before it begins receiving the Hotel's agents.
 try {
-  localStorage.setItem("gambiarra-agent:seen","0.7.5");
+  localStorage.setItem("gambiarra-agent:seen", "0.7.5")
 } catch {
   // Keep preferences in this frame only. Layouts still use the Hotel API.
-  const prefs=new Map([["gambiarra-agent:seen","0.7.5"]]);
-  Object.defineProperty(window,"localStorage",{configurable:true,value:{
-    getItem:key=>prefs.get(String(key))??null,
-    setItem:(key,value)=>{prefs.set(String(key),String(value))},
-    removeItem:key=>{prefs.delete(String(key))},
-    clear:()=>prefs.clear(),
-    key:index=>Array.from(prefs.keys())[index]??null,
-    get length(){return prefs.size}
-  }});
+  const prefs = new Map([["gambiarra-agent:seen", "0.7.5"]])
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key) => prefs.get(String(key)) ?? null,
+      setItem: (key, value) => {
+        prefs.set(String(key), String(value))
+      },
+      removeItem: (key) => {
+        prefs.delete(String(key))
+      },
+      clear: () => prefs.clear(),
+      key: (index) => Array.from(prefs.keys())[index] ?? null,
+      get length() {
+        return prefs.size
+      },
+    },
+  })
 }
-const floor = new URLSearchParams(location.search).get("floor");
-const css=document.createElement("style");
-css.textContent=".absolute.left-10.bottom-76.z-30,.absolute.left-10.right-10.bottom-10.z-30:has(.pixel-panel){display:none!important}";
-css.textContent+=`
+const floor = new URLSearchParams(location.search).get("floor")
+const css = document.createElement("style")
+css.textContent =
+  ".absolute.left-10.bottom-76.z-30,.absolute.left-10.right-10.bottom-10.z-30:has(.pixel-panel){display:none!important}"
+css.textContent += `
 :root[data-theme] .pixel-panel{border-radius:14px;border-width:1px;box-shadow:0 5px 18px #10193222}
 :root[data-theme] .pixel-panel button{border-radius:8px}
 :root[data-theme=light] .pixel-panel{--color-bg:#f6f9ff;--color-border:#c5d4e9;--color-text:#20354f;--color-text-muted:#4d6584;color:#20354f;background:#f6f9ff}
-`;
-css.textContent+=`
+`
+css.textContent += `
 html[data-hotel-kit] .pixel-panel{--color-bg:var(--surface);--color-border:var(--border);--color-text:var(--text);--color-text-muted:var(--muted);color:var(--text);background:var(--surface);border-color:var(--border)}
-`;
-document.head.append(css);
+`
+document.head.append(css)
 // Match each newly spawned actor to its Hotel atlas variant. The room
 // renderer stores six base profiles plus alternate clothing separately.
-let arrivals=[];
-const awayNotice=document.createElement("span");
-awayNotice.setAttribute("role","status");
-awayNotice.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:12px;background:var(--surface,#201926);color:var(--text,#ffe5ce);font:13px system-ui;pointer-events:none";
+let arrivals = []
+const awayNotice = document.createElement("span")
+awayNotice.setAttribute("role", "status")
+awayNotice.style.cssText =
+  "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:12px;background:var(--surface,#201926);color:var(--text,#ffe5ce);font:13px system-ui;pointer-events:none"
 // Personagens próprios do Hotel (art/cast.png, o mesmo atlas do prédio). A sala aceita figuras extras
 // depois dos seus perfis-base, no mesmo formato: 8 quadros de 16x32 para baixo, cima e direita.
-const castURL=new URL("art/cast.png",document.currentScript?.src||location.href).href;
-let baseProfiles=null, castSent=false, castCount=15;
-const castSprites=new Promise(resolve=>{
-  const image=new Image();
-  image.onload=()=>{
-    try{
-      const canvas=document.createElement("canvas");
-      canvas.width=image.width; canvas.height=image.height;
-      const pen=canvas.getContext("2d",{willReadFrequently:true});
-      pen.drawImage(image,0,0);
-      const data=pen.getImageData(0,0,image.width,image.height).data;
-      const hex=n=>n.toString(16).padStart(2,"0");
-      const color=i=>data[i+3]<2?"":("#"+hex(data[i])+hex(data[i+1])+hex(data[i+2])).toUpperCase()+(data[i+3]>=255?"":hex(data[i+3]).toUpperCase());
-      const people=[];
-      for(let k=0;k<Math.floor(image.height/128);k++){
-        const set={down:[],up:[],right:[]};
-        ["down","up","right"].forEach((dir,r)=>{
-          for(let f=0;f<8;f++){
-            const frame=[];
-            for(let y=0;y<32;y++){
-              const row=[];
-              for(let x=0;x<16;x++)row.push(color((((4*k+r)*32+y)*image.width+f*16+x)*4));
-              frame.push(row);
+const castURL = new URL("art/cast.png", document.currentScript?.src || location.href).href
+let baseProfiles = null,
+  castSent = false,
+  castCount = 15
+const castSprites = new Promise((resolve) => {
+  const image = new Image()
+  image.onload = () => {
+    try {
+      const canvas = document.createElement("canvas")
+      canvas.width = image.width
+      canvas.height = image.height
+      const pen = canvas.getContext("2d", { willReadFrequently: true })
+      pen.drawImage(image, 0, 0)
+      const data = pen.getImageData(0, 0, image.width, image.height).data
+      const hex = (n) => n.toString(16).padStart(2, "0")
+      const color = (i) =>
+        data[i + 3] < 2
+          ? ""
+          : ("#" + hex(data[i]) + hex(data[i + 1]) + hex(data[i + 2])).toUpperCase() +
+            (data[i + 3] >= 255 ? "" : hex(data[i + 3]).toUpperCase())
+      const people = []
+      for (let k = 0; k < Math.floor(image.height / 128); k++) {
+        const set = { down: [], up: [], right: [] }
+        ;["down", "up", "right"].forEach((dir, r) => {
+          for (let f = 0; f < 8; f++) {
+            const frame = []
+            for (let y = 0; y < 32; y++) {
+              const row = []
+              for (let x = 0; x < 16; x++) row.push(color((((4 * k + r) * 32 + y) * image.width + f * 16 + x) * 4))
+              frame.push(row)
             }
-            set[dir].push(frame);
+            set[dir].push(frame)
           }
-        });
-        people.push(set);
+        })
+        people.push(set)
       }
-      resolve(people);
-    }catch{resolve(null)}
-  };
-  image.onerror=()=>resolve(null);
-  image.src=castURL;
-});
-window.addEventListener("message",event=>{
-  if(event.source!==window)return;
-  const type=event.data?.type;
-  if(type==="characterProfilesLoaded")baseProfiles=Array.isArray(event.data.profiles)?event.data.profiles.length:null;
-  if(type==="characterSpritesLoaded"&&!event.data.hotelCast){
-    // Troca a lista vazia da sala pelo elenco do Hotel assim que o atlas carregar.
-    castSprites.then(people=>{
-      if(!people||!baseProfiles)return;
-      castSent=true;
-      castCount=people.length;
-      window.dispatchEvent(new MessageEvent("message",{data:{type:"characterSpritesLoaded",characters:people,hotelCast:true},source:window,origin:location.origin}));
-    });
+      resolve(people)
+    } catch {
+      resolve(null)
+    }
   }
-  if(type!=="agentCreated"||!arrivals.length)return;
-  const {palette}=arrivals.shift();
-  if(castSent){
-    event.data.palette=baseProfiles+palette%castCount;
-    event.data.repeat=0;
-  }else{
-    event.data.palette=palette%6;
-    event.data.repeat=Math.floor(palette/6);
+  image.onerror = () => resolve(null)
+  image.src = castURL
+})
+window.addEventListener(
+  "message",
+  (event) => {
+    if (event.source !== window) return
+    const type = event.data?.type
+    if (type === "characterProfilesLoaded")
+      baseProfiles = Array.isArray(event.data.profiles) ? event.data.profiles.length : null
+    if (type === "characterSpritesLoaded" && !event.data.hotelCast) {
+      // Troca a lista vazia da sala pelo elenco do Hotel assim que o atlas carregar.
+      castSprites.then((people) => {
+        if (!people || !baseProfiles) return
+        castSent = true
+        castCount = people.length
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: { type: "characterSpritesLoaded", characters: people, hotelCast: true },
+            source: window,
+            origin: location.origin,
+          }),
+        )
+      })
+    }
+    if (type !== "agentCreated" || !arrivals.length) return
+    const { palette } = arrivals.shift()
+    if (castSent) {
+      event.data.palette = baseProfiles + (palette % castCount)
+      event.data.repeat = 0
+    } else {
+      event.data.palette = palette % 6
+      event.data.repeat = Math.floor(palette / 6)
+    }
+  },
+  true,
+)
+const baseFetch = window.fetch.bind(window)
+window.fetch = async (url, opts = {}) => {
+  if (url === "/layout") return baseFetch("/andar", { ...opts, headers: { ...opts.headers, "X-Sala": floor } })
+  if (url === "/sessoes") {
+    const rows = parent.hotelGuests(floor)
+    const visible = new Set((window.hotelAgents || []).map((a) => a.session))
+    arrivals = rows.filter((row) => !visible.has(row.session))
+    const label = { cafe: "Na cafeteria", rest: "Em descanso", meeting: "Em reunião" }[parent.hotelAway(floor)]
+    if (!awayNotice.isConnected) document.body.append(awayNotice)
+    awayNotice.hidden = !!rows.length || !label
+    if (!awayNotice.hidden)
+      awayNotice.textContent = [parent.hotelProfiles?.[floor]?.name, label].filter(Boolean).join(" · ")
+    return Response.json(rows)
   }
-},true);
-const baseFetch=window.fetch.bind(window);
-window.fetch=async (url,opts={})=>{
-  if(url==="/layout")return baseFetch("/andar",{...opts,headers:{...opts.headers,"X-Sala":floor}});
-  if(url==="/sessoes"){
-    const rows=parent.hotelGuests(floor);
-    const visible=new Set((window.hotelAgents||[]).map(a=>a.session));
-    arrivals=rows.filter(row=>!visible.has(row.session));
-    const label=({cafe:"Na cafeteria",rest:"Em descanso",meeting:"Em reunião"})[parent.hotelAway(floor)];
-    if(!awayNotice.isConnected)document.body.append(awayNotice);
-    awayNotice.hidden=!!rows.length||!label;
-    if(!awayNotice.hidden)awayNotice.textContent=[parent.hotelProfiles?.[floor]?.name,label].filter(Boolean).join(" · ");
-    return Response.json(rows);
+  if (url === "/prompt") {
+    const { session, message } = JSON.parse(opts.body)
+    try {
+      return Response.json(await parent.hotelPrompt(floor, session, message))
+    } catch (e) {
+      return Response.json({ error: e.message }, { status: 400 })
+    }
   }
-  if(url==="/prompt"){
-    const {session,message}=JSON.parse(opts.body);
-    try{return Response.json(await parent.hotelPrompt(floor,session,message))}
-    catch(e){return Response.json({error:e.message},{status:400})}
-  }
-  return baseFetch(url,opts);
-};
-window.addEventListener("ga-sessions",e=>{window.hotelAgents=e.detail});
+  return baseFetch(url, opts)
+}
+window.addEventListener("ga-sessions", (e) => {
+  window.hotelAgents = e.detail
+})
 
-
-window.addEventListener("ga-agent-select",e=>{
-  const agent=window.hotelAgents?.find(a=>a.agentId===e.detail);
-  if(agent){
-    const doc=parent.document,team=doc.getElementById("exec-team");
-    team.value=["lobby","maestro"].includes(floor)?"__chefe__":"@"+floor;
-    team.dispatchEvent(new Event("input",{bubbles:true}));
-    const mode=doc.getElementById("exec-mode");
-    if(!["lobby","maestro","engenheiro"].includes(floor)&&parent.hotelProfiles?.[floor]?.role!=="engenheiro")mode.value="read";
-    mode.dispatchEvent(new Event("change"));
-    if(agent.target)parent.hotelSelect(agent.target);
-    doc.getElementById("exec-prompt").focus();
+window.addEventListener("ga-agent-select", (e) => {
+  const agent = window.hotelAgents?.find((a) => a.agentId === e.detail)
+  if (agent) {
+    const doc = parent.document,
+      team = doc.getElementById("exec-team")
+    team.value = ["lobby", "maestro"].includes(floor) ? "__chefe__" : "@" + floor
+    team.dispatchEvent(new Event("input", { bubbles: true }))
+    const mode = doc.getElementById("exec-mode")
+    if (!["lobby", "maestro", "engenheiro"].includes(floor) && parent.hotelProfiles?.[floor]?.role !== "engenheiro")
+      mode.value = "read"
+    mode.dispatchEvent(new Event("change"))
+    if (agent.target) parent.hotelSelect(agent.target)
+    doc.getElementById("exec-prompt").focus()
   }
-});
+})
 
 // The room renderer supplies the current layout, walkable tiles and camera.
 // Never persist a break in the layout or create artificial agent sessions.
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)")
 const breaks = [
-  {kind:"coffee", match:/COFFEE|MUG|WATER/, label:"Café"},
-  {kind:"chat", match:/TABLE|SOFA/, label:"Conversa"},
-  {kind:"rest", match:/SOFA|BENCH|CUSHION/, label:"Zzz"},
-  {kind:"read", match:/BOOK|BOARD|PAINTING/, label:"Leitura"},
-  {kind:"plant", match:/PLANT/, label:"Regando"}
-];
-let outing, nextBreak=performance.now()+2300, rotation=0;
-const range=(a,b)=>Math.abs(a.col-b.col)+Math.abs(a.row-b.row);
+  { kind: "coffee", match: /COFFEE|MUG|WATER/, label: "Café" },
+  { kind: "chat", match: /TABLE|SOFA/, label: "Conversa" },
+  { kind: "rest", match: /SOFA|BENCH|CUSHION/, label: "Zzz" },
+  { kind: "read", match: /BOOK|BOARD|PAINTING/, label: "Leitura" },
+  { kind: "plant", match: /PLANT/, label: "Regando" },
+]
+let outing,
+  nextBreak = performance.now() + 2300,
+  rotation = 0
+const range = (a, b) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row)
 function pauseSocial() {
-  outing=null;
-  nextBreak=performance.now()+6000;
+  outing = null
+  nextBreak = performance.now() + 6000
 }
-document.addEventListener("pointerdown",pauseSocial,true);
-document.addEventListener("visibilitychange",pauseSocial);
-function gather(room,now){
-  nextBreak=now+4000;
-  const idle=(window.hotelAgents||[])
-    .filter(a=>a.activity==="repouso")
-    .map(a=>room.characters.get(a.agentId))
-    .filter(c=>c&&!c.isActive&&!c.matrixEffect&&c.state!=="walk"&&room.selectedAgentId!==c.id);
-  if(!idle.length)return;
-  const layout=room.getLayout();
-  const preference={"Leitor":"read","Barista":"coffee","Sociável":"chat","Tranquilo":"rest"}[parent.hotelProfiles?.[floor]?.habit];
-  for(let i=0;i<breaks.length+1;i++){
-    const activity=i===0&&preference?breaks.find(b=>b.kind===preference):breaks[rotation++%breaks.length];
-    if(activity.kind==="chat"&&idle.length<2)continue;
-    const furniture=layout.furniture.filter(f=>activity.match.test(f.type));
-    if(!furniture.length)continue;
-    const target=furniture[Math.floor(Math.random()*furniture.length)];
-    const spots=room.walkableTiles.filter(tile=>range(tile,target)<=4 &&
-      !Array.from(room.characters.values()).some(c=>c.tileCol===tile.col&&c.tileRow===tile.row));
-    spots.sort((a,b)=>range(a,target)-range(b,target));
-    const party=[];
-    const count=activity.kind==="chat"?3:activity.kind==="coffee"?2:1;
-    const shift=Math.floor(rotation/breaks.length)%idle.length;
-    for(const actor of [...idle.slice(shift),...idle.slice(0,shift)]){
-      const spot=spots.find(tile=>!party.some(p=>p.spot===tile) &&
-        (!party.length||range(party[0].spot,tile)<=2) && room.walkToTile(actor.id,tile.col,tile.row));
-      if(spot)party.push({actor,spot});
-      if(party.length===count)break;
+document.addEventListener("pointerdown", pauseSocial, true)
+document.addEventListener("visibilitychange", pauseSocial)
+function gather(room, now) {
+  nextBreak = now + 4000
+  const idle = (window.hotelAgents || [])
+    .filter((a) => a.activity === "repouso")
+    .map((a) => room.characters.get(a.agentId))
+    .filter((c) => c && !c.isActive && !c.matrixEffect && c.state !== "walk" && room.selectedAgentId !== c.id)
+  if (!idle.length) return
+  const layout = room.getLayout()
+  const preference = { Leitor: "read", Barista: "coffee", Sociável: "chat", Tranquilo: "rest" }[
+    parent.hotelProfiles?.[floor]?.habit
+  ]
+  for (let i = 0; i < breaks.length + 1; i++) {
+    const activity =
+      i === 0 && preference ? breaks.find((b) => b.kind === preference) : breaks[rotation++ % breaks.length]
+    if (activity.kind === "chat" && idle.length < 2) continue
+    const furniture = layout.furniture.filter((f) => activity.match.test(f.type))
+    if (!furniture.length) continue
+    const target = furniture[Math.floor(Math.random() * furniture.length)]
+    const spots = room.walkableTiles.filter(
+      (tile) =>
+        range(tile, target) <= 4 &&
+        !Array.from(room.characters.values()).some((c) => c.tileCol === tile.col && c.tileRow === tile.row),
+    )
+    spots.sort((a, b) => range(a, target) - range(b, target))
+    const party = []
+    const count = activity.kind === "chat" ? 3 : activity.kind === "coffee" ? 2 : 1
+    const shift = Math.floor(rotation / breaks.length) % idle.length
+    for (const actor of [...idle.slice(shift), ...idle.slice(0, shift)]) {
+      const spot = spots.find(
+        (tile) =>
+          !party.some((p) => p.spot === tile) &&
+          (!party.length || range(party[0].spot, tile) <= 2) &&
+          room.walkToTile(actor.id, tile.col, tile.row),
+      )
+      if (spot) party.push({ actor, spot })
+      if (party.length === count) break
     }
-    if(!party.length)continue;
-    if(activity.kind==="chat"&&party.length===1)return;
-    outing={activity,party,target,layout,started:now,arrived:0};
-    return;
+    if (!party.length) continue
+    if (activity.kind === "chat" && party.length === 1) return
+    outing = { activity, party, target, layout, started: now, arrived: 0 }
+    return
   }
 }
-function socialBadge(ctx,x,y,zoom,label){
-  const scale=Math.max(1.4,Math.min(zoom,3));
-  ctx.save();
-  ctx.translate(Math.round(x),Math.round(y));
-  ctx.scale(scale,scale);
-  ctx.font="bold 7px system-ui";
-  const half=Math.ceil(ctx.measureText(label).width/2)+3;
-  ctx.fillStyle="#3f2929";
-  ctx.fillRect(-half-1,-12,2*half+2,12);
-  ctx.fillStyle="#fff0c9";
-  ctx.fillRect(-half,-11,2*half,10);
-  ctx.fillRect(-2,-1,4,2);
-  ctx.fillRect(-1,1,2,1);
-  ctx.fillStyle="#62372b";
-  ctx.textAlign="center";
-  ctx.fillText(label,0,-3);
-  ctx.restore();
+function socialBadge(ctx, x, y, zoom, label) {
+  const scale = Math.max(1.4, Math.min(zoom, 3))
+  ctx.save()
+  ctx.translate(Math.round(x), Math.round(y))
+  ctx.scale(scale, scale)
+  ctx.font = "bold 7px system-ui"
+  const half = Math.ceil(ctx.measureText(label).width / 2) + 3
+  ctx.fillStyle = "#3f2929"
+  ctx.fillRect(-half - 1, -12, 2 * half + 2, 12)
+  ctx.fillStyle = "#fff0c9"
+  ctx.fillRect(-half, -11, 2 * half, 10)
+  ctx.fillRect(-2, -1, 4, 2)
+  ctx.fillRect(-1, 1, 2, 1)
+  ctx.fillStyle = "#62372b"
+  ctx.textAlign = "center"
+  ctx.fillText(label, 0, -3)
+  ctx.restore()
 }
-window.hotelSocialFrame=(room,ctx,left,top,zoom,editing)=>{
-  if(editing||document.hidden||reducedMotion.matches){
-    if(outing)pauseSocial();
-    return;
+window.hotelSocialFrame = (room, ctx, left, top, zoom, editing) => {
+  if (editing || document.hidden || reducedMotion.matches) {
+    if (outing) pauseSocial()
+    return
   }
-  const now=performance.now();
-  if(!outing){
-    if(now>=nextBreak)gather(room,now);
-    return;
+  const now = performance.now()
+  if (!outing) {
+    if (now >= nextBreak) gather(room, now)
+    return
   }
-  const {party,activity,target,layout,started}=outing;
-  if(layout!==room.getLayout()||now-started>20000||party.some(({actor})=>
-    actor.isActive||room.characters.get(actor.id)!==actor||actor.matrixEffect||actor.id===room.selectedAgentId)){
-    pauseSocial();
-    return;
+  const { party, activity, target, layout, started } = outing
+  if (
+    layout !== room.getLayout() ||
+    now - started > 20000 ||
+    party.some(
+      ({ actor }) =>
+        actor.isActive ||
+        room.characters.get(actor.id) !== actor ||
+        actor.matrixEffect ||
+        actor.id === room.selectedAgentId,
+    )
+  ) {
+    pauseSocial()
+    return
   }
-  const ready=party.filter(({actor,spot})=>actor.state==="idle"&&actor.tileCol===spot.col&&actor.tileRow===spot.row);
-  for(const {actor} of ready)actor.wanderTimer=2;
-  if(ready.length!==party.length)return;
-  if(!outing.arrived)outing.arrived=now;
-  const elapsed=(now-outing.arrived)/1000;
-  if(elapsed>6){
-    pauseSocial();
-    for(const {actor} of party)if(actor.seatId)room.sendToSeat(actor.id);
-    return;
+  const ready = party.filter(
+    ({ actor, spot }) => actor.state === "idle" && actor.tileCol === spot.col && actor.tileRow === spot.row,
+  )
+  for (const { actor } of ready) actor.wanderTimer = 2
+  if (ready.length !== party.length) return
+  if (!outing.arrived) outing.arrived = now
+  const elapsed = (now - outing.arrived) / 1000
+  if (elapsed > 6) {
+    pauseSocial()
+    for (const { actor } of party) if (actor.seatId) room.sendToSeat(actor.id)
+    return
   }
-  const speaker=Math.floor(elapsed/1.5)%party.length;
-  party.forEach(({actor,spot},index)=>{
-    const other=activity.kind==="chat"&&party.length>1 ? party[index===speaker?(index+1)%party.length:speaker].spot : target;
-    const dx=other.col-spot.col,dy=other.row-spot.row;
-    actor.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?2:1):(dy>0?0:3);
-    const x=left+actor.x*zoom,y=top+actor.y*zoom;
-    if(speaker===index){
-      const label=activity.kind==="chat" ? ["Oi!","Tudo bem?","Tudo!","Até já!"][Math.floor(elapsed/1.5)%4] : activity.label;
+  const speaker = Math.floor(elapsed / 1.5) % party.length
+  party.forEach(({ actor, spot }, index) => {
+    const other =
+      activity.kind === "chat" && party.length > 1
+        ? party[index === speaker ? (index + 1) % party.length : speaker].spot
+        : target
+    const dx = other.col - spot.col,
+      dy = other.row - spot.row
+    actor.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3
+    const x = left + actor.x * zoom,
+      y = top + actor.y * zoom
+    if (speaker === index) {
+      const label =
+        activity.kind === "chat"
+          ? ["Oi!", "Tudo bem?", "Tudo!", "Até já!"][Math.floor(elapsed / 1.5) % 4]
+          : activity.label
       // Draw above the nearest head to avoid covering a teammate in the row behind.
-      const highest=Math.min(...party.filter(p=>Math.abs(p.actor.x-actor.x)<20).map(p=>p.actor.y));
-      socialBadge(ctx,x,top+(highest-25)*zoom,zoom,label);
+      const highest = Math.min(...party.filter((p) => Math.abs(p.actor.x - actor.x) < 20).map((p) => p.actor.y))
+      socialBadge(ctx, x, top + (highest - 25) * zoom, zoom, label)
     }
-    if(activity.kind==="coffee"||activity.kind==="plant"){
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.scale(zoom,zoom);
-      const sip=activity.kind==="coffee"&&Math.sin(elapsed*3)>0;
-      ctx.fillStyle=activity.kind==="coffee"?"#ffce7a":"#74c9e2";
-      ctx.fillRect(3,sip?-13:-10,5,4);
-      ctx.fillRect(8,sip?-12:-9,1,2);
-      ctx.fillStyle=activity.kind==="coffee"?"#fff0d5":"#8adeff";
-      for(let k=0;k<3;k++){
-        if(activity.kind==="coffee")ctx.fillRect(5+Math.round(Math.sin(elapsed*3+k)),(sip?-14:-11)-k,1,1);
-        else ctx.fillRect(8+k,-8+Math.floor((elapsed*6+k)%5),1,1);
+    if (activity.kind === "coffee" || activity.kind === "plant") {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(zoom, zoom)
+      const sip = activity.kind === "coffee" && Math.sin(elapsed * 3) > 0
+      ctx.fillStyle = activity.kind === "coffee" ? "#ffce7a" : "#74c9e2"
+      ctx.fillRect(3, sip ? -13 : -10, 5, 4)
+      ctx.fillRect(8, sip ? -12 : -9, 1, 2)
+      ctx.fillStyle = activity.kind === "coffee" ? "#fff0d5" : "#8adeff"
+      for (let k = 0; k < 3; k++) {
+        if (activity.kind === "coffee")
+          ctx.fillRect(5 + Math.round(Math.sin(elapsed * 3 + k)), (sip ? -14 : -11) - k, 1, 1)
+        else ctx.fillRect(8 + k, -8 + Math.floor((elapsed * 6 + k) % 5), 1, 1)
       }
-      ctx.restore();
+      ctx.restore()
     }
-  });
-};
+  })
+}

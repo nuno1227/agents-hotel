@@ -1,6 +1,5 @@
 """Capturas reproduzíveis com sessões de exemplo; requer Playwright e Edge."""
 import functools
-import json
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

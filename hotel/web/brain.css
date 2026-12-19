@@ -1,34 +1,124 @@
 /* Cérebro • bibliotecas e referências */
-#brain aside {overflow:auto}
-#brain .br-actions,#brain .br-meta {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#brain .br-actions {margin:0 15px 10px}
-#brain .br-actions select {flex:1}
-#brain .br-actions button,#brain select {font-size:13px;padding:6px 9px}
-#brain select {border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
-#brain nav {display:grid;grid-template-columns:repeat(3,1fr)}
-#brain nav button {padding:6px 1px}
-#brain details label {display:flex;align-items:center;gap:6px;color:var(--text);margin:12px 0 6px}
-#brain details input {accent-color:var(--accent)}
-#brain .br-tools {flex-wrap:wrap}
-#brain .br-map {padding:16px;text-align:center;container-type:inline-size}
-#brain .br-map .br-actions {justify-content:center}
+#brain aside {
+  overflow: auto;
+}
+#brain .br-actions,
+#brain .br-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#brain .br-actions {
+  margin: 0 15px 10px;
+}
+#brain .br-actions select {
+  flex: 1;
+}
+#brain .br-actions button,
+#brain select {
+  font-size: 13px;
+  padding: 6px 9px;
+}
+#brain select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+#brain nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#brain nav button {
+  padding: 6px 1px;
+}
+#brain details label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  margin: 12px 0 6px;
+}
+#brain details input {
+  accent-color: var(--accent);
+}
+#brain .br-tools {
+  flex-wrap: wrap;
+}
+#brain .br-map {
+  padding: 16px;
+  text-align: center;
+  container-type: inline-size;
+}
+#brain .br-map .br-actions {
+  justify-content: center;
+}
 #brain .br-net {
-  position:relative;height:clamp(350px,50vh,500px);
-  background:radial-gradient(var(--rule) .8px,transparent 1px) center/18px 18px;
+  position: relative;
+  height: clamp(350px, 50vh, 500px);
+  background: radial-gradient(var(--rule) 0.8px, transparent 1px) center/18px 18px;
 }
-#brain .br-net svg {position:absolute;inset:0;width:100%;height:100%;stroke:var(--accent);stroke-opacity:.6}
-#brain .br-net line {vector-effect:non-scaling-stroke;stroke-width:1.4px}
+#brain .br-net svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--accent);
+  stroke-opacity: 0.6;
+}
+#brain .br-net line {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.4px;
+}
 #brain button.br-node {
-  width:29%;position:absolute;transform:translate(-50%,-50%);padding:10px 8px;
-  background:var(--surface);color:var(--text);border-radius:12px;
-  text-align:center;display:block;line-height:1.3;
+  width: 29%;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 10px 8px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 12px;
+  text-align: center;
+  display: block;
+  line-height: 1.3;
 }
-#brain .br-node strong {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:14px}
-#brain .br-node small {display:block;margin-bottom:5px;font:11px var(--folio-mono)}
-#brain button.br-root,#brain button.br-node:hover {border-color:var(--accent);background:var(--surface-2);color:var(--accent)}
+#brain .br-node strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+#brain .br-node small {
+  display: block;
+  margin-bottom: 5px;
+  font: 11px var(--folio-mono);
+}
+#brain button.br-root,
+#brain button.br-node:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  color: var(--accent);
+}
 @container (max-width: 430px) {
-  #brain .br-net {height:auto;display:grid;gap:12px;padding:10px;grid-template-columns:1fr 1fr}
-  #brain .br-net svg {display:none}
-  #brain button.br-node {width:100%;position:static;transform:none}
-  #brain button.br-root {grid-column:1/-1}
+  #brain .br-net {
+    height: auto;
+    display: grid;
+    gap: 12px;
+    padding: 10px;
+    grid-template-columns: 1fr 1fr;
+  }
+  #brain .br-net svg {
+    display: none;
+  }
+  #brain button.br-node {
+    width: 100%;
+    position: static;
+    transform: none;
+  }
+  #brain button.br-root {
+    grid-column: 1/-1;
+  }
 }

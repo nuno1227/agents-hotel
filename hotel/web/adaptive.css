@@ -1,120 +1,393 @@
 /* Hotel toolbar. Keep the active project accessible even in an IDE split. */
-#btn-project, #more-hotel, #focus-hotel {
-  display:flex; align-items:center; justify-content:center; gap:6px;
-  min-width:0; padding:6px; background:var(--surface-2);
+#btn-project,
+#more-hotel,
+#focus-hotel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  background: var(--surface-2);
 }
-#btn-project svg {flex:none;color:var(--accent)}
-#btn-project .project-badge {padding:0;border:0;color:var(--text);max-width:16vw}
+#btn-project svg {
+  flex: none;
+  color: var(--accent);
+}
+#btn-project .project-badge {
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  max-width: 16vw;
+}
 #hotel-menu {
-  margin:0; inset:54px 12px auto auto; padding:5px; min-width:170px;
-  background:var(--surface); border:1px solid var(--border);
-  box-shadow:0 12px 32px #0003; border-radius:13px;
+  margin: 0;
+  inset: 54px 12px auto auto;
+  padding: 5px;
+  min-width: 170px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px #0003;
+  border-radius: 13px;
 }
-html[data-hotel-kit] #hotel-menu :is(#btn-search,#btn-sound) {
-  display:flex; align-items:center; justify-content:flex-start; gap:10px;
-  padding:8px; width:100%; color:var(--text);
+html[data-hotel-kit] #hotel-menu :is(#btn-search, #btn-sound) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px;
+  width: 100%;
+  color: var(--text);
 }
-#hotel-menu kbd {margin-left:auto;font:inherit;color:var(--muted)}
-#hotel-menu #btn-sound[aria-pressed=true] svg {color:var(--accent)}
-#focus-hotel[aria-pressed=false] path:last-child,
-#focus-hotel[aria-pressed=true] path:first-child,
-#lift-progress:empty {display:none}
-#lift-progress {font-variant-numeric:tabular-nums;color:var(--accent)}
-#toggle-lift {white-space:nowrap}
-body.immersive :is(.masthead,.exec-bar,.exec-log-drawer) {display:none}
-body.immersive .workspace {padding-bottom:8px}
-#focus-hotel[aria-pressed=true], #btn-toggle-log[aria-expanded=true] {background:var(--tide);color:var(--accent)}
-html[data-hotel-kit] #hotel-floor {min-width:0;flex-shrink:1;text-overflow:ellipsis}
-#btn-back-tower {white-space:nowrap}
+#hotel-menu kbd {
+  margin-left: auto;
+  font: inherit;
+  color: var(--muted);
+}
+#hotel-menu #btn-sound[aria-pressed="true"] svg {
+  color: var(--accent);
+}
+#focus-hotel[aria-pressed="false"] path:last-child,
+#focus-hotel[aria-pressed="true"] path:first-child,
+#lift-progress:empty {
+  display: none;
+}
+#lift-progress {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+#toggle-lift {
+  white-space: nowrap;
+}
+body.immersive :is(.masthead, .exec-bar, .exec-log-drawer) {
+  display: none;
+}
+body.immersive .workspace {
+  padding-bottom: 8px;
+}
+#focus-hotel[aria-pressed="true"],
+#btn-toggle-log[aria-expanded="true"] {
+  background: var(--tide);
+  color: var(--accent);
+}
+html[data-hotel-kit] #hotel-floor {
+  min-width: 0;
+  flex-shrink: 1;
+  text-overflow: ellipsis;
+}
+#btn-back-tower {
+  white-space: nowrap;
+}
 
-select::picker(select) {color:var(--text);background:var(--surface);border-color:var(--border)}
-select option:checked {background:var(--selected)}
-select option:is(:hover,:focus-visible) {background:var(--hover)}
+select::picker(select) {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
+}
+select option:checked {
+  background: var(--selected);
+}
+select option:is(:hover, :focus-visible) {
+  background: var(--hover);
+}
 
 /* Request and parameters get their own rows, independent of label lengths. */
-html[data-hotel-kit] .exec-row {display:grid;grid-template-columns:minmax(0,1fr)}
-html[data-hotel-kit] .exec-row::after {content:none}
-.request-line, .request-tools {display:flex;align-items:center;gap:5px}
-.request-tools {padding-top:4px;border-top:1px solid var(--border)}
-html[data-hotel-kit] .request-line :is(#btn-run,#btn-stop) {order:1}
-.request-line button, .request-tools button {flex:none;white-space:nowrap}
+html[data-hotel-kit] .exec-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+html[data-hotel-kit] .exec-row::after {
+  content: none;
+}
+.request-line,
+.request-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.request-tools {
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+html[data-hotel-kit] .request-line :is(#btn-run, #btn-stop) {
+  order: 1;
+}
+.request-line button,
+.request-tools button {
+  flex: none;
+  white-space: nowrap;
+}
 html[data-hotel-kit] .exec-row #exec-prompt {
-  min-width:0;flex:1;resize:none;field-sizing:content;line-height:20px;
-  height:auto;min-height:32px;max-height:92px;padding:6px;scrollbar-width:thin;
+  min-width: 0;
+  flex: 1;
+  resize: none;
+  field-sizing: content;
+  line-height: 20px;
+  height: auto;
+  min-height: 32px;
+  max-height: 92px;
+  padding: 6px;
+  scrollbar-width: thin;
 }
-html[data-hotel-kit] .exec-row #exec-prompt:focus {box-shadow:none}
-html[data-hotel-kit] .exec-row #exec-mode {color:var(--accent);flex:none}
-#options-toggle {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
-.request-tools :is(.model-picker,select) {min-width:0;white-space:nowrap}
-#draft-tools button {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}
-#run-options {scroll-padding-block:14px}
-#run-options h2 {display:flex;justify-content:space-between;align-items:center}
-#run-options h2 button {font-size:18px;line-height:1}
-.request-tools #exec-status {margin-left:auto;max-width:28vw}
-#run-options .best-field:has([hidden]) {display:none}
-.exec-attachments, #draft-tools, #exec-error, #connection-status {max-height:16vh;overflow:auto;overflow-wrap:anywhere}
-#exec-attachments, #draft-tools {max-width:1180px;margin-inline:auto}
-#draft-tools {width:100%;color:var(--muted)}
-@media (max-width:1100px), (max-height:550px) {
-  html[data-hotel-kit] .masthead {min-height:40px;padding:4px 8px;gap:6px}
-  .masthead :is(.brand-group,.header-actions) {gap:4px;flex-wrap:nowrap}
-  .masthead .brand-logo {width:28px;height:28px}
-  .masthead .brand, .needs-label {display:none}
-  html[data-hotel-kit] .masthead .tabs {order:0;flex:0 1 400px;height:32px;width:auto}
-  html[data-hotel-kit] .masthead .tab {padding:0 5px;font-size:12px}
-  .masthead .header-actions > .btn-ghost {min-height:29px;padding:5px 7px}
-  #hotel-menu {inset:38px 6px auto auto}
-  html[data-hotel-kit] .predio-topbar {min-height:36px;height:36px;padding:3px 7px;gap:6px}
-  html[data-hotel-kit] .predio-topbar > .btn-ghost {height:28px;padding:3px 7px;font-size:12px}
-  html[data-hotel-kit] .predio-stage {margin-inline:6px;gap:6px}
-  html[data-hotel-kit] :is(#office-canvas,#hotel-room,.predio-stage) {border-radius:12px}
-  html[data-hotel-kit] .exec-bar {padding:5px 6px}
-  html[data-hotel-kit] .exec-row {padding:5px;gap:3px;border-radius:13px}
-  .request-line,.request-tools {gap:2px}
-  .request-tools {padding-top:2px}
-  html[data-hotel-kit] .exec-row :is(.btn-ghost,select,#btn-run,#btn-stop) {padding-inline:7px;height:28px}
-  html[data-hotel-kit] .exec-row #btn-run {border-radius:9px;padding-inline:12px}
-  html[data-hotel-kit] #service-lift {padding:10px}
-  .mission {margin:8px 0;padding:8px}
-  .mission-track {margin-top:6px}
-  .mission p {font-size:13px;margin-top:3px}
-  html[data-hotel-kit] .lift-route {margin-block:8px;--stop-height:46px}
+html[data-hotel-kit] .exec-row #exec-prompt:focus {
+  box-shadow: none;
 }
-@media (max-width:850px) {
-  .masthead .tabs .tab svg, #concierge span, #model-origin:not([hidden]) {display:none}
-  html[data-hotel-kit] .masthead .tabs {flex-basis:280px}
-  .masthead .brand-group {flex:1;max-width:30vw}
-  #btn-project .project-badge {max-width:20vw}
-  .request-tools #exec-status {max-width:17vw}
+html[data-hotel-kit] .exec-row #exec-mode {
+  color: var(--accent);
+  flex: none;
 }
-@media (max-width:600px) {
-  html[data-hotel-kit] .masthead {gap:3px}
-  .masthead .header-actions {flex:0 0 auto}
-  .masthead .brand-group {max-width:none}
-  #btn-source-project {white-space:nowrap;padding-inline:4px}
-  html[data-hotel-kit] #btn-source-project {font-size:12px}
-  #btn-project .project-badge {max-width:35vw}
-  html[data-hotel-kit] .masthead .tabs {flex:1 0 100%;order:3}
-  .request-tools #exec-status, #btn-run::after {display:none}
-  .request-tools {justify-content:space-between}
-  html[data-hotel-kit] .exec-row :is(.btn-ghost,select,#btn-run,#btn-stop) {padding-inline:4px}
-  html[data-hotel-kit] .exec-row #btn-run {padding-inline:8px}
-  html[data-hotel-kit] .exec-row #exec-prompt {font-size:13px}
-  .request-line #options-toggle {max-width:18vw}
-  .request-tools #exec-team {max-width:29vw}
-  .request-tools select {appearance:auto;overflow:hidden;text-overflow:ellipsis}
-  .request-tools select::picker(select) {appearance:auto}
-  .request-tools #exec-model {max-width:34vw}
-  #toggle-lift:has(#lift-progress:not(:empty)) .lift-label {display:none}
-  .office-zoom button {min-width:24px;padding:0 4px}
+#options-toggle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 28vw;
 }
-@media (max-height:480px) {
-  #hotel-settings :is(header,footer) {padding:5px 10px}
-  #hotel-settings .hotel-scroll {padding:10px}
-  #hotel-settings nav {padding:4px}
-  .settings[open] {padding:14px;gap:10px}
+.request-tools :is(.model-picker, select) {
+  min-width: 0;
+  white-space: nowrap;
 }
-@media (prefers-reduced-motion:no-preference) {
-  html:not([data-oc-static]) :is(#hotel-menu:popover-open,.immersive .predio-stage) {animation:hotel-reveal .2s var(--ease)}
-  html:not([data-oc-static]) #lift-progress:not(:empty) {animation:hotel-reveal .25s var(--ease)}
+#draft-tools button {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+#run-options {
+  scroll-padding-block: 14px;
+}
+#run-options h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#run-options h2 button {
+  font-size: 18px;
+  line-height: 1;
+}
+.request-tools #exec-status {
+  margin-left: auto;
+  max-width: 28vw;
+}
+#run-options .best-field:has([hidden]) {
+  display: none;
+}
+.exec-attachments,
+#draft-tools,
+#exec-error,
+#connection-status {
+  max-height: 16vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#exec-attachments,
+#draft-tools {
+  max-width: 1180px;
+  margin-inline: auto;
+}
+#draft-tools {
+  width: 100%;
+  color: var(--muted);
+}
+@media (max-width: 1100px), (max-height: 550px) {
+  html[data-hotel-kit] .masthead {
+    min-height: 40px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .masthead :is(.brand-group, .header-actions) {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .masthead .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+  .masthead .brand,
+  .needs-label {
+    display: none;
+  }
+  html[data-hotel-kit] .masthead .tabs {
+    order: 0;
+    flex: 0 1 400px;
+    height: 32px;
+    width: auto;
+  }
+  html[data-hotel-kit] .masthead .tab {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .masthead .header-actions > .btn-ghost {
+    min-height: 29px;
+    padding: 5px 7px;
+  }
+  #hotel-menu {
+    inset: 38px 6px auto auto;
+  }
+  html[data-hotel-kit] .predio-topbar {
+    min-height: 36px;
+    height: 36px;
+    padding: 3px 7px;
+    gap: 6px;
+  }
+  html[data-hotel-kit] .predio-topbar > .btn-ghost {
+    height: 28px;
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+  html[data-hotel-kit] .predio-stage {
+    margin-inline: 6px;
+    gap: 6px;
+  }
+  html[data-hotel-kit] :is(#office-canvas, #hotel-room, .predio-stage) {
+    border-radius: 12px;
+  }
+  html[data-hotel-kit] .exec-bar {
+    padding: 5px 6px;
+  }
+  html[data-hotel-kit] .exec-row {
+    padding: 5px;
+    gap: 3px;
+    border-radius: 13px;
+  }
+  .request-line,
+  .request-tools {
+    gap: 2px;
+  }
+  .request-tools {
+    padding-top: 2px;
+  }
+  html[data-hotel-kit] .exec-row :is(.btn-ghost, select, #btn-run, #btn-stop) {
+    padding-inline: 7px;
+    height: 28px;
+  }
+  html[data-hotel-kit] .exec-row #btn-run {
+    border-radius: 9px;
+    padding-inline: 12px;
+  }
+  html[data-hotel-kit] #service-lift {
+    padding: 10px;
+  }
+  .mission {
+    margin: 8px 0;
+    padding: 8px;
+  }
+  .mission-track {
+    margin-top: 6px;
+  }
+  .mission p {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  html[data-hotel-kit] .lift-route {
+    margin-block: 8px;
+    --stop-height: 46px;
+  }
+}
+@media (max-width: 850px) {
+  .masthead .tabs .tab svg,
+  #concierge span,
+  #model-origin:not([hidden]) {
+    display: none;
+  }
+  html[data-hotel-kit] .masthead .tabs {
+    flex-basis: 280px;
+  }
+  .masthead .brand-group {
+    flex: 1;
+    max-width: 30vw;
+  }
+  #btn-project .project-badge {
+    max-width: 20vw;
+  }
+  .request-tools #exec-status {
+    max-width: 17vw;
+  }
+}
+@media (max-width: 600px) {
+  html[data-hotel-kit] .masthead {
+    gap: 3px;
+  }
+  .masthead .header-actions {
+    flex: 0 0 auto;
+  }
+  .masthead .brand-group {
+    max-width: none;
+  }
+  #btn-source-project {
+    white-space: nowrap;
+    padding-inline: 4px;
+  }
+  html[data-hotel-kit] #btn-source-project {
+    font-size: 12px;
+  }
+  #btn-project .project-badge {
+    max-width: 35vw;
+  }
+  html[data-hotel-kit] .masthead .tabs {
+    flex: 1 0 100%;
+    order: 3;
+  }
+  .request-tools #exec-status,
+  #btn-run::after {
+    display: none;
+  }
+  .request-tools {
+    justify-content: space-between;
+  }
+  html[data-hotel-kit] .exec-row :is(.btn-ghost, select, #btn-run, #btn-stop) {
+    padding-inline: 4px;
+  }
+  html[data-hotel-kit] .exec-row #btn-run {
+    padding-inline: 8px;
+  }
+  html[data-hotel-kit] .exec-row #exec-prompt {
+    font-size: 13px;
+  }
+  .request-line #options-toggle {
+    max-width: 18vw;
+  }
+  .request-tools #exec-team {
+    max-width: 29vw;
+  }
+  .request-tools select {
+    appearance: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .request-tools select::picker(select) {
+    appearance: auto;
+  }
+  .request-tools #exec-model {
+    max-width: 34vw;
+  }
+  #toggle-lift:has(#lift-progress:not(:empty)) .lift-label {
+    display: none;
+  }
+  .office-zoom button {
+    min-width: 24px;
+    padding: 0 4px;
+  }
+}
+@media (max-height: 480px) {
+  #hotel-settings :is(header, footer) {
+    padding: 5px 10px;
+  }
+  #hotel-settings .hotel-scroll {
+    padding: 10px;
+  }
+  #hotel-settings nav {
+    padding: 4px;
+  }
+  .settings[open] {
+    padding: 14px;
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-oc-static]) :is(#hotel-menu:popover-open, .immersive .predio-stage) {
+    animation: hotel-reveal 0.2s var(--ease);
+  }
+  html:not([data-oc-static]) #lift-progress:not(:empty) {
+    animation: hotel-reveal 0.25s var(--ease);
+  }
 }

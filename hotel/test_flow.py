@@ -1,5 +1,6 @@
 """Local-only smoke test with real OpenCode and a synthetic model response."""
 from hotel.desktop import *
+from contextlib import ExitStack
 import time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 class Model(BaseHTTPRequestHandler):

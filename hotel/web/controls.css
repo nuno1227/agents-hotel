@@ -1,10 +1,39 @@
-.control-center {border:1px solid color-mix(in srgb,currentColor 16%,transparent);padding:12px 14px;border-radius:14px;margin-block:10px}
-.control-center summary {cursor:pointer;font-weight:600}
-.control-center[open] summary {margin-bottom:12px}
-.control-center label,.control-center small {display:block;margin-block:8px}
-.control-center small,#health-list {font-size:12px;line-height:1.55}
-#health-list {white-space:pre-line;margin-block:12px}
-#run-options .exec-check {cursor:pointer}
-#run-options input[type=checkbox] {accent-color:var(--accent,#ffb769)}
-#run-options select {max-width:100%}
-#health[data-warning] summary {color:var(--accent,#ffb769)}
+.control-center {
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  padding: 12px 14px;
+  border-radius: 14px;
+  margin-block: 10px;
+}
+.control-center summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.control-center[open] summary {
+  margin-bottom: 12px;
+}
+.control-center label,
+.control-center small {
+  display: block;
+  margin-block: 8px;
+}
+.control-center small,
+#health-list {
+  font-size: 12px;
+  line-height: 1.55;
+}
+#health-list {
+  white-space: pre-line;
+  margin-block: 12px;
+}
+#run-options .exec-check {
+  cursor: pointer;
+}
+#run-options input[type="checkbox"] {
+  accent-color: var(--accent, #ffb769);
+}
+#run-options select {
+  max-width: 100%;
+}
+#health[data-warning] summary {
+  color: var(--accent, #ffb769);
+}

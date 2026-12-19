@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.3.0 · Elenco repaginado
+
+São 24 personagens em pixel art, com variações de gênero, tom de pele e cabelo. Mais de um especialista no mesmo andar ganha variações da função. A Aparência de cada andar mostra o retrato da figura, e as salas interativas seguem o tom Nanquim do prédio.
+
 ## 2.2.0 · Elenco próprio
 
 O Hotel tem personagens próprios, um para cada função, no prédio e nas salas. O prédio também reage a eventos. Quando uma entrega termina com todos os testes passando, estouram fogos ao lado do telhado. Um teste ou uma etapa falhando faz a luz do andar piscar em vermelho, e cada pedido na fila vira um hóspede esperando na porta. Com movimento reduzido, nada pisca e não há fogos. O atlas fica em `web/art/cast.png`. Para redesenhar, edite `arte/gen_cast.py` e rode `py -3 arte/gen_cast.py web/art`.

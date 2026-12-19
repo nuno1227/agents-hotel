@@ -3,7 +3,6 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
-from contextlib import ExitStack
 from queue import Queue, Empty
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "hotel/web"
@@ -26,6 +25,15 @@ def valid_layout(plan):
                 and all(type(item.get(key)) is int for key in ("col","row"))
                 for item in items))
 
+# Cores das salas no tom Nanquim: parede de tinta, piso de madeira apagada e o canto de estar
+# num cinza azulado que muda só um pouco de andar para andar.
+def nanquim(tile,color,n):
+    if not color: return color
+    if tile==0: return {"h":228,"s":18,"b":-100,"c":-55}
+    if tile==7: return {"h":28,"s":30,"b":-46,"c":-86}
+    if tile==1: return {"h":(205+n*23)%360,"s":14,"b":-38,"c":-80}
+    return color
+
 def layout(role):
     file = DATA / "salas" / (role+".json")
     if file.exists(): return file.read_bytes()
@@ -36,8 +44,8 @@ def layout(role):
     for key in ("tiles","tileColors"):
         offset=5*plan["cols"]
         plan[key]=plan[key][offset:]+plan[key][:offset]
-    for color in plan["tileColors"]:
-        if color: color["h"]=(color["h"]+n*43)%360
+    for i,tile in enumerate(plan["tiles"]):
+        plan["tileColors"][i]=nanquim(tile,plan["tileColors"][i],n)
     # Move each work bay as a unit, including its seats and computers.
     for item in plan["furniture"]:
         x,y=item["col"],item["row"]

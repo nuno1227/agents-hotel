@@ -1,332 +1,1185 @@
 /* Shared by the desktop Hotel, IDE panels and Snoopy Code. */
 :root {
   --folio: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --folio-mono:"Cascadia Mono",Consolas,monospace;
-  --paper:color-mix(in srgb,var(--surface-2) 62%,var(--bg));
-  --ink-soft:color-mix(in srgb,var(--text) 72%,var(--bg));
-  --rule:color-mix(in srgb,var(--text) 12%,var(--bg));
-  --wash:color-mix(in srgb,var(--accent) 13%,var(--bg));
+  --folio-mono: "Cascadia Mono", Consolas, monospace;
+  --paper: color-mix(in srgb, var(--surface-2) 62%, var(--bg));
+  --ink-soft: color-mix(in srgb, var(--text) 72%, var(--bg));
+  --rule: color-mix(in srgb, var(--text) 12%, var(--bg));
+  --wash: color-mix(in srgb, var(--accent) 13%, var(--bg));
 }
-html:root body {font-family:var(--folio);background:var(--bg);color:var(--text)}
-html:root body [hidden] {display:none!important}
+html:root body {
+  font-family: var(--folio);
+  background: var(--bg);
+  color: var(--text);
+}
+html:root body [hidden] {
+  display: none !important;
+}
 html:root body .masthead {
-  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-  align-items:center;gap:10px;min-height:58px;padding:9px 18px;
-  border-bottom:1px solid var(--rule);background:var(--surface)
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
 }
-html:root body.immersive .masthead,html:root body.immersive .exec-bar{display:none}
-html:root body .masthead .brand-group {min-width:0;gap:10px;overflow:hidden}
-html:root body .masthead .brand {font:650 16px/1.25 var(--folio);letter-spacing:-.04em;text-transform:none;white-space:nowrap}
-html:root body .masthead .brand-logo {width:34px;height:36px;padding:0;object-fit:contain;background:none;border:0}
+html:root body.immersive .masthead,
+html:root body.immersive .exec-bar {
+  display: none;
+}
+html:root body .masthead .brand-group {
+  min-width: 0;
+  gap: 10px;
+  overflow: hidden;
+}
+html:root body .masthead .brand {
+  font: 650 16px/1.25 var(--folio);
+  letter-spacing: -0.04em;
+  text-transform: none;
+  white-space: nowrap;
+}
+html:root body .masthead .brand-logo {
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  object-fit: contain;
+  background: none;
+  border: 0;
+}
 html:root body .masthead #btn-project {
-  min-width:0;display:inline-flex;align-items:center;gap:7px;padding-inline:9px;
-  border-radius:8px;background:var(--paper);border:1px solid var(--rule)
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 9px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
 }
-html:root body .masthead #btn-project:hover {background:var(--hover)}
-html:root body .masthead #btn-project svg {flex:none;color:var(--accent)}
-html:root body .masthead .project-badge {padding:0;border:0;font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:root body .masthead #btn-project:hover {
+  background: var(--hover);
+}
+html:root body .masthead #btn-project svg {
+  flex: none;
+  color: var(--accent);
+}
+html:root body .masthead .project-badge {
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 html:root body .masthead .tabs {
-  display:flex;align-items:center;gap:3px;padding:0;width:auto;height:auto;min-width:0;
-  order:0;overflow:visible;border:0;background:none;box-shadow:none
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  order: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
-html:root body .masthead .tabs::before {display:none}
-html:root body .masthead .tabs :is(.tab,.br-tab) {
-  display:flex;align-items:center;justify-content:center;gap:7px;
-  padding:0 12px;min-width:0;height:36px;cursor:pointer;
-  color:var(--ink-soft);background:none;border:0;border-radius:10px;
-  font:550 13px/1.2 var(--folio);letter-spacing:-.01em;box-shadow:none
+html:root body .masthead .tabs::before {
+  display: none;
 }
-html:root body .masthead .tabs :is(.tab,.br-tab) svg {display:block;width:16px;height:16px;flex:none}
-html:root body .masthead .tabs :is(.tab,.br-tab):hover {color:var(--text);background:var(--hover)}
-html:root body .masthead .tabs .tab.active,html:root body:has(#brain[open]) .masthead .tabs .br-tab {
-  color:var(--accent);background:var(--wash);box-shadow:none
+html:root body .masthead .tabs :is(.tab, .br-tab) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  min-width: 0;
+  height: 36px;
+  cursor: pointer;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font: 550 13px/1.2 var(--folio);
+  letter-spacing: -0.01em;
+  box-shadow: none;
 }
-html:root body .masthead .header-actions {min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:5px}
-html:root body .masthead :is(.btn-ghost,#concierge),html:root body .predio-topbar :is(.btn-ghost,#pilot-open) {
-  font:550 13px/1.25 var(--folio);border-radius:8px;white-space:nowrap;min-height:32px
+html:root body .masthead .tabs :is(.tab, .br-tab) svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
-html:root body .masthead #concierge {color:var(--text);background:none;border:1px solid var(--rule)}
-html:root body .masthead #concierge:hover {background:var(--hover)}
+html:root body .masthead .tabs :is(.tab, .br-tab):hover {
+  color: var(--text);
+  background: var(--hover);
+}
+html:root body .masthead .tabs .tab.active,
+html:root body:has(#brain[open]) .masthead .tabs .br-tab {
+  color: var(--accent);
+  background: var(--wash);
+  box-shadow: none;
+}
+html:root body .masthead .header-actions {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+html:root body .masthead :is(.btn-ghost, #concierge),
+html:root body .predio-topbar :is(.btn-ghost, #pilot-open) {
+  font: 550 13px/1.25 var(--folio);
+  border-radius: 8px;
+  white-space: nowrap;
+  min-height: 32px;
+}
+html:root body .masthead #concierge {
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--rule);
+}
+html:root body .masthead #concierge:hover {
+  background: var(--hover);
+}
 html:root body .predio-topbar {
-  flex:none;padding:7px 16px;gap:6px;min-height:44px;height:auto;
-  border:0;background:none
+  flex: none;
+  padding: 7px 16px;
+  gap: 6px;
+  min-height: 44px;
+  height: auto;
+  border: 0;
+  background: none;
 }
-html:root body .predio-topbar :is(#district-open,#director-open,#pilot-open,#hotel-floor):not(.over,.city-waiting) {
-  border:0;background:transparent;color:var(--text);box-shadow:none;white-space:nowrap
+html:root body .predio-topbar :is(#district-open, #director-open, #pilot-open, #hotel-floor):not(.over, .city-waiting) {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+  white-space: nowrap;
 }
-html:root body .predio-topbar #hotel-floor {max-width:23vw;font-weight:650}
-html:root body .predio-topbar :is(#district-open,#director-open,#pilot-open,#hotel-floor):hover {background:var(--hover)}
-html:root body .predio-topbar .predio-status {font-size:12px;color:var(--muted);padding-inline:10px;border-left:1px solid var(--rule)}
-html:root body .office-zoom {background:none;font-variant-numeric:tabular-nums;margin-left:auto}
-html:root body .predio-stage {margin:0 14px;gap:12px;border-radius:0;background:transparent}
-html:root body :is(#office-canvas,#hotel-room,.room-drawer) {border-radius:16px}
-html:root body #service-lift {border-radius:16px;background:var(--surface);padding:18px;gap:16px;border:1px solid var(--rule)}
-html:root body .lift-header {border:0;align-items:center;padding:0}
-html:root body .lift-header h2 {font:650 18px/1.25 var(--folio);letter-spacing:-.035em}
-html:root body #lift-maestro {border-radius:10px;background:var(--paper);border:1px solid var(--rule)}
-html:root body #lift-status {font-size:13px;color:var(--ink-soft);margin-top:3px;white-space:normal}
-html:root body .mission {background:var(--paper);border:none;border-radius:12px;padding:14px}
-html:root body .mission header {font:600 12px var(--folio);color:var(--muted);text-transform:none;letter-spacing:0}
-html:root body .mission p {font:500 14px/1.5 var(--folio);margin:7px 0;overflow-wrap:anywhere}
-html:root body .mission-track {height:4px;background:var(--rule)}
-html:root body .mission:has(#mission-count:empty) .mission-track {display:none}
-html:root body #lift-stops .lift-stop {border-radius:9px;gap:3px 9px}
-html:root body #lift-stops .lift-stop b {font-family:var(--folio-mono);font-size:12px}
-html:root body .lift-shaft,html:root body #lift-cab {border-radius:7px}
-html:root body #service-lift .btn-ghost {border:1px solid var(--rule);background:var(--paper);border-radius:9px;min-height:34px}
-html:root body #service-lift #lift-resume {color:var(--on-action);background:var(--action)}
-.lift-start {display:grid;gap:4px;padding-top:14px;border-top:1px solid var(--rule)}
-.lift-start strong {font-size:12px;font-weight:500;color:var(--ink-soft);padding:0 8px 4px}
-.lift-start button {background:transparent;text-align:left;border:none;font:500 13px var(--folio);padding:9px;color:var(--text);cursor:pointer;border-radius:8px}
-.lift-start button::after {content:"↗";float:right;color:var(--accent)}
-.lift-start button:hover {background:var(--paper)}
-html:root body #lift-usage:empty {display:none}
-html:root body .exec-bar {flex:none;padding:12px 14px;border:0}
+html:root body .predio-topbar #hotel-floor {
+  max-width: 23vw;
+  font-weight: 650;
+}
+html:root body .predio-topbar :is(#district-open, #director-open, #pilot-open, #hotel-floor):hover {
+  background: var(--hover);
+}
+html:root body .predio-topbar .predio-status {
+  font-size: 12px;
+  color: var(--muted);
+  padding-inline: 10px;
+  border-left: 1px solid var(--rule);
+}
+html:root body .office-zoom {
+  background: none;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+html:root body .predio-stage {
+  margin: 0 14px;
+  gap: 12px;
+  border-radius: 0;
+  background: transparent;
+}
+html:root body :is(#office-canvas, #hotel-room, .room-drawer) {
+  border-radius: 16px;
+}
+html:root body #service-lift {
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 18px;
+  gap: 16px;
+  border: 1px solid var(--rule);
+}
+html:root body .lift-header {
+  border: 0;
+  align-items: center;
+  padding: 0;
+}
+html:root body .lift-header h2 {
+  font: 650 18px/1.25 var(--folio);
+  letter-spacing: -0.035em;
+}
+html:root body #lift-maestro {
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+html:root body #lift-status {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+  white-space: normal;
+}
+html:root body .mission {
+  background: var(--paper);
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+}
+html:root body .mission header {
+  font: 600 12px var(--folio);
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+html:root body .mission p {
+  font: 500 14px/1.5 var(--folio);
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+html:root body .mission-track {
+  height: 4px;
+  background: var(--rule);
+}
+html:root body .mission:has(#mission-count:empty) .mission-track {
+  display: none;
+}
+html:root body #lift-stops .lift-stop {
+  border-radius: 9px;
+  gap: 3px 9px;
+}
+html:root body #lift-stops .lift-stop b {
+  font-family: var(--folio-mono);
+  font-size: 12px;
+}
+html:root body .lift-shaft,
+html:root body #lift-cab {
+  border-radius: 7px;
+}
+html:root body #service-lift .btn-ghost {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 9px;
+  min-height: 34px;
+}
+html:root body #service-lift #lift-resume {
+  color: var(--on-action);
+  background: var(--action);
+}
+.lift-start {
+  display: grid;
+  gap: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.lift-start strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  padding: 0 8px 4px;
+}
+.lift-start button {
+  background: transparent;
+  text-align: left;
+  border: none;
+  font: 500 13px var(--folio);
+  padding: 9px;
+  color: var(--text);
+  cursor: pointer;
+  border-radius: 8px;
+}
+.lift-start button::after {
+  content: "↗";
+  float: right;
+  color: var(--accent);
+}
+.lift-start button:hover {
+  background: var(--paper);
+}
+html:root body #lift-usage:empty {
+  display: none;
+}
+html:root body .exec-bar {
+  flex: none;
+  padding: 12px 14px;
+  border: 0;
+}
 html:root body .exec-row {
-  display:flex;flex-flow:column nowrap;align-items:stretch;max-width:1080px;margin:auto;
-  background:var(--paper);border:1px solid var(--rule);border-radius:16px;
-  padding:9px 12px;gap:6px;box-shadow:none
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  max-width: 1080px;
+  margin: auto;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  padding: 9px 12px;
+  gap: 6px;
+  box-shadow: none;
 }
-html:root body .exec-row::after {display:none}
+html:root body .exec-row::after {
+  display: none;
+}
 html:root body .exec-row:focus-within {
-  border-color:color-mix(in srgb,var(--accent) 66%,var(--border));
-  box-shadow:0 0 0 3px var(--wash)
+  border-color: color-mix(in srgb, var(--accent) 66%, var(--border));
+  box-shadow: 0 0 0 3px var(--wash);
 }
-html:root body .exec-row :is(.request-line,.request-tools) {display:flex;align-items:center;gap:6px;min-width:0;border:none;padding:0;flex-wrap:nowrap}
-html:root body .exec-row .request-line > :is(#btn-run,#btn-stop) {order:3}
-html:root body .exec-row .request-line > :is(#options-toggle,#forecast-btn) {order:2}
-html:root body .exec-row .request-tools > * {order:0}
-#service-lift.is-empty .mission {margin-top:4px}
-#service-lift.is-empty .mission p {font-weight:400}
-#service-lift.is-empty .lift-actions:has(>button:not([hidden])) {display:flex}
-html:root body .exec-bar {background:var(--bg)}
-html:root body .exec-row .request-tools {flex-wrap:wrap;gap:3px}
+html:root body .exec-row :is(.request-line, .request-tools) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: none;
+  padding: 0;
+  flex-wrap: nowrap;
+}
+html:root body .exec-row .request-line > :is(#btn-run, #btn-stop) {
+  order: 3;
+}
+html:root body .exec-row .request-line > :is(#options-toggle, #forecast-btn) {
+  order: 2;
+}
+html:root body .exec-row .request-tools > * {
+  order: 0;
+}
+#service-lift.is-empty .mission {
+  margin-top: 4px;
+}
+#service-lift.is-empty .mission p {
+  font-weight: 400;
+}
+#service-lift.is-empty .lift-actions:has(> button:not([hidden])) {
+  display: flex;
+}
+html:root body .exec-bar {
+  background: var(--bg);
+}
+html:root body .exec-row .request-tools {
+  flex-wrap: wrap;
+  gap: 3px;
+}
 html:root body .exec-row #exec-prompt {
-  flex:1 1 0;width:0;min-width:0;field-sizing:content;resize:none;height:auto;
-  min-height:36px;max-height:min(25vh,150px);padding:7px 3px;
-  font:400 15px/1.45 var(--folio);background:none;border:none;outline:none;box-shadow:none
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  field-sizing: content;
+  resize: none;
+  height: auto;
+  min-height: 36px;
+  max-height: min(25vh, 150px);
+  padding: 7px 3px;
+  font: 400 15px/1.45 var(--folio);
+  background: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
-html:root body .exec-row #btn-attach {color:var(--muted);flex:none}
-html:root body .exec-row :is(#btn-run,#btn-stop) {border-radius:10px;min-height:36px;flex:none;font-weight:600;padding-inline:16px}
-html:root body .request-tools :is(select,#btn-toggle-log,.model-picker) {width:auto;min-width:0;max-width:26vw;font-size:13px;border:none;background:none}
-html:root body .request-tools .model-picker {max-width:38vw}
-html:root body .request-tools #exec-model {max-width:25vw;min-width:0;color:var(--text)}
-html:root body .request-tools #exec-status {margin-left:auto;max-width:25vw}
-html:root body .exec-row :is(#connection-status,#exec-error):empty {display:none}
-html:root body :is(.reader-topbar,.tarefas-sidebar) {background:var(--surface)}
-html:root body :is(.task-sheet,.progress-card,.tarefa-item,.agent-row,.filter-chip) {border-radius:10px}
-html:root body :is(.reader-topbar h2,.task-sheet h2,#district header strong,#director header strong,.ws-body h2,.ws-feed h2) {font:650 23px/1.24 var(--folio);letter-spacing:-.035em}
-html:root body :is(dialog,#director,#district,#hotel-settings,#brain) {border-radius:16px}
-html:root body #director article {border-radius:10px;background:var(--paper)}
-html:root body #director .dir-summary {border-radius:9px;color:var(--text);background:var(--wash)}
-html:root body :is(#director,#district) nav button {border-radius:8px}
-html:root body :is(#director,#district) nav button[aria-pressed=true] {color:var(--on-action);background:var(--action)}
-@media(min-width:960px){
-  html:root body .predio-stage #service-lift {inset:auto;flex-basis:clamp(262px,21vw,330px);max-height:100%}
+html:root body .exec-row #btn-attach {
+  color: var(--muted);
+  flex: none;
 }
-@media(max-width:1310px) {
-  html:root body .masthead .brand {display:none}
-  html:root body .masthead .tabs :is(.tab,.br-tab) {padding-inline:8px}
-  html:root body .masthead .header-actions > button {padding-inline:8px}
+html:root body .exec-row :is(#btn-run, #btn-stop) {
+  border-radius: 10px;
+  min-height: 36px;
+  flex: none;
+  font-weight: 600;
+  padding-inline: 16px;
 }
-@media(max-width:1130px) {
-  html:root body .masthead .tabs :is(.tab,.br-tab) svg {display:none}
-  html:root body .masthead {grid-template-columns:minmax(0,1fr) auto auto}
+html:root body .request-tools :is(select, #btn-toggle-log, .model-picker) {
+  width: auto;
+  min-width: 0;
+  max-width: 26vw;
+  font-size: 13px;
+  border: none;
+  background: none;
 }
-@media(max-width:930px), (max-height:550px) {
-  html:root body .masthead {min-height:38px;padding:4px 8px;gap:4px}
-  html:root body .masthead .tabs :is(.tab,.br-tab) {font-size:12px;height:30px;padding-inline:6px}
-  html:root body .predio-topbar {min-height:34px;padding:2px 8px;gap:3px}
-  html:root body .predio-stage {margin:0 6px;gap:6px}
-  html:root body .predio-topbar .predio-status {display:none}
-  html:root body .exec-bar {padding:6px}
-  html:root body .exec-row {padding:4px 7px;gap:2px;border-radius:12px}
-  html:root body .exec-row :is(#exec-prompt,#btn-run,#btn-stop) {min-height:30px;font-size:14px;padding-block:4px}
-  html:root body .exec-row .request-tools > * {font-size:12px;min-height:26px}
-  html:root body .predio-topbar :is(.btn-ghost,#pilot-open) {font-size:12px;padding-inline:5px}
+html:root body .request-tools .model-picker {
+  max-width: 38vw;
 }
-@media(max-width:840px) {
-  html:root body .masthead {grid-template-columns:minmax(0,1fr) auto}
-  html:root body .masthead .tabs {grid-column:1/-1;grid-row:2;justify-content:space-between;gap:1px}
-  html:root body .masthead .tabs :is(.tab,.br-tab) {flex:1;padding:0 2px}
-  html:root body .masthead .header-actions > button {padding-inline:6px}
-  html:root body .masthead .brand-logo {width:24px;height:27px}
-  html:root body .exec-row #exec-status {display:none}
+html:root body .request-tools #exec-model {
+  max-width: 25vw;
+  min-width: 0;
+  color: var(--text);
 }
-@media(max-width:630px){
-  html:root body .masthead #concierge {font-size:0;gap:0}
-  html:root body .predio-topbar {flex-wrap:wrap}
-  html:root body .office-zoom button {padding:0 2px;min-width:20px}
-  html:root body .predio-topbar {gap:1px;padding-inline:5px}
-  html:root body .predio-topbar :is(.btn-ghost,#pilot-open) {padding-inline:3px}
-  html:root body .predio-topbar #hotel-floor {max-width:62px}
-  html:root body .predio-topbar #focus-hotel {width:26px}
-  html:root body .predio-topbar #toggle-lift {padding-inline:5px}
-  html:root body .predio-topbar #btn-back-tower {font-size:0}
-  html:root body .predio-topbar #btn-back-tower::before {content:"‹";font-size:18px}
-  html:root body .exec-row .request-line {gap:2px}
-  html:root body .exec-row .request-line button {padding-inline:6px;font-size:12px}
-  html:root body .exec-row .request-tools select {font-size:12px;padding-inline:4px 16px}
-  html:root body .exec-row .request-tools .model-picker {max-width:35vw}
-  html:root body .exec-row .request-tools #exec-model {max-width:28vw}
+html:root body .request-tools #exec-status {
+  margin-left: auto;
+  max-width: 25vw;
 }
-@media(max-width:480px){
-  html:root body .masthead .tabs :is(.tab,.br-tab){font-size:11.5px}
-  html:root body .exec-row .request-line {flex-wrap:wrap}
-  html:root body .exec-row .request-line #exec-prompt {flex-basis:calc(100% - 44px);width:auto}
-  html:root body .exec-row .request-line #btn-run {margin-left:auto}
-  html:root body .predio-topbar #toggle-lift .lift-label{display:none}
-  html:root body .predio-topbar #toggle-lift:not([hidden]) svg{display:block}
+html:root body .exec-row :is(#connection-status, #exec-error):empty {
+  display: none;
 }
-@media(prefers-reduced-motion:no-preference){
-  html:not([data-oc-static]) .view.active {animation:arrive-panel .2s cubic-bezier(.2,.75,.3,1)}
-  @keyframes arrive-panel {from{opacity:0;transform:translateY(4px)}}
+html:root body :is(.reader-topbar, .tarefas-sidebar) {
+  background: var(--surface);
+}
+html:root body :is(.task-sheet, .progress-card, .tarefa-item, .agent-row, .filter-chip) {
+  border-radius: 10px;
+}
+html:root
+  body
+  :is(.reader-topbar h2, .task-sheet h2, #district header strong, #director header strong, .ws-body h2, .ws-feed h2) {
+  font: 650 23px/1.24 var(--folio);
+  letter-spacing: -0.035em;
+}
+html:root body :is(dialog, #director, #district, #hotel-settings, #brain) {
+  border-radius: 16px;
+}
+html:root body #director article {
+  border-radius: 10px;
+  background: var(--paper);
+}
+html:root body #director .dir-summary {
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--wash);
+}
+html:root body :is(#director, #district) nav button {
+  border-radius: 8px;
+}
+html:root body :is(#director, #district) nav button[aria-pressed="true"] {
+  color: var(--on-action);
+  background: var(--action);
+}
+@media (min-width: 960px) {
+  html:root body .predio-stage #service-lift {
+    inset: auto;
+    flex-basis: clamp(262px, 21vw, 330px);
+    max-height: 100%;
+  }
+}
+@media (max-width: 1310px) {
+  html:root body .masthead .brand {
+    display: none;
+  }
+  html:root body .masthead .tabs :is(.tab, .br-tab) {
+    padding-inline: 8px;
+  }
+  html:root body .masthead .header-actions > button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1130px) {
+  html:root body .masthead .tabs :is(.tab, .br-tab) svg {
+    display: none;
+  }
+  html:root body .masthead {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
+@media (max-width: 930px), (max-height: 550px) {
+  html:root body .masthead {
+    min-height: 38px;
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  html:root body .masthead .tabs :is(.tab, .br-tab) {
+    font-size: 12px;
+    height: 30px;
+    padding-inline: 6px;
+  }
+  html:root body .predio-topbar {
+    min-height: 34px;
+    padding: 2px 8px;
+    gap: 3px;
+  }
+  html:root body .predio-stage {
+    margin: 0 6px;
+    gap: 6px;
+  }
+  html:root body .predio-topbar .predio-status {
+    display: none;
+  }
+  html:root body .exec-bar {
+    padding: 6px;
+  }
+  html:root body .exec-row {
+    padding: 4px 7px;
+    gap: 2px;
+    border-radius: 12px;
+  }
+  html:root body .exec-row :is(#exec-prompt, #btn-run, #btn-stop) {
+    min-height: 30px;
+    font-size: 14px;
+    padding-block: 4px;
+  }
+  html:root body .exec-row .request-tools > * {
+    font-size: 12px;
+    min-height: 26px;
+  }
+  html:root body .predio-topbar :is(.btn-ghost, #pilot-open) {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 840px) {
+  html:root body .masthead {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  html:root body .masthead .tabs {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-content: space-between;
+    gap: 1px;
+  }
+  html:root body .masthead .tabs :is(.tab, .br-tab) {
+    flex: 1;
+    padding: 0 2px;
+  }
+  html:root body .masthead .header-actions > button {
+    padding-inline: 6px;
+  }
+  html:root body .masthead .brand-logo {
+    width: 24px;
+    height: 27px;
+  }
+  html:root body .exec-row #exec-status {
+    display: none;
+  }
+}
+@media (max-width: 630px) {
+  html:root body .masthead #concierge {
+    font-size: 0;
+    gap: 0;
+  }
+  html:root body .predio-topbar {
+    flex-wrap: wrap;
+  }
+  html:root body .office-zoom button {
+    padding: 0 2px;
+    min-width: 20px;
+  }
+  html:root body .predio-topbar {
+    gap: 1px;
+    padding-inline: 5px;
+  }
+  html:root body .predio-topbar :is(.btn-ghost, #pilot-open) {
+    padding-inline: 3px;
+  }
+  html:root body .predio-topbar #hotel-floor {
+    max-width: 62px;
+  }
+  html:root body .predio-topbar #focus-hotel {
+    width: 26px;
+  }
+  html:root body .predio-topbar #toggle-lift {
+    padding-inline: 5px;
+  }
+  html:root body .predio-topbar #btn-back-tower {
+    font-size: 0;
+  }
+  html:root body .predio-topbar #btn-back-tower::before {
+    content: "‹";
+    font-size: 18px;
+  }
+  html:root body .exec-row .request-line {
+    gap: 2px;
+  }
+  html:root body .exec-row .request-line button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  html:root body .exec-row .request-tools select {
+    font-size: 12px;
+    padding-inline: 4px 16px;
+  }
+  html:root body .exec-row .request-tools .model-picker {
+    max-width: 35vw;
+  }
+  html:root body .exec-row .request-tools #exec-model {
+    max-width: 28vw;
+  }
+}
+@media (max-width: 480px) {
+  html:root body .masthead .tabs :is(.tab, .br-tab) {
+    font-size: 11.5px;
+  }
+  html:root body .exec-row .request-line {
+    flex-wrap: wrap;
+  }
+  html:root body .exec-row .request-line #exec-prompt {
+    flex-basis: calc(100% - 44px);
+    width: auto;
+  }
+  html:root body .exec-row .request-line #btn-run {
+    margin-left: auto;
+  }
+  html:root body .predio-topbar #toggle-lift .lift-label {
+    display: none;
+  }
+  html:root body .predio-topbar #toggle-lift:not([hidden]) svg {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-oc-static]) .view.active {
+    animation: arrive-panel 0.2s cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+  @keyframes arrive-panel {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 /* Brain — index, document and links */
 html:root body #brain {
-  width:min(1090px,95vw);height:min(780px,91dvh);max-width:100vw;max-height:100dvh;
-  margin:auto;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--bg);
-  color:var(--text);box-shadow:0 24px 80px #10081d48;overflow:hidden;
-  font:400 14px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif
+  width: min(1090px, 95vw);
+  height: min(780px, 91dvh);
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 24px 80px #10081d48;
+  overflow: hidden;
+  font:
+    400 14px/1.5 "Segoe UI Variable Text",
+    "Segoe UI",
+    sans-serif;
 }
-#brain[open] {display:flex;flex-direction:column}
-#brain::backdrop {background:rgba(12,9,17,.54);backdrop-filter:blur(7px)}
-#brain header,#brain .br-tools {display:flex;align-items:center;gap:10px}
-#brain header {border-bottom:1px solid var(--border);padding:14px 18px 14px 22px;background:var(--surface)}
-#brain h2,#brain h1 {font:600 25px/1.18 var(--folio);letter-spacing:-.03em;margin:0}
-#brain h1 {font-size:clamp(27px,3vw,37px);margin-bottom:16px}
-#brain .br-project {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft);font-size:13px}
-#brain .br-project::before {content:"/";margin-right:10px;color:var(--accent)}
-#brain button {
-  font:500 13px "Segoe UI",sans-serif;cursor:pointer;border:1px solid var(--border);
-  padding:7px 12px;color:var(--text);background:none;border-radius:6px;overflow-wrap:anywhere
+#brain[open] {
+  display: flex;
+  flex-direction: column;
 }
-#brain button:hover {background:var(--hover)}
-#brain button.br-primary {background:var(--action,var(--accent));color:var(--on-action,var(--bg));border-color:transparent;font-weight:600}
-#brain .br-primary:hover {filter:brightness(1.1)}
-#brain .br-close {border:0;font-size:23px;line-height:1;padding:4px 9px}
-#brain .br-alert:not(:empty) {padding:8px 20px;background:var(--tide,var(--selected));color:var(--accent);overflow:auto;max-height:18vh}
-#brain .br-layout {flex:1;min-height:0;display:grid;grid-template-columns:clamp(235px,26vw,302px) minmax(0,1fr)}
-#brain aside {
-  padding:16px 0 0;background:var(--paper);border-right:1px solid var(--border);
-  min-height:0;display:flex;flex-direction:column;overflow:auto
+#brain::backdrop {
+  background: rgba(12, 9, 17, 0.54);
+  backdrop-filter: blur(7px);
 }
-#brain :is(input:not([type=checkbox]),textarea) {
-  background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;
-  padding:10px 12px;font:inherit;min-width:0;max-width:100%
-}
-#brain input[type=search] {margin:0 15px;font-size:13px;flex:none}
-#brain :is(input,textarea)::placeholder {color:var(--ink-soft)}
-#brain nav {display:flex;padding:9px 15px 12px;gap:4px;border-bottom:1px solid var(--rule)}
-#brain nav button {flex:1;border:0;color:var(--ink-soft);font-size:12px;padding:6px 4px}
-#brain nav button[aria-pressed=true]{color:var(--accent);background:var(--tide,var(--selected))}
-#brain .br-list {flex:1;overflow:auto;min-height:70px;scrollbar-width:thin}
-#brain .br-list p {padding:4px 18px}
-#brain .br-row {
-  width:100%;text-align:left;border:none;border-bottom:1px solid var(--rule);border-radius:0;
-  display:grid;gap:5px;padding:15px 20px;line-height:1.42
-}
-#brain .br-row[aria-current=true] {background:var(--tide,var(--selected));box-shadow:inset 3px 0 var(--accent)}
-#brain .br-row strong {font-size:14px;font-weight:600}
-#brain .br-row :is(.br-sub,strong) {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#brain .br-sub,#brain details,#brain small {font-size:12px;color:var(--ink-soft);font-weight:400}
-#brain .br-kicker,#brain footer {color:var(--ink-soft);font:11px/1.4 var(--folio-mono);letter-spacing:.03em}
-#brain .br-row[aria-current=true] .br-kicker {color:var(--accent)}
-#brain details {border-top:1px solid var(--border);padding:12px 18px}
-#brain details p {overflow-wrap:anywhere;user-select:text;margin-bottom:0;white-space:pre-wrap}
-#brain summary {cursor:pointer}
-#brain section {min-width:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#brain header,
 #brain .br-tools {
-  padding:12px 20px;position:sticky;top:0;z-index:1;justify-content:flex-end;
-  background:var(--bg);border-bottom:1px solid var(--rule)
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-#brain .br-tools .br-sub {margin-right:auto}
-#brain .br-back {display:none}
-#brain article,#brain .br-empty {
-  max-width:740px;margin:auto;padding:clamp(24px,4vw,54px);
-  font-size:15px;line-height:1.66;overflow-wrap:anywhere;user-select:text
+#brain header {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 18px 14px 22px;
+  background: var(--surface);
 }
-#brain article h2 {margin-top:26px;font-size:22px}
-#brain article :is(h3,h4,h5,h6) {font:600 16px/1.42 "Segoe UI",sans-serif;margin:24px 0 5px}
-#brain article p {margin:10px 0}
-#brain article :is(code,pre) {font:13px/1.65 var(--folio-mono);background:var(--surface-2);border-radius:4px;padding:3px 5px}
-#brain article pre {overflow:auto;padding:15px}
-#brain article blockquote {border-left:2px solid var(--accent);padding-left:16px;margin:14px 0;color:var(--ink-soft)}
-#brain article .br-item {padding-left:18px;position:relative;margin:5px 0}
-#brain .br-item::before {content:"•";position:absolute;left:0;color:var(--accent)}
-#brain .br-tags {display:flex;flex-wrap:wrap;gap:5px 12px;color:var(--accent);font:12px var(--folio-mono);margin-bottom:26px}
-#brain .br-refs {border-top:1px solid var(--rule);margin-top:28px;display:grid;justify-items:start;gap:6px;padding-top:16px}
-#brain a,#brain .br-link {
-  display:inline;border:0;background:none;font:inherit;padding:0;color:var(--accent);
-  text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;max-width:100%;text-align:left
+#brain h2,
+#brain h1 {
+  font: 600 25px/1.18 var(--folio);
+  letter-spacing: -0.03em;
+  margin: 0;
 }
-#brain .br-link:hover {text-decoration-color:currentColor}
-#brain footer {margin-top:32px}
-#brain .br-empty {max-width:475px;margin-block:6vh;text-align:center;color:var(--ink-soft)}
-#brain .br-empty h1 {color:var(--text);font-size:30px}
-#brain .br-empty svg {width:56px;height:56px;stroke-width:.8;color:var(--accent);margin-bottom:12px}
-#brain form {display:flex;flex-direction:column;min-height:100%;gap:15px;padding:0 20px 18px}
-#brain form .br-tools {padding-inline:0}
-#brain form input[name=heading] {font:600 23px var(--folio);letter-spacing:-.02em}
-#brain form :is(input[name=heading],input[name=tags]) {border:0;border-bottom:1px solid var(--rule);border-radius:0}
-#brain form textarea {flex:1;min-height:165px;font:14px/1.65 var(--folio-mono);resize:none}
-#brain form label {display:flex;align-items:center;gap:8px;font-size:13px}
-#brain form input[type=checkbox] {accent-color:var(--accent)}
-@media(max-width:660px){
-  html:root body #brain {width:100vw;height:100dvh;border-radius:0}
-  #brain header {padding:8px 10px;gap:6px}
-  #brain header h2 {font-size:22px}
-  #brain .br-layout {grid-template-columns:minmax(0,1fr)}
-  #brain:not(.br-reading) section,#brain.br-reading aside {display:none}
-  #brain .br-back {display:inline;white-space:nowrap}
-  #brain .br-tools {padding:9px 12px}
-  #brain .br-tools .br-sub {font-size:11px}
+#brain h1 {
+  font-size: clamp(27px, 3vw, 37px);
+  margin-bottom: 16px;
 }
-@media(prefers-reduced-motion:no-preference) {
-  html:not([data-oc-static]) #brain[open] {animation:br-in .28s cubic-bezier(.2,.8,.25,1)}
-  html:not([data-oc-static]) #brain :is(article,form) {animation:br-in .18s ease-out}
-  html:not([data-oc-static]) .masthead .tabs :is(.tab,.br-tab) svg {transition:transform .22s ease}
-  html:not([data-oc-static]) .masthead .tabs :is(.tab,.br-tab):hover svg {transform:translateY(-2px)}
-  @keyframes br-in {from{opacity:0;transform:translateY(6px)}}
+#brain .br-project {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+#brain .br-project::before {
+  content: "/";
+  margin-right: 10px;
+  color: var(--accent);
+}
+#brain button {
+  font:
+    500 13px "Segoe UI",
+    sans-serif;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  padding: 7px 12px;
+  color: var(--text);
+  background: none;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+#brain button:hover {
+  background: var(--hover);
+}
+#brain button.br-primary {
+  background: var(--action, var(--accent));
+  color: var(--on-action, var(--bg));
+  border-color: transparent;
+  font-weight: 600;
+}
+#brain .br-primary:hover {
+  filter: brightness(1.1);
+}
+#brain .br-close {
+  border: 0;
+  font-size: 23px;
+  line-height: 1;
+  padding: 4px 9px;
+}
+#brain .br-alert:not(:empty) {
+  padding: 8px 20px;
+  background: var(--tide, var(--selected));
+  color: var(--accent);
+  overflow: auto;
+  max-height: 18vh;
+}
+#brain .br-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(235px, 26vw, 302px) minmax(0, 1fr);
+}
+#brain aside {
+  padding: 16px 0 0;
+  background: var(--paper);
+  border-right: 1px solid var(--border);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+#brain :is(input:not([type="checkbox"]), textarea) {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
+#brain input[type="search"] {
+  margin: 0 15px;
+  font-size: 13px;
+  flex: none;
+}
+#brain :is(input, textarea)::placeholder {
+  color: var(--ink-soft);
+}
+#brain nav {
+  display: flex;
+  padding: 9px 15px 12px;
+  gap: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+#brain nav button {
+  flex: 1;
+  border: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  padding: 6px 4px;
+}
+#brain nav button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tide, var(--selected));
+}
+#brain .br-list {
+  flex: 1;
+  overflow: auto;
+  min-height: 70px;
+  scrollbar-width: thin;
+}
+#brain .br-list p {
+  padding: 4px 18px;
+}
+#brain .br-row {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  display: grid;
+  gap: 5px;
+  padding: 15px 20px;
+  line-height: 1.42;
+}
+#brain .br-row[aria-current="true"] {
+  background: var(--tide, var(--selected));
+  box-shadow: inset 3px 0 var(--accent);
+}
+#brain .br-row strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+#brain .br-row :is(.br-sub, strong) {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#brain .br-sub,
+#brain details,
+#brain small {
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+#brain .br-kicker,
+#brain footer {
+  color: var(--ink-soft);
+  font: 11px/1.4 var(--folio-mono);
+  letter-spacing: 0.03em;
+}
+#brain .br-row[aria-current="true"] .br-kicker {
+  color: var(--accent);
+}
+#brain details {
+  border-top: 1px solid var(--border);
+  padding: 12px 18px;
+}
+#brain details p {
+  overflow-wrap: anywhere;
+  user-select: text;
+  margin-bottom: 0;
+  white-space: pre-wrap;
+}
+#brain summary {
+  cursor: pointer;
+}
+#brain section {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#brain .br-tools {
+  padding: 12px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  justify-content: flex-end;
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+}
+#brain .br-tools .br-sub {
+  margin-right: auto;
+}
+#brain .br-back {
+  display: none;
+}
+#brain article,
+#brain .br-empty {
+  max-width: 740px;
+  margin: auto;
+  padding: clamp(24px, 4vw, 54px);
+  font-size: 15px;
+  line-height: 1.66;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+#brain article h2 {
+  margin-top: 26px;
+  font-size: 22px;
+}
+#brain article :is(h3, h4, h5, h6) {
+  font:
+    600 16px/1.42 "Segoe UI",
+    sans-serif;
+  margin: 24px 0 5px;
+}
+#brain article p {
+  margin: 10px 0;
+}
+#brain article :is(code, pre) {
+  font: 13px/1.65 var(--folio-mono);
+  background: var(--surface-2);
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+#brain article pre {
+  overflow: auto;
+  padding: 15px;
+}
+#brain article blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 16px;
+  margin: 14px 0;
+  color: var(--ink-soft);
+}
+#brain article .br-item {
+  padding-left: 18px;
+  position: relative;
+  margin: 5px 0;
+}
+#brain .br-item::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+}
+#brain .br-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  color: var(--accent);
+  font: 12px var(--folio-mono);
+  margin-bottom: 26px;
+}
+#brain .br-refs {
+  border-top: 1px solid var(--rule);
+  margin-top: 28px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding-top: 16px;
+}
+#brain a,
+#brain .br-link {
+  display: inline;
+  border: 0;
+  background: none;
+  font: inherit;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  max-width: 100%;
+  text-align: left;
+}
+#brain .br-link:hover {
+  text-decoration-color: currentColor;
+}
+#brain footer {
+  margin-top: 32px;
+}
+#brain .br-empty {
+  max-width: 475px;
+  margin-block: 6vh;
+  text-align: center;
+  color: var(--ink-soft);
+}
+#brain .br-empty h1 {
+  color: var(--text);
+  font-size: 30px;
+}
+#brain .br-empty svg {
+  width: 56px;
+  height: 56px;
+  stroke-width: 0.8;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+#brain form {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  gap: 15px;
+  padding: 0 20px 18px;
+}
+#brain form .br-tools {
+  padding-inline: 0;
+}
+#brain form input[name="heading"] {
+  font: 600 23px var(--folio);
+  letter-spacing: -0.02em;
+}
+#brain form :is(input[name="heading"], input[name="tags"]) {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+}
+#brain form textarea {
+  flex: 1;
+  min-height: 165px;
+  font: 14px/1.65 var(--folio-mono);
+  resize: none;
+}
+#brain form label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+#brain form input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+@media (max-width: 660px) {
+  html:root body #brain {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  #brain header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #brain header h2 {
+    font-size: 22px;
+  }
+  #brain .br-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #brain:not(.br-reading) section,
+  #brain.br-reading aside {
+    display: none;
+  }
+  #brain .br-back {
+    display: inline;
+    white-space: nowrap;
+  }
+  #brain .br-tools {
+    padding: 9px 12px;
+  }
+  #brain .br-tools .br-sub {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-oc-static]) #brain[open] {
+    animation: br-in 0.28s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  html:not([data-oc-static]) #brain :is(article, form) {
+    animation: br-in 0.18s ease-out;
+  }
+  html:not([data-oc-static]) .masthead .tabs :is(.tab, .br-tab) svg {
+    transition: transform 0.22s ease;
+  }
+  html:not([data-oc-static]) .masthead .tabs :is(.tab, .br-tab):hover svg {
+    transform: translateY(-2px);
+  }
+  @keyframes br-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
 }
 
-#brain footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#brain .br-copy {font-size:12px;padding:4px 7px}
-
-html:root body .grafo-toolbar {padding:12px 16px;gap:12px;flex-wrap:wrap;height:auto;background:var(--bg)}
-html:root body .grafo-toolbar .btn-chip {font-size:12px;font-weight:500;min-height:30px;border-radius:8px}
-html:root body .inspector-panel {background:var(--surface);padding:18px}
-html:root body .panel-title {font:650 18px var(--folio);text-transform:none;letter-spacing:-.03em}
-html:root body .field-label {font:550 13px var(--folio);color:var(--muted)}
-html:root body .section-heading {font:600 16px var(--folio);letter-spacing:-.02em;text-transform:none}
-html:root body .reader-topbar {background:transparent}
-.task-empty {display:grid;gap:16px;justify-items:start}
-#recent-list:empty::after {content:"As sessões recentes aparecerão aqui.";display:block;color:var(--muted);padding:16px 0}
-html:root body .atividade-grid > div {min-width:0}
-html:root body .atividade-grid {gap:28px 36px}
-html:root body .clean-table td {padding-block:12px}
-html:root body .metric-lbl {color:var(--muted);font-size:13px}
-html:root body .metric-val {font-variant-numeric:tabular-nums}
-html:root body .metric-val.green {color:var(--green)}
-html:root body .btn-ghost:disabled {opacity:.55;cursor:default}
-@media(max-width:740px) {
-  html:root body .atividade-grid {grid-template-columns:minmax(0,1fr)}
-  html:root body .grafo-toolbar {max-height:96px;overflow:auto;gap:5px;padding:6px}
-  html:root body .grafo-toolbar .toolbar-group {flex-wrap:wrap}
-  html:root body .grafo-toolbar .toolbar-label {display:none}
+#brain footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#brain .br-copy {
+  font-size: 12px;
+  padding: 4px 7px;
 }
 
-html:root body #inspector-team:has(#saved-teams-select:disabled) :is(.divider,[for=saved-teams-select],#saved-teams-select,#saved-teams-select + .row-actions){display:none}
-html:root body #options-toggle {max-width:22vw;overflow:hidden;text-overflow:ellipsis}
-html:root body #btn-source-project:not([hidden]) {max-width:140px;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:640px) {
-  html:root body .masthead .header-actions:has(#btn-needs-you:not(.hidden)) {max-width:55vw}
-  html:root body .masthead .brand-group:has(#btn-source-project:not([hidden])) .brand-logo {display:none}
+html:root body .grafo-toolbar {
+  padding: 12px 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+  height: auto;
+  background: var(--bg);
 }
-@media(prefers-reduced-motion:reduce) {
-  html:root body :is(.view,.masthead,dialog,.exec-row,.mission-track,.btn-ghost,.tab) {animation:none!important;transition:none!important}
+html:root body .grafo-toolbar .btn-chip {
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 30px;
+  border-radius: 8px;
+}
+html:root body .inspector-panel {
+  background: var(--surface);
+  padding: 18px;
+}
+html:root body .panel-title {
+  font: 650 18px var(--folio);
+  text-transform: none;
+  letter-spacing: -0.03em;
+}
+html:root body .field-label {
+  font: 550 13px var(--folio);
+  color: var(--muted);
+}
+html:root body .section-heading {
+  font: 600 16px var(--folio);
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+html:root body .reader-topbar {
+  background: transparent;
+}
+.task-empty {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+#recent-list:empty::after {
+  content: "As sessões recentes aparecerão aqui.";
+  display: block;
+  color: var(--muted);
+  padding: 16px 0;
+}
+html:root body .atividade-grid > div {
+  min-width: 0;
+}
+html:root body .atividade-grid {
+  gap: 28px 36px;
+}
+html:root body .clean-table td {
+  padding-block: 12px;
+}
+html:root body .metric-lbl {
+  color: var(--muted);
+  font-size: 13px;
+}
+html:root body .metric-val {
+  font-variant-numeric: tabular-nums;
+}
+html:root body .metric-val.green {
+  color: var(--green);
+}
+html:root body .btn-ghost:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 740px) {
+  html:root body .atividade-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html:root body .grafo-toolbar {
+    max-height: 96px;
+    overflow: auto;
+    gap: 5px;
+    padding: 6px;
+  }
+  html:root body .grafo-toolbar .toolbar-group {
+    flex-wrap: wrap;
+  }
+  html:root body .grafo-toolbar .toolbar-label {
+    display: none;
+  }
 }
 
-#work-clock:not([hidden]) {display:block;white-space:pre-line;color:var(--text);font:12px/1.55 system-ui;font-variant-numeric:tabular-nums;padding:8px 12px;border-inline-start:2px solid var(--accent);background:var(--surface);border-radius:6px;max-height:112px;overflow:auto;flex:none}
-#work-clock[data-slow="true"] {color:var(--accent)}
+html:root
+  body
+  #inspector-team:has(#saved-teams-select:disabled)
+  :is(.divider, [for="saved-teams-select"], #saved-teams-select, #saved-teams-select + .row-actions) {
+  display: none;
+}
+html:root body #options-toggle {
+  max-width: 22vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html:root body #btn-source-project:not([hidden]) {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  html:root body .masthead .header-actions:has(#btn-needs-you:not(.hidden)) {
+    max-width: 55vw;
+  }
+  html:root body .masthead .brand-group:has(#btn-source-project:not([hidden])) .brand-logo {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body :is(.view, .masthead, dialog, .exec-row, .mission-track, .btn-ghost, .tab) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+#work-clock:not([hidden]) {
+  display: block;
+  white-space: pre-line;
+  color: var(--text);
+  font: 12px/1.55 system-ui;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 12px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--surface);
+  border-radius: 6px;
+  max-height: 112px;
+  overflow: auto;
+  flex: none;
+}
+#work-clock[data-slow="true"] {
+  color: var(--accent);
+}

@@ -3,56 +3,88 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, statSync } from "node
 import { join } from "node:path"
 
 export type VisualOptions = {
-  project:string
-  root:string
+  project: string
+  root: string
   /** Only an explicitly selected local preview and an explicitly approved public reference. */
-  url?:string
-  reference?:string
+  url?: string
+  reference?: string
   /** May execute project code via the local Vite or Next CLI. Never infer this from a prompt. */
-  start?:boolean
-  signal?:AbortSignal
+  start?: boolean
+  signal?: AbortSignal
   /** Untrusted input from the interface. Only explicitly approved local journeys run. */
-  journey?:unknown
+  journey?: unknown
 }
-type Evidence = {report:string; images:string[]; ok:boolean; blocked:boolean}
-type Step = {action:"visit"|"expect"|"fill"|"click";target:string;sample?:string}
+type Evidence = { report: string; images: string[]; ok: boolean; blocked: boolean }
+type Step = { action: "visit" | "expect" | "fill" | "click"; target: string; sample?: string }
 
-export function parseJourney(input:unknown):Step[]|undefined {
-  if(!input || typeof input!=="object" || !("consent" in input) || input.consent!==true ||
-     !("steps" in input) || !Array.isArray(input.steps) || !input.steps.length || input.steps.length>10)return
-  const steps:Step[]=[]
-  for(const item of input.steps) {
-    if(!item || typeof item.target!=="string")return
-    const target=item.target.trim()
-    if(!target || target.length>100 || /[\x00-\x1f\x7f]/.test(target))return
-    const action=item.action
-    if(action==="visit"){
-      if(!/^\/[a-zA-Z0-9_./-]*$/.test(target) || target.includes("//") || target.includes("/."))return
-    } else if(action==="fill"){
-      if(!["email","name","password","number","search"].includes(item.sample))return
-    } else if(action!=="click" && action!=="expect")return
-    steps.push({action,target,...(action==="fill"?{sample:item.sample}:{})})
+export function parseJourney(input: unknown): Step[] | undefined {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    !("consent" in input) ||
+    input.consent !== true ||
+    !("steps" in input) ||
+    !Array.isArray(input.steps) ||
+    !input.steps.length ||
+    input.steps.length > 10
+  )
+    return
+  const steps: Step[] = []
+  for (const item of input.steps) {
+    if (!item || typeof item.target !== "string") return
+    const target = item.target.trim()
+    if (!target || target.length > 100 || /[\x00-\x1f\x7f]/.test(target)) return
+    const action = item.action
+    if (action === "visit") {
+      if (!/^\/[a-zA-Z0-9_./-]*$/.test(target) || target.includes("//") || target.includes("/.")) return
+    } else if (action === "fill") {
+      if (!["email", "name", "password", "number", "search"].includes(item.sample)) return
+    } else if (action !== "click" && action !== "expect") return
+    steps.push({ action, target, ...(action === "fill" ? { sample: item.sample } : {}) })
   }
-  return steps.at(-1)?.action==="expect"?steps:undefined
+  return steps.at(-1)?.action === "expect" ? steps : undefined
 }
-const fail=(report:string):Evidence=>({ok:false, blocked:true, images:[], report:"QA visual indisponível. "+report})
+const fail = (report: string): Evidence => ({
+  ok: false,
+  blocked: true,
+  images: [],
+  report: "QA visual indisponível. " + report,
+})
 
-function preview(raw:string, remote:boolean) {
-  if(!raw || raw.length>2048 || /[?#@\\\s]/.test(raw))return
-  const u=new URL(raw)
-  if (u.username || u.password || u.search || u.hash ||
-      decodeURIComponent(u.pathname).split("/").some(p=>p.startsWith(".") || /[\\:\0]/.test(p)))return
+function preview(raw: string, remote: boolean) {
+  if (!raw || raw.length > 2048 || /[?#@\\\s]/.test(raw)) return
+  const u = new URL(raw)
+  if (
+    u.username ||
+    u.password ||
+    u.search ||
+    u.hash ||
+    decodeURIComponent(u.pathname)
+      .split("/")
+      .some((p) => p.startsWith(".") || /[\\:\0]/.test(p))
+  )
+    return
   if (remote) {
-    if (u.protocol!=="https:" || u.port || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)
-        || /\.(local|internal|localhost|lan|home)$/i.test(u.hostname))return
-  } else if (u.protocol!=="http:" || !["localhost","127.0.0.1"].includes(u.hostname)
-      || !u.port || Number(u.port)<1024)return
+    if (
+      u.protocol !== "https:" ||
+      u.port ||
+      !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) ||
+      /\.(local|internal|localhost|lan|home)$/i.test(u.hostname)
+    )
+      return
+  } else if (
+    u.protocol !== "http:" ||
+    !["localhost", "127.0.0.1"].includes(u.hostname) ||
+    !u.port ||
+    Number(u.port) < 1024
+  )
+    return
   return u.href
 }
 
 // The isolated Python interpreter keeps workspace modules out of the import path.
 // No cookies, browser profiles, request headers or page logs are copied into the report.
-const runner=String.raw`
+const runner = String.raw`
 import os,sys,json
 def finish(report,ok=False,images=None,blocked=True):
     print(json.dumps(dict(ok=ok,report=report,images=images or [],blocked=blocked)),flush=True)
@@ -269,65 +301,96 @@ finally:
     stop_dev()
 `
 
-function stop(child:ChildProcess) {
-  if(!child.pid || child.exitCode!==null)return
-  if(process.platform==="win32") {
-    const exe=join(process.env.SystemRoot || "C:\\Windows","System32","taskkill.exe")
-    const task=spawn(exe,["/pid",String(child.pid),"/T","/F"],{windowsHide:true,stdio:"ignore"})
-    task.on("error",()=>child.kill())
+function stop(child: ChildProcess) {
+  if (!child.pid || child.exitCode !== null) return
+  if (process.platform === "win32") {
+    const exe = join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe")
+    const task = spawn(exe, ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" })
+    task.on("error", () => child.kill())
   } else {
-    try{process.kill(-child.pid,"SIGKILL")}catch{child.kill()}
+    try {
+      process.kill(-child.pid, "SIGKILL")
+    } catch {
+      child.kill()
+    }
   }
 }
 
-export async function visualCheck(options:VisualOptions):Promise<Evidence> {
+export async function visualCheck(options: VisualOptions): Promise<Evidence> {
   try {
-    const signal=options.signal
-    if(signal?.aborted)return fail("Inspeção cancelada.")
-    const steps=parseJourney(options.journey)
-    if(options.journey!==undefined&&!steps)
+    const signal = options.signal
+    if (signal?.aborted) return fail("Inspeção cancelada.")
+    const steps = parseJourney(options.journey)
+    if (options.journey !== undefined && !steps)
       return fail("Revise o roteiro, confirme o uso de dados fictícios e termine com uma verificação de texto.")
-    const url=options.url?preview(options.url,false):undefined
-    const reference=options.reference?preview(options.reference,true):undefined
-    if(options.url&&!url || options.reference&&!reference)return fail("Use uma URL local HTTP com porta ou referência pública HTTPS, sem credenciais ou parâmetros.")
-    const project=realpathSync(options.project)
-    if(!statSync(project).isDirectory())return fail("Pasta de projeto inválida.")
-    const start=!url && options.start===true && (existsSync(join(project,"node_modules/vite/bin/vite.js")) || existsSync(join(project,"node_modules/next/dist/bin/next")))
-    if(!url && !start && !existsSync(join(project,"index.html")))return fail("Informe uma URL local, autorize o servidor ou abra a pasta de index.html.")
-    mkdirSync(options.root,{recursive:true})
-    const base=join(realpathSync(options.root),"visual")
-    mkdirSync(base,{recursive:true,mode:0o700})
-    if(realpathSync.native(base)!==base)return fail("Pasta de evidências inválida.")
-    const cwd=mkdtempSync(join(base,"qa-"))
-    const win=process.platform==="win32"
-    return await new Promise<Evidence>(resolve=>{
-      const child=spawn(win?"py":"python3",[...(win?["-3"]:[]),"-I","-X","utf8","-c",runner],{
-        cwd,windowsHide:true,stdio:["pipe","pipe","ignore"],detached:!win,
+    const url = options.url ? preview(options.url, false) : undefined
+    const reference = options.reference ? preview(options.reference, true) : undefined
+    if ((options.url && !url) || (options.reference && !reference))
+      return fail("Use uma URL local HTTP com porta ou referência pública HTTPS, sem credenciais ou parâmetros.")
+    const project = realpathSync(options.project)
+    if (!statSync(project).isDirectory()) return fail("Pasta de projeto inválida.")
+    const start =
+      !url &&
+      options.start === true &&
+      (existsSync(join(project, "node_modules/vite/bin/vite.js")) ||
+        existsSync(join(project, "node_modules/next/dist/bin/next")))
+    if (!url && !start && !existsSync(join(project, "index.html")))
+      return fail("Informe uma URL local, autorize o servidor ou abra a pasta de index.html.")
+    mkdirSync(options.root, { recursive: true })
+    const base = join(realpathSync(options.root), "visual")
+    mkdirSync(base, { recursive: true, mode: 0o700 })
+    if (realpathSync.native(base) !== base) return fail("Pasta de evidências inválida.")
+    const cwd = mkdtempSync(join(base, "qa-"))
+    const win = process.platform === "win32"
+    return await new Promise<Evidence>((resolve) => {
+      const child = spawn(win ? "py" : "python3", [...(win ? ["-3"] : []), "-I", "-X", "utf8", "-c", runner], {
+        cwd,
+        windowsHide: true,
+        stdio: ["pipe", "pipe", "ignore"],
+        detached: !win,
       })
-      const cancel=()=>{stop(child);resolve(fail("Inspeção cancelada."))}
-      signal?.addEventListener("abort",cancel,{once:true})
-      const timeout=setTimeout(()=>{stop(child);resolve(fail("Tempo de captura excedido."))},steps?170000:125000)
-      child.once("close",()=>signal?.removeEventListener("abort",cancel))
-      let out=""
-      child.stdin.on("error",()=>{})
-      child.stdout.setEncoding("utf8").on("data",s=>{out+=s})
-      child.on("error",()=>{clearTimeout(timeout);resolve(fail("Verifique a instalação do Python 3."))})
-      child.on("close",code=>{
+      const cancel = () => {
+        stop(child)
+        resolve(fail("Inspeção cancelada."))
+      }
+      signal?.addEventListener("abort", cancel, { once: true })
+      const timeout = setTimeout(
+        () => {
+          stop(child)
+          resolve(fail("Tempo de captura excedido."))
+        },
+        steps ? 170000 : 125000,
+      )
+      child.once("close", () => signal?.removeEventListener("abort", cancel))
+      let out = ""
+      child.stdin.on("error", () => {})
+      child.stdout.setEncoding("utf8").on("data", (s) => {
+        out += s
+      })
+      child.on("error", () => {
+        clearTimeout(timeout)
+        resolve(fail("Verifique a instalação do Python 3."))
+      })
+      child.on("close", (code) => {
         clearTimeout(timeout)
         try {
-          const item=JSON.parse(out)
-          if(code || typeof item.report!=="string" || !Array.isArray(item.images))throw Error()
-          const images=item.images.map((name:string)=>{
-            if(!/^(projeto|referencia)-(390|1440)\.png$/.test(name))throw Error()
-            const file=join(cwd,name)
-            if(!statSync(file).isFile()||realpathSync.native(file)!==file)throw Error()
+          const item = JSON.parse(out)
+          if (code || typeof item.report !== "string" || !Array.isArray(item.images)) throw Error()
+          const images = item.images.map((name: string) => {
+            if (!/^(projeto|referencia)-(390|1440)\.png$/.test(name)) throw Error()
+            const file = join(cwd, name)
+            if (!statSync(file).isFile() || realpathSync.native(file) !== file) throw Error()
             return file
           })
-          const blocked=!!item.blocked||images.length!==(reference?4:2)
-          resolve({ok:item.ok===true&&!blocked,report:item.report,images,blocked})
-        }catch{resolve(fail("Falha ao obter evidências do navegador."))}
+          const blocked = !!item.blocked || images.length !== (reference ? 4 : 2)
+          resolve({ ok: item.ok === true && !blocked, report: item.report, images, blocked })
+        } catch {
+          resolve(fail("Falha ao obter evidências do navegador."))
+        }
       })
-      child.stdin.end(JSON.stringify({project,url,reference,start,steps}))
+      child.stdin.end(JSON.stringify({ project, url, reference, start, steps }))
     })
-  }catch{return fail("Revise os endereços e as pastas de projeto e evidências.")}
+  } catch {
+    return fail("Revise os endereços e as pastas de projeto e evidências.")
+  }
 }
