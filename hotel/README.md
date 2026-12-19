@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.6.0 · Acabamento
+
+A sala abre com o maior zoom que cabe na tela, usa a fonte do Hotel e não tem mais vinheta nas bordas. Sofás e piso xadrez seguem a paleta, o destaque é papel e tinta (o vermelho fica para alertas) e um andar sem tarefas mostra o retrato e o nome de quem trabalha ali.
+
 ## 2.5.0 · Sala no tom do Hotel
 
 Os controles da sala interativa (Editar sala, Ajustes, zoom e rádio) usam as cores do Hotel e estão em português. As opções da extensão original que não valem para o Hotel saíram das Ajustes, junto com a etiqueta de versão do editor.

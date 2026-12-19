@@ -539,8 +539,15 @@ function renderPredioUI() {
   const rows = office.sessions.filter((s) => office.groupOf(s) === role)
   const busyHere = rows.filter((s) => s.status === "trabalhando").length
 
-  $("predio-status").textContent =
-    `${label} · ${rows.length} ${rows.length === 1 ? "sessão" : "sessões"} (${busyHere} trabalhando) · Mude os móveis em Editar sala ou abra um agente na lateral`
+  const idleHere = rows.length - busyHere
+  $("predio-status").textContent = [
+    label,
+    busyHere ? `${busyHere} trabalhando` : "ninguém trabalhando",
+    idleHere ? `${idleHere} ${idleHere === 1 ? "parado" : "parados"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  $("predio-status").title = "Mude os móveis em Editar sala ou abra um agente na lateral"
   $("drawer-floor-name").textContent = [label, window.hotelProfiles?.[role]?.name]
     .filter((v, i) => v && (!i || v !== label))
     .join(" · ")
@@ -563,10 +570,7 @@ function renderPredioUI() {
     }
   }
   if (!rows.length) {
-    const empty = document.createElement("div")
-    empty.style.cssText = "padding:16px;color:var(--muted);font-size:12px;"
-    empty.textContent = "Nenhuma sessão neste andar. Use a barra inferior para rodar uma equipe."
-    list.appendChild(empty)
+    list.appendChild(floorCard(role, label))
   } else {
     for (const r of rows) {
       const item = document.createElement("button")
@@ -2619,3 +2623,27 @@ document.addEventListener("visibilitychange", () => {
   else poll().finally(scheduleUpdate)
 })
 scheduleUpdate()
+
+// Andar sem sessões: mostra quem trabalha ali, em vez de um painel vazio.
+function floorCard(role, label) {
+  const index = office.paletteFor(role)
+  const card = document.createElement("div")
+  card.className = "floor-card"
+  const face = document.createElement("img")
+  face.src = `./art/guest${index}.png`
+  face.alt = ""
+  const name = document.createElement("strong")
+  name.textContent = window.hotelProfiles?.[role]?.name || label
+  if (!window.hotelProfiles?.[role]?.name) {
+    floorCard.names ||= fetch("./art/cast.json")
+      .then((r) => r.json())
+      .catch(() => [])
+    floorCard.names.then((names) => names[index] && (name.textContent = names[index]))
+  }
+  const job = document.createElement("span")
+  job.textContent = label
+  const hint = document.createElement("p")
+  hint.textContent = "Nenhuma tarefa aqui ainda. Peça algo na barra de baixo ou clique no personagem na sala."
+  card.append(face, name, job, hint)
+  return card
+}

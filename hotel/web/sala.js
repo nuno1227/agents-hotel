@@ -43,6 +43,12 @@ document.head.append(css)
 // original some, e a etiqueta de versão do editor também.
 css.textContent += `
 html[data-hotel-kit]{--color-bg:var(--surface);--color-bg-dark:var(--bg);--color-panel:var(--surface-2);--color-panel-hover:var(--hover);--color-border:var(--border);--color-btn-bg:var(--surface-2);--color-btn-hover:var(--hover);--color-accent:var(--action);--color-accent-bright:var(--action);--color-active-bg:var(--selected);--color-text-on-accent:var(--on-action);--color-text:var(--text);--color-text-solid:var(--text);--color-text-muted:var(--muted);--color-text-muted-solid:var(--muted);--color-status-active:var(--action)}
+html[data-hotel-kit]{--color-accent:var(--text);--color-accent-bright:var(--text);--color-text-on-accent:var(--bg);--color-status-active:var(--text)}
+html[data-hotel-kit] #root :is(button,.pixel-panel,input,label,select),html[data-hotel-kit] #root :is(button,.pixel-panel) *{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;letter-spacing:0}
+html[data-hotel-kit] #root button,html[data-hotel-kit] #root button *{font-size:13px;font-weight:600}
+html[data-hotel-kit] .pixel-panel,html[data-hotel-kit] .pixel-panel *{font-size:13px}
+html[data-hotel-kit] .pixel-panel :is(h1,h2,h3){font-size:16px;font-weight:600;color:var(--text)}
+html[data-hotel-kit]{--vignette:none}
 html[data-hotel-kit] #root button{border-radius:8px}
 html[data-hotel-kit] #root button[title^="Aproximar"],html[data-hotel-kit] #root button[title^="Afastar"]{border-color:var(--border)}
 `
@@ -154,7 +160,7 @@ let arrivals = []
 const awayNotice = document.createElement("span")
 awayNotice.setAttribute("role", "status")
 awayNotice.style.cssText =
-  "position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:12px;background:var(--surface,#201926);color:var(--text,#ffe5ce);font:13px system-ui;pointer-events:none"
+  "position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:25;padding:6px 12px;border-radius:999px;background:var(--surface,#201926);border:1px solid var(--border,#31353e);color:var(--muted,#c7cbd3);font:600 12px 'Segoe UI',system-ui,sans-serif;box-shadow:0 4px 14px #0003;pointer-events:none"
 // Personagens próprios do Hotel (art/cast.png, o mesmo atlas do prédio). A sala aceita figuras extras
 // depois dos seus perfis-base, no mesmo formato: 8 quadros de 16x32 para baixo, cima e direita.
 const castURL = new URL("art/cast.png", document.currentScript?.src || location.href).href
@@ -434,4 +440,50 @@ window.hotelSocialFrame = (room, ctx, left, top, zoom, editing) => {
       ctx.restore()
     }
   })
+}
+
+// Ao abrir, a sala ganha o maior zoom inteiro que cabe na área visível. Depois
+// disso, o zoom é de quem usa (+ e −).
+let fitted = false
+async function fitRoom(layout) {
+  if (fitted || !layout?.cols || !layout?.rows) return
+  fitted = true
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const label = () =>
+    [...document.querySelectorAll("#root span")].find((s) => /^\d+(\.\d+)?x$/.test(s.textContent.trim()))
+  const button = (name) => document.querySelector(`#root button[title^="${name}"]`)
+  for (let i = 0; i < 50 && !(label() && button("Aproximar") && document.querySelector("#root canvas")); i++)
+    await wait(100)
+  const canvas = document.querySelector("#root canvas")
+  if (!canvas || !label()) return
+  // Mede só a parte ocupada da planta; o vazio em volta (tile 255) não conta.
+  let [left, top, right, bottom] = [layout.cols, layout.rows, -1, -1]
+  layout.tiles?.forEach((t, i) => {
+    if (t === 255) return
+    const col = i % layout.cols,
+      row = Math.floor(i / layout.cols)
+    ;[left, top, right, bottom] = [Math.min(left, col), Math.min(top, row), Math.max(right, col), Math.max(bottom, row)]
+  })
+  if (right < 0) return
+  const tile = 16 * (devicePixelRatio || 1)
+  const width = (canvas.width - 40) / ((right - left + 1) * tile)
+  const height = (canvas.height - 170 * (devicePixelRatio || 1)) / ((bottom - top + 1) * tile)
+  const target = Math.min(6, Math.floor(Math.min(width, height)))
+  for (let step = 0; step < 8; step++) {
+    const zoom = parseFloat(label().textContent)
+    if (!zoom || zoom >= target) break
+    button("Aproximar")?.click()
+    await wait(60)
+  }
+}
+const roomFetch = window.fetch
+window.fetch = async (url, opts = {}) => {
+  const res = await roomFetch(url, opts)
+  if (url === "/layout" && !opts.body && res.ok)
+    res
+      .clone()
+      .json()
+      .then(fitRoom)
+      .catch(() => {})
+  return res
 }

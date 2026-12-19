@@ -32,7 +32,11 @@ def nanquim(tile,color,n):
     if tile==0: return {"h":228,"s":18,"b":-100,"c":-55}
     if tile==7: return {"h":28,"s":30,"b":-46,"c":-86}
     if tile==1: return {"h":(205+n*23)%360,"s":14,"b":-38,"c":-80}
+    if tile==9: return {"h":228,"s":8,"b":-48,"c":-62}
     return color
+
+# Sofás no vinho apagado da paleta, em vez do rosa do editor original.
+SOFA={"h":350,"s":28,"b":-28,"c":-10,"colorize":True}
 
 def layout(role):
     file = DATA / "salas" / (role+".json")
@@ -54,6 +58,7 @@ def layout(role):
         if item["type"]=="DOUBLE_BOOKSHELF" and x==7 and role in ("analista","revisor","devops"):
             item["type"]="WHITEBOARD"
         if item["type"]=="HANGING_PLANT" and role=="devops":item["type"]="CLOCK"
+        if item["type"].startswith("SOFA") and "color" not in item:item["color"]=dict(SOFA)
         if item["type"]=="SMALL_PAINTING" and role=="maestro":item["type"]="HANGING_PLANT"
         item["row"]-=5
         if 2<=x<=8 and 12<=y<=14:

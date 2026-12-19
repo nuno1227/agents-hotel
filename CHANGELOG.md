@@ -1,5 +1,15 @@
 # Novidades do Agents Hotel
 
+## 2.6.0
+
+- A sala abre com o maior zoom que cabe na tela; em monitor grande ela não fica mais pequena no meio.
+- Os controles da sala usam a fonte do Hotel, e o destaque é papel e tinta. O vermelho fica só para alertas.
+- Sem a vinheta escura nas bordas da sala; o fundo é liso.
+- Sofás em vinho apagado e piso xadrez em dois tons de tinta, no lugar do rosa e do preto e branco.
+- Andar sem tarefas mostra o retrato, o nome e a função de quem trabalha ali.
+- A linha de estado da sala ficou curta ("Desenvolvimento · 2 trabalhando · 1 parado"); a dica foi para o texto ao passar o mouse.
+- "Em descanso" virou uma pílula, como "Aguardando conversa".
+
 ## 2.5.1
 
 - O aviso de versão nova consulta a página de releases do GitHub em vez da API, que tem limite de 60 consultas por hora por rede.
