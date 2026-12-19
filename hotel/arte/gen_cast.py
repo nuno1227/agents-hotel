@@ -1,369 +1,608 @@
-# Gera art/cast.png: 15 personagens próprios do Agents Hotel no mesmo layout do atlas antigo
-# (16x32 por quadro; 8 quadros: 0-2 andar, 3-4 digitar sentado, 5-6 ler sentado, 7 sentado;
-#  4 linhas por personagem: baixo, cima, direita, esquerda).
+"""Elenco do Agents Hotel: 24 personagens próprios em pixel art, no mesmo layout do atlas do Pixel Agents.
+
+Cada personagem ocupa 4 linhas de 32 px (baixo, cima, direita, esquerda) com 8 quadros de 16 px:
+0-2 andando (1 = parado), 3-4 digitando sentado, 5-6 lendo sentado, 7 sentado.
+
+Uso: py -3 gen_cast.py <pasta art> [outra pasta art]
+Grava cast.png, os retratos guest0..23.png e cast.json (nomes para o seletor de aparência).
+"""
+import json
 import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
 from PIL import Image
 
 W, H = 16, 32
-INK = (21, 22, 27, 255)
+DIRECTIONS = ("down", "up", "right", "left")
+INK = (24, 20, 26)
+
+SKIN = {
+    "clara": "#f6d2b4", "rosada": "#eab494", "media": "#d49a72",
+    "morena": "#b0754f", "escura": "#83533a", "retinta": "#5e3a29",
+}
 
 
-def hexc(s, a=255):
-    s = s.lstrip("#")
-    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), a)
+def rgb(value):
+    value = value.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def shade(c, k):
-    return tuple(max(0, min(255, int(v * k))) for v in c[:3]) + (255,)
+def tone(color, k):
+    """Clareia (k > 1) ou escurece (k < 1) uma cor."""
+    if k >= 1:
+        return tuple(min(255, int(c + (255 - c) * (k - 1))) for c in color)
+    return tuple(int(c * k) for c in color)
 
 
-SKIN = ["#f2c9a6", "#e3ac86", "#c98c64", "#a26a48", "#784a33"]
+def mix(a, b, t):
+    return tuple(int(x + (y - x) * t) for x, y in zip(a, b))
 
 
-class Grid:
+class Canvas:
+    """Grade de 16x32 com contorno automático na cor escurecida do vizinho (como no Pixel Agents)."""
+
     def __init__(self):
-        self.p = {}
+        self.px = {}
 
-    def put(self, x, y, c):
-        if 0 <= x < W and 0 <= y < H and c is not None:
-            self.p[(x, y)] = c
+    def put(self, x, y, color):
+        if 0 <= x < W and 0 <= y < H and color is not None:
+            self.px[(x, y)] = color
 
-    def rect(self, x, y, w, h, c):
+    def rect(self, x, y, w, h, color):
         for yy in range(y, y + h):
             for xx in range(x, x + w):
-                self.put(xx, yy, c)
+                self.put(xx, yy, color)
 
-    def clear(self, x, y):
-        self.p.pop((x, y), None)
+    def row(self, y, x0, x1, color):
+        self.rect(x0, y, x1 - x0 + 1, 1, color)
 
-    def shift(self, dy):
-        g = Grid()
-        for (x, y), c in self.p.items():
-            g.put(x, y + dy, c)
-        return g
+    def erase(self, x, y):
+        self.px.pop((x, y), None)
 
-    def mirror(self):
-        g = Grid()
-        for (x, y), c in self.p.items():
-            g.put(W - 1 - x, y, c)
-        return g
+    def moved(self, dy):
+        out = Canvas()
+        for (x, y), c in self.px.items():
+            out.put(x, y + dy, c)
+        return out
+
+    def mirrored(self):
+        out = Canvas()
+        for (x, y), c in self.px.items():
+            out.put(W - 1 - x, y, c)
+        return out
 
     def image(self):
         im = Image.new("RGBA", (W, H))
-        for (x, y), c in self.p.items():
-            im.putpixel((x, y), c)
-        # contorno de 1 px em tinta, como o resto da cena
-        out = im.copy()
+        for (x, y), c in self.px.items():
+            im.putpixel((x, y), c + (255,))
         for y in range(H):
             for x in range(W):
-                if im.getpixel((x, y))[3]:
+                if (x, y) in self.px:
                     continue
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < W and 0 <= ny < H and im.getpixel((nx, ny))[3] and im.getpixel((nx, ny)) != INK:
-                        out.putpixel((x, y), INK)
-                        break
-        return out
+                near = [self.px.get((x + dx, y + dy)) for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0))]
+                near = [c for c in near if c]
+                if near:
+                    im.putpixel((x, y), mix(near[0], INK, .72) + (255,))
+        return im
 
 
-class Char:
-    def __init__(self, skin, hair, hair_style, top, style, pants, shoes="#2a2b31", acc=(), prop="paper", extra=None):
-        self.skin = hexc(SKIN[skin]) if isinstance(skin, int) else hexc(skin)
-        self.hair = hexc(hair)
-        self.hs = hair_style
-        self.top = hexc(top)
-        self.style = style
-        self.pants = hexc(pants)
-        self.shoes = hexc(shoes)
-        self.acc = set(acc)
-        self.prop = prop
-        self.extra = hexc(extra) if extra else None
+# --------------------------------------------------------------------------- cabeça
 
-    # ---------- cabeça ----------
-    def head(self, g, d, y0):
-        sk, hr, dk = self.skin, self.hair, shade(self.hair, .72)
-        if d in ("down", "up"):
-            g.rect(4, y0, 8, 1, sk); g.rect(3, y0 + 1, 10, 9, sk); g.rect(4, y0 + 10, 8, 1, sk)
-            if d == "up":
-                g.rect(4, y0, 8, 1, hr); g.rect(3, y0 + 1, 10, 9, hr); g.rect(4, y0 + 10, 8, 1, hr)
-                if self.hs == "bald":
-                    g.rect(4, y0, 8, 4, sk); g.rect(3, y0 + 1, 10, 3, sk)
-                if self.hs != "bald":
-                    g.rect(4, y0 + 8, 8, 2, dk); g.rect(5, y0 + 1, 3, 1, shade(hr, 1.18))
-            else:
-                self.face_down(g, y0)
-        else:  # perfil virado para a direita
-            g.rect(4, y0, 8, 1, sk); g.rect(3, y0 + 1, 10, 9, sk); g.rect(4, y0 + 10, 8, 1, sk)
-            if self.hs != "bald":
-                g.rect(3, y0, 9, 4, hr); g.rect(3, y0 + 4, 5, 5, hr); g.rect(4, y0 + 9, 3, 1, hr)
-                g.put(12, y0 + 1, hr)
-            else:
-                g.rect(3, y0 + 4, 2, 4, hr)
-            g.put(5, y0 + 5, dk)
-            g.put(10, y0 + 5, INK); g.put(10, y0 + 6, INK)
-            g.put(13, y0 + 6, sk)  # nariz
-            g.put(11, y0 + 8, shade(sk, .8))
-            if "glasses" in self.acc:
-                fr = hexc("#9a9890"); g.rect(9, y0 + 5, 3, 1, fr); g.put(9, y0 + 6, fr); g.put(11, y0 + 6, fr); g.rect(6, y0 + 5, 3, 1, fr)
-            if "beard" in self.acc:
-                g.rect(8, y0 + 8, 5, 2, hr); g.rect(9, y0 + 10, 3, 1, hr)
-        self.hairdo(g, d, y0)
+HEAD = {3: (5, 10), 4: (3, 12), 15: (3, 12)}          # silhueta do cabelo; linhas 5-14 vão de 2 a 13
+FACE = {9: (5, 10), 15: (5, 10)}                       # rosto de frente; linhas 10-14 vão de 4 a 11
 
-    def face_down(self, g, y0):
-        sk, hr = self.skin, self.hair
-        if self.hs != "bald":
-            g.rect(4, y0, 8, 1, hr); g.rect(3, y0 + 1, 10, 3, hr)
-            g.rect(3, y0 + 4, 1, 4, hr); g.rect(12, y0 + 4, 1, 4, hr)
-            g.put(4, y0 + 4, hr); g.put(11, y0 + 4, hr)
-        for x in (5, 10):
-            g.put(x, y0 + 6, INK); g.put(x, y0 + 7, INK)
-        g.put(4, y0 + 8, shade(sk, .92)); g.put(11, y0 + 8, shade(sk, .92))
-        g.rect(7, y0 + 9, 2, 1, shade(sk, .78))
-        if "glasses" in self.acc:
-            fr = hexc("#9a9890")
-            for x0 in (4, 9):
-                g.rect(x0, y0 + 5, 3, 1, fr); g.put(x0, y0 + 6, fr); g.put(x0 + 2, y0 + 6, fr)
-                g.put(x0 + 1, y0 + 7, fr)
-            g.rect(7, y0 + 5, 2, 1, fr)
-        if "beard" in self.acc:
-            g.rect(4, y0 + 8, 8, 2, hr); g.rect(5, y0 + 10, 6, 1, hr); g.rect(7, y0 + 9, 2, 1, shade(sk, .78))
+# Linha em que o rosto começa em cada coluna 4..11 (franja) para cada penteado visto de frente.
+BANGS = {
+    "curto": [10, 10, 10, 10, 10, 10, 10, 10],
+    "bagunçado": [10, 9, 10, 11, 10, 9, 10, 10],
+    "repartido": [11, 11, 10, 10, 9, 9, 9, 10],
+    "chanel": [10, 10, 10, 10, 10, 10, 10, 10],
+    "longo": [11, 10, 9, 9, 9, 9, 10, 11],
+    "rabo": [10, 9, 9, 9, 9, 9, 9, 10],
+    "coque": [9, 8, 8, 8, 8, 8, 8, 9],
+    "coques": [10, 10, 9, 9, 9, 9, 10, 10],
+    "black": [10, 10, 10, 10, 10, 10, 10, 10],
+    "tranças": [10, 10, 9, 9, 9, 9, 10, 10],
+    "joãozinho": [10, 9, 9, 9, 10, 10, 11, 11],
+    "penteado": [9, 9, 8, 8, 8, 8, 9, 9],
+    "careca": [8, 8, 8, 8, 8, 8, 8, 8],
+    "boné": [10, 10, 10, 10, 10, 10, 10, 10],
+    "quepe": [10, 10, 10, 10, 10, 10, 10, 10],
+    "lenço": [10, 10, 10, 10, 10, 10, 10, 10],
+    "dreads": [10, 9, 10, 10, 10, 10, 9, 10],
+    "samurai": [9, 9, 9, 9, 9, 9, 9, 9],
+}
+LONG_DOWN = {"longo": 21, "tranças": 22, "chanel": 15, "dreads": 19, "lenço": 18, "black": 15}
 
-    def hairdo(self, g, d, y0):
-        hr, dk, hs = self.hair, shade(self.hair, .72), self.hs
-        if hs == "bun":
-            g.rect(6, y0 - 2, 4, 2, hr); g.put(7, y0 - 2, dk)
-        if hs == "ponytail":
-            if d == "up":
-                g.rect(7, y0 + 10, 2, 5, hr)
-            elif d == "side":
-                g.rect(1, y0 + 4, 2, 5, hr); g.put(2, y0 + 9, hr)
-            else:
-                g.put(2, y0 + 5, hr); g.put(2, y0 + 6, hr)
-        if hs == "long":
-            if d == "down":
-                g.rect(2, y0 + 3, 2, 9, hr); g.rect(12, y0 + 3, 2, 9, hr)
-            elif d == "up":
-                g.rect(3, y0 + 10, 10, 3, hr)
-            else:
-                g.rect(2, y0 + 3, 4, 9, hr)
-        if hs == "curly":
-            for x in range(3, 13, 2):
-                g.put(x, y0 - 1, hr)
-            if d != "up":
-                g.put(3, y0 + 8, hr); g.put(12, y0 + 8, hr) if d == "down" else None
-        if hs == "slick":
-            if d == "down":
-                g.put(5, y0 + 1, shade(hr, 1.25)); g.put(6, y0 + 1, shade(hr, 1.25)); g.rect(8, y0 + 3, 4, 1, dk)
-            elif d == "side":
-                g.rect(4, y0 + 1, 4, 1, shade(hr, 1.25))
-        if hs == "cap":
-            cap, brim = self.extra or hexc("#3f5a4f"), shade(self.extra or hexc("#3f5a4f"), .7)
-            if d == "down":
-                g.rect(4, y0 - 1, 8, 1, cap); g.rect(3, y0, 10, 3, cap); g.rect(3, y0 + 3, 10, 1, brim)
-                g.put(7, y0 + 1, hexc("#ecebe7"))
-            elif d == "up":
-                g.rect(4, y0 - 1, 8, 1, cap); g.rect(3, y0, 10, 3, cap); g.rect(6, y0 + 3, 4, 1, brim)
-            else:
-                g.rect(4, y0 - 1, 7, 1, cap); g.rect(3, y0, 9, 3, cap); g.rect(10, y0 + 3, 4, 1, brim)
-        if hs == "bellhop":
-            cap, band = self.extra or hexc("#6b2f35"), hexc("#e9c98a")
-            x0 = 5 if d != "side" else 5
-            g.rect(x0, y0 - 3, 6, 3, cap); g.rect(x0, y0 - 1, 6, 1, band)
-            if d == "down":
-                g.put(x0 + 3, y0 - 3, band)
 
-    # ---------- corpo em pé ----------
-    def torso(self, g, d, y0, arms="side", step=0):
-        t, ts, sk = self.top, shade(self.top, .78), self.skin
-        st = self.style
-        if d in ("down", "up"):
-            g.rect(4, y0, 8, 7, t); g.rect(4, y0, 1, 7, ts); g.rect(11, y0, 1, 7, ts)
-            ay = (0, -1, 1)[step] if arms == "side" else 0
-            if arms == "side":
-                g.rect(3, y0 + 1 + max(0, ay), 1, 5, ts); g.rect(12, y0 + 1 + max(0, -ay), 1, 5, ts)
-                g.put(3, y0 + 6 + max(0, ay), sk); g.put(12, y0 + 6 + max(0, -ay), sk)
-            if d == "down":
-                self.front(g, y0)
-            else:
-                if st == "hoodie":
-                    g.rect(5, y0, 6, 2, ts)
-                if st == "vest":
-                    g.rect(4, y0 + 4, 8, 1, hexc("#d9d7d0"))
+@dataclass
+class Person:
+    name: str
+    skin: str
+    hair: str
+    style: str
+    top: str
+    outfit: str
+    bottom: str = "#3b3f4a"
+    shoes: str = "#2a2630"
+    accent: str = "#ecebe7"
+    extras: tuple = ()
+    prop: str = "papel"
+    skirt: bool = False
+    gender: str = "m"
+    colors: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.sk = rgb(SKIN[self.skin])
+        self.hr = rgb(self.hair)
+        self.tp = rgb(self.top)
+        self.bt = rgb(self.bottom)
+        self.sh = rgb(self.shoes)
+        self.ac = rgb(self.accent)
+        if self.style == "lenço":
+            self.hr = self.ac      # o lenço cobre o cabelo
+
+    # ----- cabelo e rosto
+    def head(self, g, view, dy):
+        hr, light, dark = self.hr, tone(self.hr, 1.28), tone(self.hr, .74)
+        style = self.style
+        big = style == "black"
+        for y in range(3, 16):
+            x0, x1 = HEAD.get(y, (2, 13))
+            if big:
+                x0, x1 = max(1, x0 - 1), min(14, x1 + 1)
+            g.row(y + dy, x0, x1, hr)
+        if big:
+            g.row(2 + dy, 5, 10, hr)
+        # mechas claras no alto da cabeça
+        for x, y in ((5, 5), (6, 4), (9, 5), (10, 6), (4, 7)):
+            g.put(x, y + dy, light)
+        if style == "careca":
+            for y in range(3, 16):
+                x0, x1 = HEAD.get(y, (2, 13))
+                g.row(y + dy, x0, x1, self.sk)
+            g.put(5, 5 + dy, tone(self.sk, 1.25))
+            g.put(6, 4 + dy, tone(self.sk, 1.25))
+        if style in ("boné", "quepe", "lenço"):
+            self.headwear(g, view, dy)
+
+        if view == "down":
+            self.face_front(g, dy, dark)
+        elif view == "side":
+            self.face_side(g, dy, dark)
         else:
-            g.rect(5, y0, 6, 7, t); g.rect(5, y0, 1, 7, ts)
-            if st == "hoodie":
-                g.rect(5, y0, 3, 2, ts)
-            if st == "vest":
-                g.rect(5, y0 + 4, 6, 1, hexc("#d9d7d0")); g.rect(9, y0, 2, 7, self.extra or hexc("#3a3f4b"))
-            if st in ("tux", "uniform"):
-                g.put(10, y0, hexc("#ecebe7"))
-            if st == "coat":
-                g.rect(9, y0, 2, 8, t)
-            if st == "apron":
-                g.rect(8, y0 + 2, 3, 6, self.extra or hexc("#5d5f66"))
-            if arms == "side":
-                ax = (0, 1, -1)[step]
-                g.rect(7 + ax, y0 + 1, 2, 5, ts); g.put(7 + ax, y0 + 6, sk); g.put(8 + ax, y0 + 6, sk)
-        if st == "turtleneck":
-            g.rect(6, y0 - 1, 4, 1, ts)
-        if "headphones" in self.acc and d != "side":
-            g.rect(5, y0, 6, 1, hexc("#5d5f66")); g.put(4, y0, hexc("#e89c54")); g.put(11, y0, hexc("#e89c54"))
-        if "headphones" in self.acc and d == "side":
-            g.rect(7, y0, 3, 1, hexc("#5d5f66")); g.put(9, y0, hexc("#e89c54"))
+            if style != "careca":
+                for y in (12, 13, 14):
+                    g.row(y + dy, 3, 12, dark if y == 14 else hr)
+        self.hair_extras(g, view, dy, hr, light, dark)
 
-    def front(self, g, y0):
-        st, t = self.style, self.top
-        white, gold = hexc("#ecebe7"), hexc("#e9c98a")
-        if st == "tux":
-            g.rect(7, y0, 2, 5, white); g.put(6, y0, gold); g.put(9, y0, gold); g.rect(7, y0, 2, 1, gold)
-            g.put(6, y0 + 1, white); g.put(9, y0 + 1, white)
-        elif st == "hoodie":
-            g.rect(5, y0, 6, 1, shade(t, .7)); g.put(6, y0 + 1, white); g.put(9, y0 + 1, white)
-            g.rect(5, y0 + 4, 6, 2, shade(t, .88))
-        elif st == "vest":
-            inner = self.extra or hexc("#3a3f4b")
-            g.rect(7, y0, 2, 7, inner); g.rect(4, y0 + 4, 3, 1, white); g.rect(9, y0 + 4, 3, 1, white)
-        elif st == "coat":
-            g.rect(7, y0, 2, 7, self.extra or hexc("#3a5d6b")); g.put(6, y0 + 4, shade(t, .7)); g.put(5, y0 + 1, hexc("#8b8a85"))
-        elif st == "uniform":
-            for yy in (1, 3, 5):
-                g.put(7, y0 + yy, gold); g.put(8, y0 + yy, gold)
-            g.rect(4, y0, 8, 1, gold)
-        elif st == "cardigan":
-            g.rect(7, y0, 2, 7, self.extra or hexc("#ecebe7")); g.put(6, y0 + 2, shade(t, .7)); g.put(6, y0 + 4, shade(t, .7))
-        elif st == "turtleneck":
-            g.rect(6, y0, 4, 1, shade(t, .7))
-        elif st == "apron":
-            g.rect(5, y0 + 2, 6, 5, self.extra or hexc("#5d5f66")); g.put(5, y0 + 1, shade(t, .7)); g.put(10, y0 + 1, shade(t, .7))
-        elif st == "shirt":
-            g.rect(7, y0, 2, 1, hexc("#ecebe7")); g.put(7, y0 + 1, self.extra or hexc("#8b8a85"))
+    def face_front(self, g, dy, dark):
+        sk, shade = self.sk, tone(self.sk, .86)
+        bangs = BANGS[self.style]
+        for y in range(9, 16):
+            x0, x1 = FACE.get(y, (4, 11))
+            for x in range(x0, x1 + 1):
+                if y >= bangs[x - 4]:
+                    g.put(x, y + dy, shade if y == bangs[x - 4] else sk)
+        # olhos grandes com brilho, bochechas e boca
+        for x in (5, 9):
+            g.rect(x, 12 + dy, 2, 2, INK)
+            g.put(x, 13 + dy, (250, 246, 238))
+        if self.gender == "f":
+            g.put(4, 11 + dy, INK)
+            g.put(11, 11 + dy, INK)
+        blush = mix(sk, (226, 112, 112), .35)
+        g.put(4, 14 + dy, blush)
+        g.put(11, 14 + dy, blush)
+        g.row(14 + dy, 7, 8, tone(sk, .72))
+        if "óculos" in self.extras:
+            frame = (120, 118, 112)
+            for x in (4, 8):
+                g.row(11 + dy, x, x + 3, frame)
+                g.put(x, 12 + dy, frame)
+                g.put(x + 3, 12 + dy, frame)
+        if "barba" in self.extras:
+            g.row(14 + dy, 4, 11, dark)
+            g.row(15 + dy, 5, 10, dark)
+            g.row(14 + dy, 7, 8, tone(self.sk, .72))
+        if "bigode" in self.extras:
+            g.row(14 + dy, 6, 9, dark)
 
-    def legs(self, g, d, y0, step=0):
-        p, ps, sh = self.pants, shade(self.pants, .75), self.shoes
-        if d in ("down", "up"):
-            l = (0, -1, 0)[step]; r = (0, 0, -1)[step]
-            g.rect(5, y0, 6, 2, p)
-            g.rect(5, y0 + 2, 2, 3 + l, p); g.rect(9, y0 + 2, 2, 3 + r, p)
-            g.put(7, y0 + 1, ps); g.put(8, y0 + 1, ps)
-            g.rect(4, y0 + 5 + l, 3, 2, sh); g.rect(9, y0 + 5 + r, 3, 2, sh)
-        else:
-            if step == 0:
-                g.rect(6, y0, 4, 2, p); g.rect(6, y0 + 2, 2, 3, ps); g.rect(9, y0 + 2, 2, 3, p)
-                g.rect(5, y0 + 5, 3, 2, sh); g.rect(9, y0 + 5, 4, 2, sh)
-            elif step == 1:
-                g.rect(6, y0, 4, 5, p); g.rect(6, y0 + 5, 5, 2, sh)
+    def face_side(self, g, dy, dark):
+        sk = self.sk
+        for y in range(9, 16):
+            first = 8 if y < 11 else 7
+            for x in range(first, 13 if y < 15 else 12):
+                g.put(x, y + dy, sk)
+        g.put(13, 13 + dy, sk)                                   # nariz
+        g.rect(10, 12 + dy, 1, 2, INK)
+        g.put(12, 14 + dy, tone(sk, .72))
+        g.put(8, 14 + dy, mix(sk, (226, 112, 112), .35))
+        if self.style != "careca":
+            g.rect(4, 10 + dy, 4, 5, self.hr)                   # cabelo atrás da orelha
+        g.put(7, 12 + dy, tone(sk, .86))                        # orelha
+        if self.style not in ("careca", "coque", "penteado"):
+            g.row(9 + dy, 8, 12, self.hr)
+            g.put(12, 10 + dy, self.hr)
+        if self.gender == "f":
+            g.put(11, 11 + dy, INK)
+        if "óculos" in self.extras:
+            frame = (120, 118, 112)
+            g.row(11 + dy, 7, 11, frame)
+            g.put(9, 12 + dy, frame)
+            g.put(11, 12 + dy, frame)
+        if "barba" in self.extras:
+            g.rect(8, 14 + dy, 5, 2, dark)
+        if "bigode" in self.extras:
+            g.row(14 + dy, 11, 12, dark)
+
+    def headwear(self, g, view, dy):
+        cap = tone(self.ac, 1.0)
+        if self.style == "boné":
+            for y in range(3, 9):
+                x0, x1 = HEAD.get(y, (2, 13))
+                g.row(y + dy, x0, x1, cap)
+            g.put(7, 5 + dy, tone(cap, 1.4))
+            if view == "down":
+                g.row(9 + dy, 2, 13, tone(cap, .7))
+            elif view == "side":
+                g.row(9 + dy, 9, 14, tone(cap, .7))
+        if self.style == "quepe":
+            g.rect(5, 1 + dy, 6, 3, cap)
+            g.row(3 + dy, 5, 10, (233, 201, 138))
+            if view == "down":
+                g.put(7, 1 + dy, (233, 201, 138))
+        if self.style == "lenço":
+            for y in range(3, 18):
+                x0, x1 = HEAD.get(y, (2, 13))
+                if y >= 16:
+                    x0, x1 = 3, 12
+                g.row(y + dy, x0, x1, cap)
+            g.put(5, 5 + dy, tone(cap, 1.25))
+            g.put(9, 4 + dy, tone(cap, 1.25))
+
+    def hair_extras(self, g, view, dy, hr, light, dark):
+        style = self.style
+        if style == "bagunçado":
+            for x in (4, 7, 10):
+                g.put(x, 2 + dy, hr)
+        if style == "coque":
+            g.rect(6, 0 + dy, 4, 3, hr)
+            g.put(7, 0 + dy, light)
+        if style == "samurai":
+            g.rect(6, 1 + dy, 4, 2, dark)
+        if style == "coques":
+            for x in (1, 11):
+                g.rect(x, 2 + dy, 4, 3, hr)
+                g.put(x + 1, 2 + dy, light)
+        if style == "rabo":
+            if view == "side":
+                g.rect(0, 8 + dy, 3, 7, hr)
+                g.put(1, 15 + dy, hr)
+            elif view == "up":
+                g.rect(6, 15 + dy, 4, 5, hr)
+        length = LONG_DOWN.get(style)
+        if length:
+            for y in range(14, length):
+                if view == "down":
+                    g.row(y + dy, 1, 3, hr if (y + 1) % 3 else dark)
+                    g.row(y + dy, 12, 14, hr if (y + 1) % 3 else dark)
+                elif view == "up":
+                    g.row(y + dy, 2, 13, hr if y % 2 or style != "tranças" else dark)
+                else:
+                    g.row(y + dy, 1, 6, hr if (y + 1) % 3 else dark)
+            if style == "tranças" and view == "down":
+                g.put(2, length + dy, self.ac)
+                g.put(13, length + dy, self.ac)
+
+    # ----- corpo
+    def body(self, g, view, dy, step=0, arms=True):
+        tp, ts = self.tp, tone(self.tp, .8)
+        sk = self.sk
+        lift = (0, -1, 1)[step]
+        if view in ("down", "up"):
+            g.row(16 + dy, 5, 10, ts)
+            g.row(17 + dy, 3, 12, tp)
+            g.rect(4, 18 + dy, 8, 5 if self.skirt else 6, tp)
+            if arms:
+                left, right = max(0, lift), max(0, -lift)
+                g.rect(2, 18 + dy - left, 2, 4, ts)
+                g.rect(12, 18 + dy - right, 2, 4, ts)
+                g.rect(2, 22 + dy - left, 2, 1, sk)
+                g.rect(12, 22 + dy - right, 2, 1, sk)
+            if view == "down":
+                self.front_details(g, dy)
             else:
-                g.rect(6, y0, 4, 2, p); g.rect(5, y0 + 2, 2, 3, p); g.rect(9, y0 + 2, 2, 3, ps)
-                g.rect(4, y0 + 5, 3, 2, sh); g.rect(9, y0 + 5, 4, 2, sh)
+                self.back_details(g, dy)
+        else:
+            g.row(16 + dy, 6, 10, ts)
+            g.rect(5, 17 + dy, 6, 6 if self.skirt else 7, tp)
+            self.side_details(g, dy)
+            if arms:
+                swing = (0, 1, -1)[step]
+                g.rect(7 + swing, 18 + dy, 2, 4, ts)
+                g.rect(7 + swing, 22 + dy, 2, 1, sk)
 
-    # ---------- objetos de leitura ----------
-    def held(self, g, d, x, y, beat):
-        pr = self.prop
-        paper, line, ink = hexc("#ecebe7"), hexc("#8b8a85"), INK
-        if pr == "magnifier":
-            g.rect(x, y, 4, 4, hexc("#9fb7c4")); g.rect(x, y, 4, 1, hexc("#5d5f66")); g.rect(x, y + 3, 4, 1, hexc("#5d5f66"))
-            g.put(x, y + 1, hexc("#5d5f66")); g.put(x + 3, y + 1, hexc("#5d5f66")); g.put(x + 1, y + 1, paper)
-            g.rect(x + 3 + beat, y + 4, 1, 2, hexc("#8a6f55"))
-        elif pr == "tablet":
-            g.rect(x, y, 6, 5, hexc("#1f2230")); g.rect(x + 1, y + 1, 4, 3, hexc("#2e3344"))
-            for i, hh in enumerate((1, 2 + beat, 3)):
-                g.rect(x + 1 + i, y + 4 - hh, 1, hh, hexc("#8cbf9a"))
-        elif pr == "clipboard":
-            g.rect(x, y, 6, 6, hexc("#8a6f55")); g.rect(x + 1, y + 1, 4, 5, paper); g.rect(x + 2, y, 2, 1, hexc("#5d5f66"))
-            g.rect(x + 2, y + 2, 2, 1, line); g.rect(x + 2, y + 4 - beat, 3, 1, line)
-        elif pr == "roll":
-            g.rect(x, y + 1, 7, 3, hexc("#4f7ea3")); g.rect(x, y + 1, 1, 3, hexc("#3a5d7a")); g.rect(x + 2, y + 2, 4, 1, hexc("#cfe0ea"))
+    def front_details(self, g, dy):
+        o, tp, ac = self.outfit, self.tp, self.ac
+        white, gold = (236, 235, 231), (233, 201, 138)
+        if o == "terno":
+            g.rect(7, 17 + dy, 2, 5, white)
+            g.rect(7, 18 + dy, 2, 4, ac)
+            g.put(6, 17 + dy, white)
+            g.put(9, 17 + dy, white)
+        elif o == "fraque":
+            g.rect(7, 17 + dy, 2, 5, white)
+            g.row(17 + dy, 6, 9, gold)
+            g.rect(7, 18 + dy, 2, 1, gold)
+        elif o == "moletom":
+            g.row(16 + dy, 5, 10, tone(tp, .65))
+            g.put(6, 18 + dy, white)
+            g.put(9, 18 + dy, white)
+            g.row(21 + dy, 5, 10, tone(tp, .88))
+        elif o == "suéter":
+            g.row(17 + dy, 6, 9, tone(tp, .78))
+            for x in (5, 8, 10):
+                g.put(x, 20 + dy, tone(tp, 1.25))
+        elif o == "cardigã":
+            g.rect(7, 17 + dy, 2, 6, ac)
+            g.put(6, 19 + dy, tone(tp, .65))
+            g.put(6, 21 + dy, tone(tp, .65))
+        elif o == "colete":
+            g.rect(7, 17 + dy, 2, 6, ac)
+            g.row(20 + dy, 4, 6, (230, 226, 214))
+            g.row(20 + dy, 9, 11, (230, 226, 214))
+        elif o == "jaleco":
+            g.rect(7, 17 + dy, 2, 6, ac)
+            g.put(5, 18 + dy, (139, 138, 133))
+            g.rect(9, 20 + dy, 2, 1, tone(tp, .8))
+        elif o == "uniforme":
+            g.row(17 + dy, 4, 11, gold)
+            for y in (19, 21):
+                g.put(7, y + dy, gold)
+                g.put(8, y + dy, gold)
+        elif o == "avental":
+            g.rect(5, 19 + dy, 6, 5, ac)
+            g.put(5, 18 + dy, ac)
+            g.put(10, 18 + dy, ac)
+        elif o == "gola alta":
+            g.row(16 + dy, 6, 9, tone(tp, .7))
+        elif o == "jaqueta":
+            g.rect(7, 17 + dy, 2, 6, ac)
+            g.put(5, 19 + dy, tone(tp, 1.25))
+            g.put(10, 19 + dy, tone(tp, 1.25))
+        elif o == "macacão":
+            g.rect(5, 19 + dy, 6, 4, self.bt)
+            g.rect(5, 17 + dy, 1, 2, self.bt)
+            g.rect(10, 17 + dy, 1, 2, self.bt)
+            g.put(5, 19 + dy, (233, 201, 138))
+            g.put(10, 19 + dy, (233, 201, 138))
+        elif o == "camiseta":
+            g.row(17 + dy, 6, 9, tone(tp, .82))
+        elif o == "camisa":
+            g.rect(7, 17 + dy, 2, 6, tone(tp, .85))
+            g.row(17 + dy, 6, 9, white)
+        if "fone" in self.extras:
+            g.row(16 + dy, 5, 10, (93, 95, 102))
+            g.put(4, 16 + dy, (232, 156, 84))
+            g.put(11, 16 + dy, (232, 156, 84))
+        if "crachá" in self.extras:
+            g.rect(9, 19 + dy, 2, 2, (236, 235, 231))
+
+    def back_details(self, g, dy):
+        if self.outfit == "moletom":
+            g.rect(5, 16 + dy, 6, 3, tone(self.tp, .7))
+        if self.outfit in ("colete", "macacão"):
+            g.row(20 + dy, 4, 11, (230, 226, 214) if self.outfit == "colete" else self.bt)
+        if self.outfit == "avental":
+            g.put(7, 20 + dy, self.ac)
+            g.put(8, 20 + dy, self.ac)
+
+    def side_details(self, g, dy):
+        o, ac = self.outfit, self.ac
+        if o in ("terno", "fraque", "camisa", "uniforme"):
+            g.put(10, 17 + dy, (236, 235, 231) if o != "uniforme" else (233, 201, 138))
+        if o in ("jaleco", "cardigã", "jaqueta", "colete"):
+            g.rect(10, 17 + dy, 1, 6, ac)
+        if o == "avental":
+            g.rect(9, 19 + dy, 2, 5, ac)
+        if o == "moletom":
+            g.rect(5, 16 + dy, 3, 3, tone(self.tp, .7))
+
+    def legs(self, g, view, dy, step=0):
+        bt, bs, sh, sk = self.bt, tone(self.bt, .76), self.sh, self.sk
+        if self.skirt:
+            if view in ("down", "up"):
+                g.row(23 + dy, 4, 11, bt)
+                g.row(24 + dy, 3, 12, bt)
+                g.row(25 + dy, 3, 12, bs)
+                l, r = (0, -1, 0)[step], (0, 0, -1)[step]
+                g.rect(5, 26 + dy, 2, 2 + l, sk)
+                g.rect(9, 26 + dy, 2, 2 + r, sk)
+                g.rect(4, 28 + dy + l, 3, 2, sh)
+                g.rect(9, 28 + dy + r, 3, 2, sh)
+            else:
+                g.rect(5, 23 + dy, 6, 2, bt)
+                g.rect(4, 25 + dy, 8, 1, bs)
+                self.side_feet(g, dy, step, sk)
+            return
+        if view in ("down", "up"):
+            l, r = (0, -1, 0)[step], (0, 0, -1)[step]
+            g.row(24 + dy, 4, 11, bt)
+            g.rect(4, 25 + dy, 3, 3 + l, bt)
+            g.rect(9, 25 + dy, 3, 3 + r, bt)
+            g.put(7, 24 + dy, bs)
+            g.put(8, 24 + dy, bs)
+            g.rect(4, 28 + dy + l, 3, 2, sh)
+            g.rect(9, 28 + dy + r, 3, 2, sh)
+        else:
+            g.rect(6, 24 + dy, 4, 1, bt)
+            self.side_feet(g, dy, step, bt)
+
+    def side_feet(self, g, dy, step, leg):
+        back, sh = tone(leg, .8), self.sh
+        if step == 1:
+            g.rect(6, 25 + dy, 4, 3, leg)
+            g.rect(6, 28 + dy, 5, 2, sh)
+        else:
+            front, rear = (9, 5) if step == 0 else (5, 9)
+            g.rect(rear, 25 + dy, 2, 3, back)
+            g.rect(front, 25 + dy, 2, 3, leg)
+            g.rect(rear - 1, 28 + dy, 3, 2, tone(sh, .85))
+            g.rect(front, 28 + dy, 3, 2, sh)
+
+    # ----- objetos lidos sentado
+    def held(self, g, x, y, beat):
+        paper, line = (236, 235, 231), (139, 138, 133)
+        kind = self.prop
+        if kind == "lupa":
+            g.rect(x, y, 5, 5, (159, 183, 196))
+            for i in range(5):
+                g.put(x + i, y, (93, 95, 102)); g.put(x + i, y + 4, (93, 95, 102))
+                g.put(x, y + i, (93, 95, 102)); g.put(x + 4, y + i, (93, 95, 102))
+            g.put(x + 1, y + 1, paper)
+            g.rect(x + 4, y + 5 - beat, 1, 2, (138, 111, 85))
+        elif kind == "tablet":
+            g.rect(x, y, 6, 5, (31, 34, 48))
+            for i, h in enumerate((1, 2 + beat, 3)):
+                g.rect(x + 1 + i, y + 4 - h, 1, h, (140, 191, 154))
+        elif kind == "prancheta":
+            g.rect(x, y, 6, 6, (138, 111, 85))
+            g.rect(x + 1, y + 1, 4, 5, paper)
+            g.row(y, x + 2, x + 3, (93, 95, 102))
+            g.row(y + 2, x + 2, x + 3, line)
+            g.row(y + 4 - beat, x + 2, x + 4, line)
+        elif kind == "planta":
+            g.rect(x, y + 1, 7, 3, (79, 126, 163))
+            g.rect(x, y + 1, 1, 3, (58, 93, 122))
+            g.row(y + 2, x + 2, x + 5, (207, 224, 234))
             g.put(x + 4 + beat, y + 2, paper)
-        elif pr == "baton":
-            g.rect(x, y + 2, 6, 4, hexc("#1f2230")); g.rect(x + 1, y + 3, 4, 2, paper)
+        elif kind == "batuta":
+            g.rect(x, y + 2, 6, 4, (31, 34, 48))
+            g.rect(x + 1, y + 3, 4, 2, paper)
             g.rect(x + 5, y - 1 + beat, 1, 3, paper)
-        elif pr == "mug":
-            g.rect(x + 1, y + 2, 4, 4, paper); g.put(x + 5, y + 3, paper); g.rect(x + 1, y + 2, 4, 1, hexc("#8a6f55"))
-            g.put(x + 2, y + beat, hexc("#ecebe7", 160))
+        elif kind == "caneca":
+            g.rect(x + 1, y + 2, 4, 4, paper)
+            g.put(x + 5, y + 3, paper)
+            g.row(y + 2, x + 1, x + 4, (138, 111, 85))
+        elif kind == "notebook":
+            g.rect(x, y + 1, 6, 4, (93, 95, 102))
+            g.rect(x + 1, y + 2, 4, 2, (140, 191, 210) if beat else (110, 160, 190))
         else:
-            g.rect(x, y, 6, 6, paper); g.rect(x + 1, y + 1 + beat, 4, 1, line); g.rect(x + 1, y + 3, 3, 1, line)
+            g.rect(x, y, 6, 6, paper)
+            g.row(y + 1 + beat, x + 1, x + 4, line)
+            g.row(y + 3, x + 1, x + 3, line)
 
-    # ---------- quadros ----------
-    def frame(self, d, f):
-        g = Grid()
-        side = d in ("right", "left")
-        dd = "side" if side else d
-        if f <= 2:  # andando (1 = parado)
-            step = (1, 0, 2)[f]
-            bob = 0 if f == 1 else -1
-            self.legs(g, dd, 23, step if f != 1 else 0)
-            self.torso(g, dd, 16, "side", step if f != 1 else 0)
-            self.head(g, dd, 5)
-            if bob:
-                g = g.shift(bob)
-        else:  # sentado
+    # ----- quadros
+    def frame(self, direction, f):
+        g = Canvas()
+        view = "side" if direction in ("right", "left") else direction
+        if f <= 2:
+            step = 0 if f == 1 else (1 if f == 0 else 2)
+            self.legs(g, view, 0, step)
+            self.body(g, view, 0, step)
+            self.head(g, view, 0)
+            if f != 1:
+                g = g.moved(-1)
+        else:
             beat = f % 2
-            if dd == "down":
-                y = 10
-                g.rect(4, 27, 8, 2, self.pants); g.rect(4, 29, 3, 2, self.shoes); g.rect(9, 29, 3, 2, self.shoes)
-                self.torso(g, "down", y + 11, "none")
-                self.head(g, "down", y)
+            sk, sleeve = self.sk, tone(self.tp, .8)
+            if view == "down":
+                dy = 4
+                g.rect(4, 28, 8, 2, self.bt)
+                g.rect(4, 30, 3, 2, self.sh)
+                g.rect(9, 30, 3, 2, self.sh)
+                self.body(g, "down", dy, arms=False)
+                self.head(g, "down", dy)
                 if f in (3, 4):
-                    g.rect(3, 24 + beat, 2, 2, self.skin); g.rect(11, 25 - beat, 2, 2, self.skin)
+                    g.rect(2, 22 + beat, 2, 3, sleeve); g.rect(2, 25 + beat, 2, 1, sk)
+                    g.rect(12, 23 - beat, 2, 3, sleeve); g.rect(12, 26 - beat, 2, 1, sk)
                 elif f in (5, 6):
-                    self.held(g, "down", 5, 22, f - 5)
-                    g.put(4, 26, self.skin); g.put(11, 26, self.skin)
+                    g.rect(2, 22, 2, 4, sleeve); g.rect(12, 22, 2, 4, sleeve)
+                    self.held(g, 5, 22, beat)
+                    g.put(4, 25, sk); g.put(11, 25, sk)
                 else:
-                    g.put(3, 25, self.skin); g.put(12, 25, self.skin)
-            elif dd == "up":
-                self.torso(g, "up", 16, "none")
-                g.rect(4, 23, 8, 2, self.pants)
-                self.head(g, "up", 5)
+                    g.rect(2, 22, 2, 4, sleeve); g.rect(12, 22, 2, 4, sleeve)
+                    g.put(2, 26, sk); g.put(13, 26, sk)
+            elif view == "up":
+                self.body(g, "up", 0, arms=False)
+                g.row(23, 4, 11, self.tp)
+                g.row(24, 4, 11, self.bt)
+                self.head(g, "up", 0)
                 if f in (3, 4):
-                    g.rect(2, 18 + beat, 2, 3, shade(self.top, .78)); g.rect(12, 19 - beat, 2, 3, shade(self.top, .78))
+                    g.rect(1, 18 + beat, 2, 3, sleeve)
+                    g.rect(13, 19 - beat, 2, 3, sleeve)
                 else:
-                    g.rect(3, 18, 1, 5, shade(self.top, .78)); g.rect(12, 18, 1, 5, shade(self.top, .78))
+                    g.rect(2, 18, 2, 5, sleeve)
+                    g.rect(12, 18, 2, 5, sleeve)
             else:
-                y = 8
-                self.torso(g, "side", y + 11, "none")
-                g.rect(5, 26, 7, 2, self.pants); g.rect(10, 28, 2, 1, self.pants); g.rect(10, 29, 4, 1, self.shoes)
-                self.head(g, "side", y)
+                dy = 3
+                self.body(g, "side", dy, arms=False)
+                g.rect(5, 26, 8, 2, self.bt if not self.skirt else self.bt)
+                g.rect(11, 28, 2, 2, self.bt if not self.skirt else sk)
+                g.rect(11, 30, 4, 1, self.sh)
+                self.head(g, "side", dy)
                 if f in (3, 4):
-                    g.rect(8, 22, 4, 2, shade(self.top, .78)); g.put(12, 22 + beat, self.skin)
+                    g.rect(8, 21, 4, 2, sleeve)
+                    g.put(12, 21 + beat, sk)
                 elif f in (5, 6):
-                    self.held(g, "side", 10, 17, f - 5); g.put(9, 22, self.skin)
+                    self.held(g, 10, 16, beat)
+                    g.rect(8, 21, 2, 2, sleeve)
+                    g.put(10, 21, sk)
                 else:
-                    g.rect(7, 21, 2, 4, shade(self.top, .78)); g.put(8, 25, self.skin)
-        if d == "left":
-            g = g.mirror()
+                    g.rect(7, 20, 2, 4, sleeve)
+                    g.put(8, 24, sk)
+        if direction == "left":
+            g = g.mirrored()
         return g.image()
 
 
-# 15 personagens. Índices fixos de função (ver paletteFor no office_canvas.js):
-# 0 Maestro, 2 Planejador, 3 Analista, 5 Arquiteto, 6 Barista, 7 Dev, 9 DevOps, 11 QA, 12 Recepção.
+# Índices fixos usados pelo código: 0 Maestro, 2 Planejamento, 3 Análise, 5 Arquitetura, 6 Cafeteria,
+# 7 Desenvolvimento, 9 DevOps, 11 Qualidade, 12 Recepção. Variações por função em ROLE_CAST (office_canvas.js).
 CAST = [
-    Char(1, "#b9b6ae", "slick", "#16171c", "tux", "#16171c", "#0d0e10", acc=(), prop="baton"),            # 0 Maestro
-    Char(0, "#7a4a2c", "short", "#5b6b7d", "shirt", "#3b3f4a", extra="#8b8a85"),                        # 1 equipe
-    Char(2, "#2b1d16", "ponytail", "#a98552", "cardigan", "#3b3f4a", extra="#ecebe7", prop="clipboard"),  # 2 Planejador
-    Char(3, "#1f1813", "curly", "#4f6f73", "turtleneck", "#2e3344", acc=("glasses",), prop="tablet"),     # 3 Analista
-    Char(4, "#141210", "short", "#7d5b69", "shirt", "#2e3344", acc=("beard",), extra="#d9d7d0"),          # 4 equipe
-    Char(1, "#cfcac0", "bun", "#1f2026", "turtleneck", "#4a4d57", acc=("glasses",), prop="roll"),         # 5 Arquiteto
-    Char(2, "#3a2418", "long", "#d9d7d0", "apron", "#3b3f4a", extra="#6e5a48", prop="mug"),               # 6 Barista
-    Char(0, "#5c3a24", "short", "#3a3f4b", "hoodie", "#2a2d36", acc=("headphones",)),                     # 7 Dev
-    Char(3, "#e0c27a", "long", "#6d7f63", "shirt", "#3b3f4a", extra="#ecebe7"),                           # 8 equipe
-    Char(2, "#24170f", "cap", "#c07a3a", "vest", "#2a2d36", extra="#3a3f4b"),                             # 9 DevOps
-    Char(1, "#8a4b2a", "curly", "#4b5d86", "cardigan", "#2e3344", extra="#d9d7d0"),                       # 10 equipe
-    Char(0, "#4a3020", "short", "#e6e4df", "coat", "#3b3f4a", acc=("glasses",), extra="#3a5d6b", prop="magnifier"),  # 11 QA
-    Char(3, "#18120e", "bellhop", "#6b2f35", "uniform", "#1f2026", extra="#6b2f35", prop="clipboard"),   # 12 Recepção
-    Char(4, "#0f0d0c", "bald", "#3f5a4f", "shirt", "#2e3344", acc=("beard",), extra="#d9d7d0"),           # 13 equipe
-    Char(0, "#a5452f", "bun", "#8a6f55", "turtleneck", "#3b3f4a"),                                       # 14 equipe
+    Person("Maestro", "rosada", "#b9b6ae", "penteado", "#1b1c22", "fraque", "#1b1c22", "#0f0f12", prop="batuta", extras=("bigode",)),
+    Person("Ana", "clara", "#6b4129", "chanel", "#4b5d86", "terno", "#2e3344", accent="#c8c3b8", skirt=True, gender="f", prop="notebook"),
+    Person("Planejadora", "morena", "#2b1d16", "rabo", "#b8904f", "cardigã", "#3b3f4a", accent="#ecebe7", gender="f", prop="prancheta"),
+    Person("Analista", "escura", "#1d1612", "black", "#4f7377", "suéter", "#2e3344", extras=("óculos",), prop="tablet"),
+    Person("Bruno", "media", "#3a2619", "curto", "#8c4a4f", "camisa", "#2e3344", extras=("barba",)),
+    Person("Arquiteta", "rosada", "#d8d2c6", "coque", "#202128", "gola alta", "#4a4d57", extras=("óculos",), gender="f", prop="planta"),
+    Person("Barista", "media", "#4a2a1a", "longo", "#d9d7d0", "avental", "#3b3f4a", accent="#6e5a48", skirt=True, gender="f", prop="caneca"),
+    Person("Dev", "clara", "#6b4a2c", "bagunçado", "#3c414d", "moletom", "#2a2d36", extras=("fone",), prop="notebook"),
+    Person("Dev", "rosada", "#17141a", "longo", "#5d5470", "moletom", "#2a2d36", extras=("fone",), gender="f", prop="notebook"),
+    Person("DevOps", "morena", "#24170f", "boné", "#3a3f4b", "colete", "#2a2d36", accent="#c27c3a"),
+    Person("DevOps", "retinta", "#141012", "tranças", "#3a3f4b", "colete", "#2a2d36", accent="#c27c3a", gender="f"),
+    Person("Qualidade", "clara", "#a6492f", "joãozinho", "#e9e7e2", "jaleco", "#3b3f4a", accent="#3a5d6b", extras=("óculos",), gender="f", prop="lupa"),
+    Person("Carregador", "escura", "#18120e", "quepe", "#6e3036", "uniforme", "#1f2026", accent="#6e3036", prop="prancheta"),
+    Person("Recepcionista", "clara", "#2e2018", "coque", "#6e3036", "uniforme", "#1f2026", skirt=True, gender="f", prop="prancheta"),
+    Person("Hugo", "retinta", "#0f0d0c", "careca", "#3f5a4f", "camisa", "#2e3344", extras=("barba",)),
+    Person("Nina", "escura", "#1b1410", "black", "#b8904f", "camiseta", "#5d4636", skirt=True, gender="f"),
+    Person("Seu Jorge", "media", "#cfcac0", "penteado", "#5f6b55", "suéter", "#3b3f4a", extras=("óculos", "bigode")),
+    Person("Lia", "clara", "#b88a9c", "joãozinho", "#4f6f8f", "jaqueta", "#2e3344", accent="#2e3f55", gender="f"),
+    Person("Caio", "rosada", "#d9b86a", "repartido", "#f0eee8", "terno", "#2e3344", accent="#3d5a80"),
+    Person("Samira", "morena", "#000000", "lenço", "#7d5b69", "cardigã", "#2e3344", accent="#4f7a78", gender="f"),
+    Person("Kenji", "rosada", "#15121a", "samurai", "#6d7f63", "camiseta", "#3b3f4a"),
+    Person("Dona Célia", "rosada", "#e8e4dc", "chanel", "#8a5a6a", "cardigã", "#3b3f4a", accent="#d9d7d0", skirt=True, gender="f", extras=("óculos",)),
+    Person("Malik", "retinta", "#1c1410", "dreads", "#4b5d86", "moletom", "#2a2d36"),
+    Person("Bia", "clara", "#3b2516", "coques", "#d8a7a0", "macacão", "#4f6f8f", gender="f"),
 ]
 
-if __name__ == "__main__":
-    # Uso: py -3 gen_cast.py <pasta art> [outra pasta art]. Grava cast.png e os retratos guest0..14.png.
-    from pathlib import Path
+
+def build():
     atlas = Image.new("RGBA", (8 * W, 4 * H * len(CAST)))
-    for i, ch in enumerate(CAST):
-        for r, d in enumerate(("down", "up", "right", "left")):
+    for i, person in enumerate(CAST):
+        for r, direction in enumerate(DIRECTIONS):
             for f in range(8):
-                atlas.alpha_composite(ch.frame(d, f), (f * W, (4 * i + r) * H))
+                atlas.alpha_composite(person.frame(direction, f), (f * W, (4 * i + r) * H))
+    return atlas
+
+
+if __name__ == "__main__":
+    atlas = build()
+    names = [p.name for p in CAST]
     for folder in map(Path, sys.argv[1:] or ["."]):
         atlas.save(folder / "cast.png")
         for i in range(len(CAST)):
-            atlas.crop((W, 4 * i * H, 2 * W, 4 * i * H + H)).crop((1, 2, 15, 31)).save(folder / f"guest{i}.png")
-        print("ok", folder, atlas.size)
+            atlas.crop((W, 4 * i * H, 2 * W, 4 * i * H + H)).crop((1, 1, 15, 31)).save(folder / f"guest{i}.png")
+        (folder / "cast.json").write_text(json.dumps(names, ensure_ascii=False), encoding="utf-8")
+        print("ok", folder, atlas.size, len(CAST))

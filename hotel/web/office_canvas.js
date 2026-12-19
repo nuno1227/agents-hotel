@@ -3,6 +3,14 @@
 import {world,amenities,palettes} from "./life.js";
 import {trim,venue,sprite} from "./village.js";
 import {needsReview} from "./delivery.js";
+
+// Índices em art/cast.png (gerado por hotel/arte/gen_cast.py). A primeira figura de cada função é a
+// padrão; as outras entram quando mais de um especialista trabalha no mesmo andar.
+const ROLE_CAST = {
+  lobby: [12, 13], planejador: [2], analista: [3], arquiteto: [5],
+  engenheiro: [7, 8], devops: [9, 10], revisor: [11],
+};
+const EXTRA_CAST = [1, 4, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 const TOWER_W = 164;
 const TOWER_H = 348;
 const FLOOR_TOP = 29;
@@ -279,6 +287,11 @@ export class OfficeCanvas {
     return cast?.complete && cast.naturalWidth ? cast : this.imgs.motion;
   }
 
+  // Quantas figuras o atlas tem (4 linhas de 32 px cada); o atlas reserva tem 15.
+  get castSize() {
+    return Math.max(1, Math.floor(this.atlas.naturalHeight / 128) || 15);
+  }
+
   // Recebe todas as execuções (inclusive as encerradas). Quando uma execução que estava ativa termina:
   // todos os testes passando = fogos no telhado; algum teste falhando = Qualidade pisca por 2 minutos.
   noteRuns(runs) {
@@ -434,14 +447,21 @@ export class OfficeCanvas {
   paletteFor(role) {
     if (role==="maestro") return this.chefeCast;
     const chosen=window.hotelProfiles?.[role]?.palette;
-    if (Number.isInteger(chosen) && chosen>=0 && chosen<15) return chosen;
-    const defaults={lobby:12,analista:3,engenheiro:7,planejador:2,revisor:11,devops:9,arquiteto:5};
-    return defaults[role] ?? hashId(role)%15;
+    if (Number.isInteger(chosen) && chosen>=0 && chosen<this.castSize) return chosen;
+    return ROLE_CAST[role]?.[0] ?? hashId(role)%this.castSize;
+  }
+
+  // Quem trabalha junto no mesmo andar: primeiro as variações da função, depois figuras avulsas.
+  castFor(role, slot) {
+    const first = this.paletteFor(role);
+    if (!slot) return first;
+    const options = [first, ...(ROLE_CAST[role] || []).filter(i => i !== first), ...EXTRA_CAST];
+    return options[slot % options.length] % this.castSize;
   }
 
   cycleChefeCast() {
     this._wake();
-    this.chefeCast = (this.chefeCast + 1) % 15;
+    this.chefeCast = (this.chefeCast + 1) % this.castSize;
     const chefe = this.sessions[0];
     if (chefe) this.cast.set(chefe.id, this.chefeCast);
     return this.chefeCast;
@@ -462,7 +482,7 @@ export class OfficeCanvas {
       const worker=person.status==="trabalhando";
       const slot=worker ? counts.get(role)||0 : 0;
       if(worker) counts.set(role,slot+1);
-      this.cast.set(person.id,(this.paletteFor(role)+slot)%15);
+      this.cast.set(person.id,this.castFor(role,slot));
     }
     this._syncActors();
   }
@@ -1692,7 +1712,7 @@ export class OfficeCanvas {
     const n = this.queueCount || 0;
     for (let k = 0; k < n; k++) {
       const x = tx + (54 - k * 12) * s, y = ground + 6 * s;
-      const idx = [1, 4, 8, 10, 13][k];
+      const idx = EXTRA_CAST[(k * 3) % EXTRA_CAST.length] % this.castSize;
       const idle = this.still ? 1 : [1, 1, 1, 0][Math.floor(this.elapsed * 0.7 + k * 1.3) % 4];
       sprite(ctx, this.atlas, idx, x, y, RIGHT, idle, a);
       ctx.fillStyle = ["#8a6f55", "#4b5d86", "#6b2f35", "#3f5a4f", "#5d5f66"][k];

@@ -45,7 +45,7 @@ export function roster(state,now){
     const gathered=meeting?.live&&["__meeting__","__round__"].includes(meeting.run.team)&&meeting.roles.includes(id)&&!assigned.has(id);
     const away=occupancy[place]<4&&!working&&!gathered&&id!=="maestro"&&((Math.floor(now/15000)+i*2)%7<2);
     if(away)occupancy[place]++;
-    return {id,name,trait,habit,idx:profile?.palette??n%15,room:gathered?"meeting":away?place:id,
+    return {id,name,trait,habit,idx:profile?.palette??n%24,room:gathered?"meeting":away?place:id,
       action:gathered?"Em reunião":working?"Trabalhando":away?habit:"Disponível"};
   });
 }

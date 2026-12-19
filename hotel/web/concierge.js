@@ -33,7 +33,7 @@ export function configureHotel(api,state,poll){
  <div class="pairs"><select aria-label="Andar" id="floor"></select><button id="expand">+ Novo andar</button></div>
  <label id="job">Especialidade<select id="role"></select></label></div>
  <div class="hotel-group">
- <div class="pairs"><label>Nome<input id="person" maxlength="28" placeholder="Nome do personagem"></label><label>Aparência<select id="avatar"></select></label></div>
+ <div class="pairs"><label>Nome<input id="person" maxlength="28" placeholder="Nome do personagem"></label><label>Aparência<span class="avatar-pick"><img id="avatar-face" alt="" width="28" height="60"><select id="avatar"></select></span></label></div>
  <label>Rotina nas pausas<select id="habit"><option value="">Automática</option><option value="Leitor">Leitor · Livros</option><option value="Barista">Barista · Café</option><option value="Sociável">Sociável · Conversa</option><option value="Tranquilo">Tranquilo · Descanso</option></select></label>
  <label>Personalidade<input id="style" maxlength="400" placeholder="Ex. Explique sem jargão"></label></div>
  <p>Entre novamente na sala para ver a nova aparência. Com a memória ativa, o especialista lembra até seis pedidos diretos por projeto.</p>
@@ -56,7 +56,19 @@ export function configureHotel(api,state,poll){
    const label=document.createElement("label"); label.textContent=title
    const sel=document.createElement("select");sel.id=id;label.append(sel);el("tiers").append(label)
  }
- for(let i=0;i<6;i++)el("avatar").add(new Option("Personagem "+(i+1),i))
+ // Aparência: "Automática" deixa o Hotel escolher pela função; as demais vêm do elenco (art/cast.json).
+ el("avatar").add(new Option("Automática",""))
+ fetch(new URL("art/cast.json",import.meta.url)).then(r=>r.json()).catch(()=>[]).then(names=>{
+   names.forEach((name,i)=>el("avatar").add(new Option(`${name} · ${i+1}`,i)))
+   if(active)el("avatar").value=cfg.profiles[active]?.palette??""
+   face()
+ })
+ const face=()=>{
+   const i=el("avatar").value
+   el("avatar-face").hidden=i===""
+   if(i!=="")el("avatar-face").src=new URL(`art/guest${i}.png`,import.meta.url)
+ }
+ el("avatar").onchange=face
  let cfg,active
  function options(){
    const ids=cfg.models.filter(m=>!el("source").value||m.startsWith(el("source").value+"/"))
@@ -68,7 +80,7 @@ export function configureHotel(api,state,poll){
    el("tiers").style.display=el("smart").checked?"grid":"none"
  }
  function remember(){
-   if(active)cfg.profiles[active]={name:el("person").value,style:el("style").value,habit:el("habit").value,role:el("role").value,palette:Number(el("avatar").value)}
+   if(active)cfg.profiles[active]={name:el("person").value,style:el("style").value,habit:el("habit").value,role:el("role").value,...(el("avatar").value===""?{}:{palette:Number(el("avatar").value)})}
  }
  function show(){
    active=el("floor").value
@@ -76,7 +88,8 @@ export function configureHotel(api,state,poll){
    el("habit").value=profile.habit||""
    el("person").value=profile.name||""
    el("style").value=profile.style||""
-   el("avatar").value=profile.palette??0
+   el("avatar").value=profile.palette??""
+   face()
    el("job").hidden=!active.startsWith("extra-")
    el("role").value=profile.role||"analista"
    el("expand").disabled=el("floor").length>=12

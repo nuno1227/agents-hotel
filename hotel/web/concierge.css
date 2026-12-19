@@ -177,3 +177,9 @@ html[data-hotel-kit] #btn-source-project {background:var(--surface-2);border-col
 #hotel-settings #connect {margin-top:8px;background:var(--selected)}
 #model-origin:not([hidden]) {font:500 12px "Segoe UI",sans-serif;color:var(--muted);padding-inline:6px;white-space:nowrap}
 @media(max-width:800px){#model-origin:not([hidden]){font-size:11px;padding-inline:2px}}
+
+/* Retrato ao lado da escolha de aparência */
+#hotel-settings .avatar-pick { display:flex; align-items:center; gap:10px; }
+#hotel-settings .avatar-pick select { flex:1; min-width:0; }
+#hotel-settings #avatar-face { width:28px; height:60px; image-rendering:pixelated; flex:none;
+  background:var(--hotel-ink-2, #1f2230); border-radius:8px; padding:4px 6px; box-sizing:content-box; }

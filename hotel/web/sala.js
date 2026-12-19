@@ -37,7 +37,7 @@ awayNotice.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(
 // Personagens próprios do Hotel (art/cast.png, o mesmo atlas do prédio). A sala aceita figuras extras
 // depois dos seus perfis-base, no mesmo formato: 8 quadros de 16x32 para baixo, cima e direita.
 const castURL=new URL("art/cast.png",document.currentScript?.src||location.href).href;
-let baseProfiles=null, castSent=false;
+let baseProfiles=null, castSent=false, castCount=15;
 const castSprites=new Promise(resolve=>{
   const image=new Image();
   image.onload=()=>{
@@ -80,13 +80,14 @@ window.addEventListener("message",event=>{
     castSprites.then(people=>{
       if(!people||!baseProfiles)return;
       castSent=true;
+      castCount=people.length;
       window.dispatchEvent(new MessageEvent("message",{data:{type:"characterSpritesLoaded",characters:people,hotelCast:true},source:window,origin:location.origin}));
     });
   }
   if(type!=="agentCreated"||!arrivals.length)return;
   const {palette}=arrivals.shift();
   if(castSent){
-    event.data.palette=baseProfiles+palette%15;
+    event.data.palette=baseProfiles+palette%castCount;
     event.data.repeat=0;
   }else{
     event.data.palette=palette%6;

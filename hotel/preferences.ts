@@ -104,7 +104,7 @@ export function preferences(dir:string){
     for(const [id,p] of Object.entries(body.profiles||{}) as [string,any][]){
       if(!Object.hasOwn(FLOORS,id)&&id!=="lobby"&&(!/^extra-[a-z0-9-]{1,32}$/.test(id)||++count>4))throw Error("Andar inválido")
       profiles[id]={name:String(p.name||"").trim().slice(0,28),style:String(p.style||"").trim().slice(0,400),
-        habit:["Leitor","Barista","Sociável","Tranquilo"].includes(p.habit)?p.habit:"",role:SPECIALISTS.includes(p.role)?p.role:"analista",palette:Math.max(0,Math.min(5,Number(p.palette)|0))}
+        habit:["Leitor","Barista","Sociável","Tranquilo"].includes(p.habit)?p.habit:"",role:SPECIALISTS.includes(p.role)?p.role:"analista",...(Number.isInteger(p.palette)?{palette:Math.max(0,Math.min(23,p.palette))}:{})}
     }
     const next={profiles,provider,tiers,smart:!!body.smart,learning:body.learning!==false}
     writeFileSync(file+".tmp",JSON.stringify(next));renameSync(file+".tmp",file);config=next
