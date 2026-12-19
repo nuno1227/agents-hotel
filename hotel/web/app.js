@@ -9,6 +9,7 @@ import { setupHealth } from "./health.js"
 import { setupDistrict } from "./district.js"
 import { OfficeCanvas } from "./office_canvas.js"
 import { sfx } from "./sfx.js"
+import { notifyRuns } from "./notify.js"
 
 const $ = (id) => document.getElementById(id)
 
@@ -2509,6 +2510,7 @@ function applyState(next) {
   office.setRun(activeRun)
   office.setQueue((state.queue || []).filter((item) => !item.scheduledAt).length)
   office.noteRuns(state.graph_runs || [])
+  notifyRuns(state.graph_runs || [])
   district.sync(state)
   if (
     state.director?.latest &&

@@ -1,5 +1,10 @@
 # Novidades do Agents Hotel
 
+## Em preparo
+
+- Aviso do Windows quando uma tarefa termina, falha ou pede sua aprovação, só se você não estiver olhando o hotel. A permissão é pedida no primeiro clique.
+- Cabelo escuro ganhou um contorno suave e não some mais em fundo escuro.
+
 ## 2.3.0
 
 - Personagens repaginados, mais fofos: olhos grandes com brilho, bochechas e contorno suave. O elenco passou de 15 para 24 figuras, com homens e mulheres de vários tons de pele, cabelos (black, tranças, coque, dreads, lenço, careca e outros) e roupas.

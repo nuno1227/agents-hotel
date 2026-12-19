@@ -39,6 +39,13 @@ def mix(a, b, t):
     return tuple(int(x + (y - x) * t) for x, y in zip(a, b))
 
 
+def rim(color, y):
+    """Contorno: escurece a cor vizinha; em cabelo muito escuro, clareia para não sumir no fundo."""
+    if max(color) < 70 and y < 20:
+        return mix(color, (112, 108, 124), .55)
+    return mix(color, INK, .72)
+
+
 class Canvas:
     """Grade de 16x32 com contorno automático na cor escurecida do vizinho (como no Pixel Agents)."""
 
@@ -83,7 +90,7 @@ class Canvas:
                 near = [self.px.get((x + dx, y + dy)) for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0))]
                 near = [c for c in near if c]
                 if near:
-                    im.putpixel((x, y), mix(near[0], INK, .72) + (255,))
+                    im.putpixel((x, y), rim(near[0], y) + (255,))
         return im
 
 
