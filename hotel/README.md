@@ -54,7 +54,7 @@ No modo automático, a seleção considera a tarefa e o histórico disponível. 
 2. No **Prédio**, escreva o pedido. **Shift+Enter** insere uma linha e **Enter** envia. Para explorar antes de editar, use uma das sugestões iniciais do elevador. Elas preenchem um pedido em **Só analisar** e esperam sua confirmação.
 3. Confira equipe, modelo e modo de edição. **Ajustes** reúne aprovações, limites e agendamento. **Iniciar** envia o pedido.
 4. Use **Painel** para ver a conversa, a prévia e os arquivos. Em **Tarefas**, filtre pedidos e leia o resultado de cada etapa.
-5. Use **Equipes** para montar um fluxo, **Atividade** para consultar consumo e **Cérebro** para revisar a memória. No prédio, **Diretor** reúne fila e entregas. **Maestro** permite orientar uma execução em andamento.
+5. Use **Atividade** para consultar consumo e **Cérebro** para revisar a memória. No prédio, **Diretor** reúne fila e entregas. **Maestro** permite orientar uma execução em andamento.
 
 A janela independente pode ficar minimizada. Encerrar o serviço interrompe o trabalho em andamento.
 
