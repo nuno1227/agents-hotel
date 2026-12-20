@@ -12,13 +12,17 @@ export function trim(c, hotel, x, y, scale, count) {
   c.translate(x, y)
   c.scale(scale, scale)
   const p = pixels(c)
+  // A fachada Nanquim já traz pilastras e cornijas na própria imagem (art déco).
+  const deco = !hotel.facade || hotel.facade === "ink"
   for (let i = 0; i < count; i++) {
     const top = 29 + i * 34
     for (const a of [25, 136]) {
-      p(dark, a, top, 3, 34)
-      p(mid, a, top, 2, 31)
-      p(light, a, top, 1, 30)
-      p(white, a - 1, top, 5, 2)
+      if (!deco) {
+        p(dark, a, top, 3, 34)
+        p(mid, a, top, 2, 31)
+        p(light, a, top, 1, 30)
+        p(white, a - 1, top, 5, 2)
+      }
       if (hotel.decor === "ivy" || hotel.decor === "flowers") {
         for (let n = 0; n < 8; n++) {
           const ax = a - 1 + Math.round(1.5 * Math.sin(i + n)),
@@ -32,6 +36,7 @@ export function trim(c, hotel, x, y, scale, count) {
         }
       }
     }
+    if (deco) continue
     p(mid, 28, top + 31, 108, 2)
     p(light, 28, top + 31, 108)
   }

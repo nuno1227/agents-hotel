@@ -4,7 +4,7 @@ Veja sua equipe de IA trabalhar em um hotel de pixel art. Cada projeto vira um p
 
 [**Baixar extensão VSIX**](https://github.com/nuno1227/agents-hotel/releases/latest/download/agents-hotel.vsix) · [**Instalador Windows x64**](https://github.com/nuno1227/agents-hotel/releases/latest/download/Agents-Hotel-Setup-x64.exe) · [Guia completo](hotel/README.md) · [Novidades](CHANGELOG.md)
 
-![O prédio do Agents Hotel à noite, com o andar de Desenvolvimento trabalhando e o elevador mostrando as três etapas do pedido](docs/hotel-predio.png)
+![O prédio art déco do Agents Hotel à noite, num cais à beira do canal, com a cidade e a ponte refletidas na água e o elevador mostrando as três etapas do pedido](docs/hotel-predio.png)
 
 ## Escolha onde usar
 

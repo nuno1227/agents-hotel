@@ -1,5 +1,12 @@
 # Novidades do Agents Hotel
 
+## 2.8.0
+
+- O prédio virou art déco: pilastras de pedra caneladas, cornijas entre os andares, platibanda com chevrons dourados, coroa escalonada com antena piscando, letreiro vertical "HOTEL" em neon na lateral e marquise dourada com lâmpadas na entrada.
+- O Hotel agora fica num cais à beira de um canal. Do outro lado há uma cidade com ponte pênsil iluminada, caixas d'água e antenas com luz vermelha, tudo refletido na água com ondulação e brilhos que correm.
+- O cenário muda com o dia: cidade clara de dia, janelas acesas e reflexos quentes à noite.
+- As fachadas Âmbar, Cereja, Safira e Jade continuam como eram.
+
 ## 2.7.0
 
 - O painel de cada andar mostra as últimas 5 tarefas que passaram por ele: resultado, tempo gasto pelo andar, testes, quando terminou e o modelo usado.

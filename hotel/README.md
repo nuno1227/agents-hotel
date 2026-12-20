@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.8.0 · Hotel no cais
+
+A fachada Nanquim virou art déco (pilastras, cornijas, coroa com antena, neon "HOTEL" e marquise dourada) e o prédio fica num cais à beira de um canal, com a cidade e a ponte refletidas na água. A moldura é gerada por `arte/gen_art.py` (função `deco`) sobre os interiores de sempre. A paisagem é desenhada em `_paintLandscape`, e os brilhos da água e as luzes das antenas em `_drawSky`, no `office_canvas.js`.
+
 ## 2.7.0 · Histórico por andar
 
 O painel de cada andar lista as últimas tarefas que passaram por ele, com resultado, tempo, testes, quando terminou e modelo. Um clique abre a tarefa na aba Tarefas.

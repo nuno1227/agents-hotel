@@ -1339,14 +1339,14 @@ export class OfficeCanvas {
     const count = Math.max(FLOOR_COUNT, floorEntries.length)
     const extra = (count - FLOOR_COUNT) * FLOOR_STEP
     const height = TOWER_H + extra
-    const baseScale = Math.max(0.74, Math.min(3, (h - 22) / (height + 32), (w - 36) / 182)) * this.zoom
+    const baseScale = Math.max(0.74, Math.min(3, (h - 22) / (height + 46), (w - 36) / 182)) * this.zoom
     const towerWidth = TOWER_W * baseScale
     const offset = w >= 480 ? 46 : 0
     // Keep the lobby on the hillside when zooming out. At high zoom both
     // the roof and the entrance must still be reachable by dragging.
     const lobbyY = (height - 14) * baseScale
-    const roof = 14 * baseScale
-    const homeY = Math.max(roof, (h - height * baseScale) / 2 + 5 * baseScale, h * 0.9 - lobbyY)
+    const roof = 30 * baseScale
+    const homeY = Math.max(roof, (h - height * baseScale) / 2 + 12 * baseScale, h * 0.9 - lobbyY)
     const minY = h * 0.87 - lobbyY
     const maxY = Math.max(roof, h * 0.96 - lobbyY)
     const homeX = (w - towerWidth) / 2 + offset
@@ -1416,18 +1416,82 @@ export class OfficeCanvas {
         else ctx.fillRect(-58 + i * 3, 7, 1, 2)
       }
     }
-    ctx.fillStyle = facade === "ink" ? letter : "#ffbd65"
-    for (const x of [-10, 0, 10]) {
-      const y = x ? 0 : -4
+    if (facade === "ink") {
+      // Coroa escalonada: três degraus de pedra, leque dourado e antena com luz de navegação.
+      const tier = (half, top, bottom) => {
+        ctx.fillStyle = "#15161b"
+        ctx.fillRect(-half - 1, top - 1, half * 2 + 2, bottom - top + 1)
+        ctx.fillStyle = "#c4bdae"
+        ctx.fillRect(-half, top, half * 2, bottom - top)
+        ctx.fillStyle = "#e2dccd"
+        ctx.fillRect(-half, top, half * 2, 1)
+        ctx.fillStyle = "#9c9486"
+        ctx.fillRect(half - 2, top + 1, 2, bottom - top - 1)
+      }
+      tier(26, -2, 4)
+      tier(15, -8, -2)
+      tier(6, -13, -8)
+      ctx.fillStyle = "#e2b866"
+      for (let i = -2; i <= 2; i++) ctx.fillRect(i * 3, -7 + Math.abs(i), 1, 5 - Math.abs(i))
+      ctx.fillRect(-6, -3, 12, 1)
+      ctx.fillStyle = "#15161b"
+      ctx.fillRect(-1, -25, 2, 12)
+      ctx.fillRect(-3, -19, 6, 1)
+      const beacon = this.still || Math.sin(this.elapsed * 2.6) > 0
+      ctx.fillStyle = beacon ? "#ff6a5c" : "#5a2a2a"
+      ctx.fillRect(-1, -27, 2, 2)
+      if (beacon && !(this.sky?.day ?? true)) {
+        ctx.fillStyle = "#e2574c30"
+        ctx.fillRect(-4, -30, 8, 8)
+      }
+    }
+    ctx.fillStyle = facade === "ink" ? "#e2b866" : "#ffbd65"
+    for (const x of facade === "ink" ? [-14, 0, 14] : [-10, 0, 10]) {
+      const y = facade === "ink" ? 1 : x ? 0 : -4
+      const r = facade === "ink" ? 1.6 : 4
       ctx.beginPath()
       for (let i = 0; i < 10; i++) {
         const t = (i * Math.PI) / 5,
-          r = i % 2 ? 2 : 4
-        ctx.lineTo(x + Math.sin(t) * r, y - Math.cos(t) * r)
+          k = i % 2 ? r / 2 : r
+        ctx.lineTo(x + Math.sin(t) * k, y - Math.cos(t) * k)
       }
       ctx.fill()
     }
     ctx.restore()
+    if (facade === "ink") {
+      // Letreiro vertical de neon na lateral: HOTEL em letras de 3x5, com uma falha de vez em quando.
+      const glyphs = {
+        H: "101101111101101",
+        O: "111101101101111",
+        T: "111010010010010",
+        E: "111100110100111",
+        L: "100100100100111",
+      }
+      ctx.save()
+      ctx.translate(tx, ty)
+      ctx.scale(baseScale, baseScale)
+      ctx.fillStyle = "#15161b"
+      ctx.fillRect(143, 38, 10, 38)
+      ctx.fillStyle = "#2a2c38"
+      ctx.fillRect(144, 39, 8, 36)
+      const flicker = !this.still && Math.sin(this.elapsed * 0.9) > 0.985
+      const on = this.sky?.day ? "#e2574c" : "#ff7a68"
+      ;[..."HOTEL"].forEach((ch, k) => {
+        const dead = flicker && k === 2
+        for (let j = 0; j < 15; j++) {
+          if (glyphs[ch][j] !== "1") continue
+          const x = 147 + (j % 3),
+            y = 41 + k * 7 + Math.floor(j / 3)
+          if (!dead && !(this.sky?.day ?? true)) {
+            ctx.fillStyle = "#e2574c26"
+            ctx.fillRect(x - 1, y - 1, 3, 3)
+          }
+          ctx.fillStyle = dead ? "#4a2b2b" : on
+          ctx.fillRect(x, y, 1, 1)
+        }
+      })
+      ctx.restore()
+    }
 
     // Lâmpadas de letreiro + pisca-pisca festão natalino + enfeites das árvores + halos nos postes
     const uLight = Math.max(1, Math.round(baseScale))
@@ -2113,17 +2177,26 @@ export class OfficeCanvas {
         ctx.fillRect(x - 3, y + lift, 2, 2)
         ctx.fillRect(x + 2, y + lift, 2, 2)
       }
-    } else if (!day) {
-      for (let i = 0; i < w / 45; i++) {
-        const x = Math.floor(i * 47 + 10 * Math.sin(tick * 0.4 + i * 3))
-        const y = Math.floor(h * 0.88 + 14 * Math.cos(tick * 0.6 + i * 2))
-        ctx.globalAlpha = 0.5 + 0.4 * Math.sin(i + tick * 1.8)
-        ctx.fillStyle = "#ffc94a38"
-        ctx.fillRect(x - 2, y - 2, 6, 6)
-        ctx.fillStyle = "#ffed9b"
-        ctx.fillRect(x, y, 2, 2)
-      }
     }
+    if (!day)
+      for (const [x, y, p] of this.beacons || []) {
+        if (Math.sin(tick * 2.2 + p) < 0.3) continue
+        ctx.fillStyle = "#e2574c40"
+        ctx.fillRect(x - unit, y - unit, 3 * unit, 3 * unit)
+        ctx.fillStyle = "#ff6a5c"
+        ctx.fillRect(x, y, unit, unit)
+      }
+    const [shore, quay] = this.waterBand || [0, 0]
+    if (quay > shore)
+      for (let i = 0; i < w / 26; i++) {
+        const y = shore + (((i * 53) % 97) / 97) * (quay - shore - 3 * unit)
+        const x = ((i * 131 + tick * (6 + (i % 4) * 3)) % (w + 40)) - 20
+        const a = 0.5 + 0.5 * Math.sin(tick * 1.6 + i * 1.7)
+        if (a < 0.35) continue
+        ctx.globalAlpha = a
+        ctx.fillStyle = day ? "#ffffff" : i % 3 ? "#c9a46f" : "#ecebe7"
+        ctx.fillRect(Math.round(x / unit) * unit, Math.round(y / unit) * unit, unit * (2 + (i % 3)), unit)
+      }
     ctx.restore()
     if (new Date().getMonth() === 11 && !["rain", "fog"].includes(this.sky?.weather || this.weather)) {
       // Dezembro: neve fina sobre o hotel, no mesmo tamanho de pixel do prédio.
@@ -2242,71 +2315,169 @@ export class OfficeCanvas {
     c.beginPath()
     c.arc(mx, my, r, 0, Math.PI * 2)
     c.fill()
-    const ridges = day ? ["#b6bac0", "#a0a4aa", "#898d94", "#73777e"] : ["#292c38", "#1f212b", "#181a22", "#121319"]
-    const hill = Math.round(h * 0.82)
-    for (let l = 0; l < 4; l++) {
-      c.fillStyle = ridges[l]
-      for (let x = 0; x < w; x++) {
-        const u2 = x / w,
-          k = 13 * u2 + l * 3
-        const y = Math.round(
-          h *
-            (0.63 +
-              0.063 * l -
-              0.23 * Math.abs(u2 - 0.5) +
-              0.06 * Math.sin(k) +
-              0.019 * Math.sin(k * 3.6) +
-              0.009 * Math.sin(k * 9) +
-              rnd() * 0.006),
-        )
-        c.fillRect(x, y, 1, h - y)
+    // Cidade do outro lado do canal: duas camadas de prédios, uma ponte iluminada, o reflexo de tudo
+    // na água e o cais onde o Hotel fica. As luzes que piscam e os brilhos da água são animados em _drawSky.
+    const twilight = this.sky?.twilight
+    const shore = Math.round(h * 0.7),
+      quay = Math.round(h * 0.83)
+    const lit = day ? 0.08 : 0.17
+    this.beacons = []
+    const skyline = (base, low, high, body, roofs, windows) => {
+      for (let x = -q(4); x < w; ) {
+        const width = q(6) + Math.floor(rnd() * q(12))
+        const mid = 1 - Math.abs((x + width / 2) / w - 0.5) * 0.9
+        const top = Math.round(base - h * (low + rnd() * (high - low)) * (0.55 + 0.45 * mid))
+        c.fillStyle = body
+        c.fillRect(x, top, width, base - top + 1)
+        c.fillStyle = roofs
+        c.fillRect(x, top, width, q(1))
+        const kind = rnd()
+        if (kind > 0.82) {
+          // caixa d'água
+          c.fillRect(x + Math.floor(width / 3), top - q(4), q(4), q(3))
+          c.fillRect(x + Math.floor(width / 3) + q(1), top - q(1), q(1), q(1))
+        } else if (kind > 0.64) {
+          // antena com luz vermelha
+          const ax = x + Math.floor(width / 2)
+          c.fillRect(ax, top - q(7), q(1), q(7))
+          this.beacons.push([ax * u, (top - q(8)) * u, rnd() * 6])
+        } else if (kind > 0.5) {
+          // topo escalonado
+          c.fillRect(x + q(1), top - q(2), width - q(2), q(2))
+          c.fillRect(x + q(3), top - q(4), Math.max(q(1), width - q(6)), q(2))
+        }
+        const floors = rnd() > 0.5
+        for (let y = top + q(3); y < base - q(3); y += q(4)) {
+          const row = floors && rnd() < lit * 0.6
+          for (let k = x + q(2); k < x + width - q(2); k += q(3))
+            if (row || rnd() < lit) {
+              c.fillStyle = windows
+              c.fillRect(k, y, q(1), q(1))
+            }
+        }
+        x += width + (rnd() > 0.7 ? q(2) : 0)
       }
     }
-    // Casinhas no morro: escuras como tinta, só as janelas guardam calor.
-    for (let x = 0; x < w; x += q(10) + Math.floor(q(25) * rnd())) {
-      const y = Math.round(hill - q(9) - h * (0.014 + 0.021 * rnd() + 0.011 * Math.cos((x * u) / 53)))
-      const size = q(5) + Math.floor(rnd() * q(6))
-      c.fillStyle = day ? "#8a8c91" : "#15161d"
-      c.fillRect(x - size, y, size * 2, h - y)
-      c.fillStyle = day ? "#6c6e74" : "#0f1015"
-      for (let k = 0; k < size; k += q(2)) c.fillRect(x - size + k - q(2), y - k, 2 * (size - k + q(2)), q(2))
-      c.fillStyle = day ? "#e2c08c" : "#ffc97a"
-      for (let j = 0; j < 3; j++) if (rnd() > 0.35) c.fillRect(x - size + q(2) + j * q(4), y + q(3), q(2), q(3))
+    skyline(
+      shore,
+      0.06,
+      0.16,
+      day ? "#a5acb7" : twilight ? "#3b3c4b" : "#1b1d28",
+      day ? "#c3c8cf" : "#242735",
+      day ? "#e9dcc6" : "#c9a46f",
+    )
+    skyline(
+      shore,
+      0.025,
+      0.075,
+      day ? "#8a929e" : twilight ? "#2f303d" : "#14151e",
+      day ? "#adb3bc" : "#1b1d28",
+      day ? "#f0e4cc" : "#ffc97a",
+    )
+    // Ponte pênsil à esquerda: torres, cabos em curva e lâmpadas no tabuleiro.
+    const deck = shore - q(9)
+    const [a, b] = [Math.round(w * 0.03), Math.round(w * 0.34)]
+    const towers = [a + Math.round((b - a) * 0.22), a + Math.round((b - a) * 0.78)]
+    const steel = day ? "#7c838e" : twilight ? "#4a4b5c" : "#33364a"
+    c.fillStyle = steel
+    c.fillRect(a, deck, b - a, q(2))
+    for (const t of towers) {
+      c.fillRect(t - q(1), deck - q(30), q(3), q(30) + shore - deck)
+      c.fillRect(t - q(2), deck - q(30), q(5), q(1))
+      c.fillRect(t - q(2), deck - q(18), q(5), q(1))
     }
-    const soil = c.createLinearGradient(0, hill, 0, h)
-    soil.addColorStop(0, day ? "#9c9ea3" : "#16171d")
-    soil.addColorStop(1, day ? "#c4c3bf" : "#0d0e12")
-    c.fillStyle = soil
-    c.fillRect(0, hill, w, h - hill)
-    for (let x = 0; x < w; x += q(4)) {
-      const y = hill - Math.round(q(5) + rnd() * q(9) + q(7) * Math.cos((x * u) / 45))
-      c.fillStyle = day ? "#7f8288" : "#1a1c23"
-      c.fillRect(x, y, q(4), hill + q(4) - y)
-      c.fillStyle = day ? "#a9abb0" : "#262833"
-      c.fillRect(x, y, q(4), q(3))
+    const cable = (x0, x1, y0, y1, sag) => {
+      for (let x = x0; x <= x1; x++) {
+        const f = (x - x0) / Math.max(1, x1 - x0)
+        const y = Math.round(y0 + (y1 - y0) * f + sag * 4 * f * (1 - f))
+        c.fillStyle = steel
+        c.fillRect(x, y, 1, Math.max(1, q(1)))
+        if (x % q(5) === 0 && y < deck) c.fillRect(x, y, 1, deck - y)
+      }
     }
-    for (let i = 0; i < w * u * 0.85; i++) {
-      const x = Math.floor(w * rnd()),
-        y = Math.floor(hill + rnd() * (h - hill))
-      c.fillStyle = rnd() > 0.6 ? (day ? "#ffffff40" : "#ffc97a55") : day ? "#00000022" : "#00000040"
-      c.fillRect(x, y, q(3 + Math.floor(4 * rnd())), q(2))
-      if (i % 4 === 0) c.fillRect(x + q(2), y - q(3), q(2), q(3))
+    cable(a, towers[0], deck - q(2), deck - q(29), -q(2))
+    cable(towers[0], towers[1], deck - q(29), deck - q(29), q(24))
+    cable(towers[1], b, deck - q(29), deck - q(2), -q(2))
+    c.fillStyle = day ? "#f2e6cf" : "#ffc97a"
+    for (let x = a + q(2); x < b; x += q(4)) c.fillRect(x, deck - q(1), q(1), q(1))
+    if (!day)
+      for (let x = towers[0] + q(3); x < towers[1] - q(2); x += q(6)) {
+        const f = (x - towers[0]) / (towers[1] - towers[0])
+        c.fillRect(x, Math.round(deck - q(29) + q(24) * 4 * f * (1 - f)) - q(1), q(1), q(1))
+      }
+    for (const t of towers) {
+      c.fillStyle = "#ff6a5c"
+      this.beacons.push([t * u, (deck - q(31)) * u, t])
     }
-    for (let j = 0; j < 2; j++) {
-      c.fillStyle = day ? ["#5d6066", "#4a4d53"][j] : ["#101117", "#0b0c10"][j]
+    // Canal: espelha a cidade linha a linha, com ondulação, e escurece com a distância da margem.
+    const water = c.createLinearGradient(0, shore, 0, quay)
+    water.addColorStop(0, day ? "#aab3bf" : twilight ? "#34364a" : "#121420")
+    water.addColorStop(1, day ? "#c4cbd4" : twilight ? "#252634" : "#0a0b11")
+    const rows = Math.min(shore, quay - shore)
+    const mirror = c.getImageData(0, shore - rows, w, rows)
+    c.fillStyle = water
+    c.fillRect(0, shore, w, quay - shore)
+    const sea = c.getImageData(0, shore, w, rows)
+    const mix = day ? 0.34 : 0.46
+    for (let y = 0; y < rows; y++) {
+      const src = rows - 1 - y
+      const shift = Math.round(Math.sin(y * 0.9 + (y * y) / 37) * q(2))
+      const fade = mix * (1 - (y / rows) * 0.55)
       for (let x = 0; x < w; x++) {
-        const edge = Math.abs(x / w - 0.5) * 2
-        const foot = Math.round(h * (1.04 + 0.06 * j - 0.21 * edge ** 3 + 0.017 * Math.sin((x * u) / 47 + j)))
-        c.fillRect(x, foot, 1, h)
-        if (rnd() > (0.4 * u) / 3) continue
-        const size = Math.round(h * (0.02 + 0.18 * edge ** 4) * (rnd() + 0.23) * (j + 0.65))
-        for (let y = 0; y < size; y++) {
-          const yy = y * u
-          const b = Math.round(((yy * 0.12 + 2) * (1 - 0.42 * Math.cos(yy * 0.47))) / u)
-          c.fillRect(x - b, foot - size + y, b * 2 + 1, 1)
+        const i = (y * w + x) * 4
+        for (let k = 0; k < 3; k++) {
+          let sum = 0
+          for (let d = -2; d <= 2; d++) {
+            const sx = Math.min(w - 1, Math.max(0, x + shift + d * q(1)))
+            sum += mirror.data[(src * w + sx) * 4 + k]
+          }
+          sea.data[i + k] = sea.data[i + k] * (1 - fade) + (sum / 5) * fade
         }
       }
+      if (y % q(3) === 1)
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4
+          for (let k = 0; k < 3; k++) sea.data[i + k] *= 0.86
+        }
     }
+    c.putImageData(sea, 0, shore)
+    c.fillStyle = day ? "#ffffff30" : "#00000040"
+    c.fillRect(0, shore, w, q(1))
+    // Cais: guarda-corpo, mureta de pedra e o calçadão até a borda.
+    const rail = day ? "#6f747c" : "#262833"
+    c.fillStyle = rail
+    c.fillRect(0, quay - q(6), w, q(1))
+    for (let x = 0; x < w; x += q(6)) c.fillRect(x, quay - q(6), q(1), q(6))
+    c.fillStyle = day ? "#d8d3c7" : "#3a3c47"
+    c.fillRect(0, quay, w, q(2))
+    c.fillStyle = day ? "#aeb0b4" : "#1f2028"
+    c.fillRect(0, quay + q(2), w, q(5))
+    c.fillStyle = day ? "#9a9ca1" : "#17181e"
+    for (let x = 0; x < w; x += q(10)) c.fillRect(x, quay + q(2), q(1), q(5))
+    const walk = c.createLinearGradient(0, quay + q(7), 0, h)
+    walk.addColorStop(0, day ? "#c2c3c5" : "#1b1c23")
+    walk.addColorStop(1, day ? "#d3d3d1" : "#101116")
+    c.fillStyle = walk
+    c.fillRect(0, quay + q(7), w, h - quay - q(7))
+    c.fillStyle = day ? "#00000010" : "#ffffff08"
+    for (let y = quay + q(10); y < h; y += q(6)) c.fillRect(0, y, w, q(1))
+    // Postes ao longo do cais.
+    for (let x = Math.round(w * 0.04); x < w; x += Math.round(w * 0.11)) {
+      if (Math.abs(x / w - 0.5) < 0.16) continue
+      if (!day) {
+        const glow = c.createRadialGradient(x, quay - q(16), 0, x, quay - q(16), q(14))
+        glow.addColorStop(0, "#ffbe4e55")
+        glow.addColorStop(1, "#ffbe4e00")
+        c.fillStyle = glow
+        c.fillRect(x - q(14), quay - q(30), q(28), q(30))
+      }
+      c.fillStyle = day ? "#4c5058" : "#0e0f14"
+      c.fillRect(x, quay - q(15), q(1), q(15))
+      c.fillRect(x - q(1), quay - q(17), q(3), q(2))
+      c.fillStyle = day ? "#f3dca8" : "#ffe2a0"
+      c.fillRect(x - q(1), quay - q(15), q(3), q(1))
+    }
+    this.waterBand = [shore * u, quay * u]
   }
 
   // The forecourt follows the lobby during pans, zooms and floor changes.

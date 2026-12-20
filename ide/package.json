@@ -2,7 +2,7 @@
   "name": "gambiarra-agent",
   "displayName": "Agents Hotel",
   "publisher": "nuno1227",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Organize projetos, acompanhe agentes e revise entregas em um hotel de pixel art.",
   "repository": {
     "type": "git",

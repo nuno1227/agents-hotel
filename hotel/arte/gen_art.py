@@ -341,15 +341,132 @@ def tower(src):
     return im
 
 
+# Fachada art déco: pilastras de pedra caneladas, cornijas com dentículos, platibanda com chevrons,
+# lateral com janelas e marquise dourada. Interiores, letreiro e calçada vêm da torre Nanquim.
+D_STONE_HI = (226, 220, 206)
+D_STONE = (196, 189, 174)
+D_STONE_DK = (156, 148, 134)
+D_STONE_SH = (104, 99, 94)
+D_GOLD = (226, 184, 102)
+D_GOLD_DK = (150, 116, 62)
+D_INK = (21, 22, 27)
+D_SIDE = (36, 38, 51)
+D_SIDE_HI = (48, 51, 66)
+D_SIDE_DK = (27, 28, 37)
+D_WARM = (255, 201, 122)
+D_WARM_DK = (196, 138, 84)
+D_DIM = (52, 50, 60)
+
+
+def deco(base):
+    im = base.copy()
+    px = im.load()
+
+    def put(x, y, c):
+        if 0 <= x < im.width and 0 <= y < im.height:
+            px[x, y] = tuple(c) + (255,)
+
+    floors = [29 + i * 34 for i in range(8)]
+    bottom = 302  # a marquise começa aqui
+    # Lateral: parede recuada com duas colunas de janelas por andar e friso em cada laje.
+    for y in range(bottom, 321):  # sobra de tijolo atrás da árvore e do poste
+        for x in range(142, 154):
+            r, g, b, a = px[x, y]
+            if a and max(r, g, b) - min(r, g, b) < 14 and 28 < max(r, g, b) < 72:
+                put(x, y, D_SIDE_DK if x >= 151 else D_SIDE)
+    for y in range(19, bottom):
+        for x in range(142, 154):
+            c = D_SIDE_DK if x >= 151 else D_SIDE if x > 143 else D_SIDE_HI
+            put(x, y, c)
+        put(142, y, D_INK)
+        put(153, y, D_INK)
+    for i, top in enumerate(floors):
+        for k, wx in enumerate((145, 148)):
+            lit = (i * 7 + k * 3) % 5 not in (1, 4)
+            for y in range(top + 6, top + 22):
+                for x in (wx, wx + 1):
+                    put(x, y, D_WARM if lit else D_DIM)
+                put(wx + 2, y, D_INK if lit else D_SIDE_DK)
+            if lit:
+                for x in (wx, wx + 1):
+                    put(x, top + 14, D_WARM_DK)
+        for x in range(142, 154):
+            put(x, top - 3, D_STONE_DK)
+            put(x, top - 2, D_STONE_SH)
+    # Cornijas entre andares: pedra clara, dentículos e sombra, um pixel para fora das pilastras.
+    for top in floors[1:] + [bottom]:
+        for x in range(21, 143):
+            put(x, top - 3, D_STONE_HI)
+            put(x, top - 2, D_STONE_DK if x % 4 == 0 else D_STONE)
+            put(x, top - 1, D_STONE_SH)
+        put(20, top - 3, D_INK)
+        put(20, top - 2, D_INK)
+    # Pilastras caneladas com capitel dourado em cada laje.
+    for x0 in (22, 136):
+        for y in range(25, bottom - 3):
+            for dx, c in enumerate((D_INK, D_STONE_HI, D_STONE, D_STONE_DK, D_STONE, D_STONE_SH)):
+                put(x0 + dx, y, c)
+        for top in floors:
+            for dx in range(1, 5):
+                put(x0 + dx, top + 1, D_GOLD)
+                put(x0 + dx, top + 2, D_GOLD_DK)
+    for y in range(25, bottom):
+        put(141, y, D_INK)
+    # Platibanda escalonada com chevrons dourados (o festão de dezembro passa na linha 27).
+    for y in range(19, 29):
+        for x in range(20, 144):
+            if y == 19 or y == 28:
+                c = D_INK
+            elif y == 20:
+                c = D_STONE_HI
+            elif y in (25, 26):
+                c = D_GOLD if y == 25 else D_GOLD_DK
+            elif y == 27:
+                c = D_STONE_SH
+            else:
+                d = abs((x - 20) % 8 - 4)
+                c = D_GOLD if d == y - 21 else D_GOLD_DK if d == y - 20 else D_STONE_DK if d < y - 21 else D_STONE
+            put(x, y, c)
+    for y in range(13, 19):  # degrau da coroa nas pontas
+        for x in list(range(20, 32)) + list(range(132, 144)):
+            put(x, y, D_INK if y == 13 or x in (20, 31, 132, 143) else D_STONE if y > 14 else D_STONE_HI)
+        for x in (25, 26, 137, 138):
+            put(x, y, D_GOLD if y in (15, 16) else D_STONE_DK if y > 14 else D_STONE_HI)
+    for y in range(13, 29):  # cobertura da lateral
+        for x in range(142, 154):
+            put(x, y, D_INK if y in (13, 28) or x in (142, 153) else D_SIDE_DK if y > 15 else D_STONE_SH)
+    for y in range(13, 22):
+        for x in range(154, 157):
+            px[x, y] = (0, 0, 0, 0)
+    # Marquise dourada com lâmpadas no lugar do toldo listrado.
+    for y in range(bottom, bottom + 5):
+        for x in range(20, 144):
+            if y == bottom:
+                c = D_GOLD
+            elif y == bottom + 4:
+                c = D_GOLD_DK
+            else:
+                c = D_INK
+            put(x, y, c)
+        put(19, y, D_INK)
+        put(144, y, D_INK)
+    for x in range(23, 142, 5):
+        put(x, bottom + 2, (255, 232, 168))
+    return im
+
+
 def main():
     dirs = [Path(a) for a in sys.argv[1:]]
     src = dirs[0] / "tower.png"
-    t = tower(src)
+    t = deco(tower(src))
     for d in dirs:
         t.save(d / "tower_nanquim.png")
         for name, make in ROOMS.items():
             make().im.save(d / f"andar_{name}.png")
-    # prancha de conferência ampliada
+    # prancha de conferência ampliada (só se a pasta shots existir)
+    if not (Path(sys.argv[0]).parent / "shots").is_dir():
+        print("ok", [str(d) for d in dirs])
+        return
     sheet = Image.new("RGBA", (W * 2 + 6, (H + 4) * 4), rgb(INK))
     for i, make in enumerate(ROOMS.values()):
         sheet.paste(make().im, ((i % 2) * (W + 6), (i // 2) * (H + 4)))
