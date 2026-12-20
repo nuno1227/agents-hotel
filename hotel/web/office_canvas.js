@@ -276,6 +276,9 @@ function hashId(str) {
   return h >>> 0
 }
 
+// Janelas da parede de cada sala (x da moldura, em pixels da arte de 312x208), uma de cada lado da placa.
+const ROOM_WINDOWS = [78, 218]
+
 export class OfficeCanvas {
   constructor(canvas, { onEnterFloor, onSelectAgent, onLiftChange }) {
     this.canvas = canvas
@@ -2569,6 +2572,8 @@ export class OfficeCanvas {
       }
     }
 
+    this._roomWindows(ctx, left, top, n, isPenthouse, roomImg)
+
     // Placa de madeira do andar, no mesmo estilo das plaquinhas do hotel
     const pw = 84,
       ph = 14,
@@ -2713,6 +2718,127 @@ export class OfficeCanvas {
     ctx.fillRect(0, h - b, w, b)
     ctx.fillRect(0, b, b, h - 2 * b)
     ctx.fillRect(w - b, b, b, h - 2 * b)
+  }
+
+  // Vista das janelas das salas: a mesma paisagem do prédio, pintada em escala de sala. A linha de
+  // baixo do recorte é a beira do cais (h * 0.83 em _paintLandscape).
+  windowView(width = 312) {
+    const { day, phase, arc } = this.sky || world(new Date())
+    const twilight = !!this.sky?.twilight
+    const key = [
+      width,
+      day,
+      phase,
+      twilight,
+      Math.floor((arc ?? 0.5) * 144),
+      document.documentElement.dataset.hotelKit,
+    ].join("/")
+    if (this.windowViewKey !== key) {
+      const view = document.createElement("canvas")
+      view.width = width
+      view.height = 48
+      const saved = [this.beacons, this.waterBand]
+      this._paintLandscape(view.getContext("2d"), width, 48, day, 4)
+      ;[this.beacons, this.waterBand] = saved
+      this.windowViewCanvas = view
+      this.windowViewKey = key
+    }
+    return { canvas: this.windowViewCanvas, quay: Math.round(48 * 0.83), day, twilight, key }
+  }
+
+  // Janelas da sala: mostram a mesma paisagem do prédio (cidade, ponte e canal), na hora certa do
+  // dia, com moldura dourada como a fachada. Plantas e guirlandas da arte ficam na frente do vidro.
+  _roomWindows(ctx, left, top, n, isPenthouse, img) {
+    if (!img?.complete || !img.naturalWidth) return
+    const { canvas: view, quay, day, twilight } = this.windowView(312)
+    const P = (x, y, w2, h2, c) => {
+      ctx.fillStyle = c
+      ctx.fillRect(left + x * n, top + y * n, w2 * n, h2 * n)
+    }
+    const pane = (x, y, w2, h2) => ctx.drawImage(view, x, quay - h2, w2, h2, left + x * n, top + y * n, w2 * n, h2 * n)
+    const glow = twilight ? "#ffb07a" : day ? "#fff4dc" : "#a9b8ff"
+    const spill = (x, w2) => {
+      const g = ctx.createLinearGradient(0, top + 35 * n, 0, top + 92 * n)
+      g.addColorStop(0, glow + (day ? "1c" : "14"))
+      g.addColorStop(1, glow + "00")
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.moveTo(left + x * n, top + 35 * n)
+      ctx.lineTo(left + (x + w2) * n, top + 35 * n)
+      ctx.lineTo(left + (x + w2 + 10) * n, top + 92 * n)
+      ctx.lineTo(left + (x + 6) * n, top + 92 * n)
+      ctx.closePath()
+      ctx.fill()
+    }
+    let rects
+    if (isPenthouse) {
+      for (const x of [17, 215]) {
+        pane(x, 8, 81, 23)
+        P(x + 40, 8, 1, 23, "#423837")
+        spill(x + 6, 68)
+      }
+      rects = [
+        [16, 7, 83, 25],
+        [214, 7, 83, 25],
+      ]
+    } else {
+      rects = []
+      for (const wx of ROOM_WINDOWS) {
+        P(wx - 1, 6, 28, 22, "#0d0e10")
+        P(wx, 7, 26, 20, "#8a6d43")
+        P(wx + 1, 8, 24, 18, "#c9a46f")
+        P(wx + 1, 8, 24, 1, "#e8cf98")
+        pane(wx + 2, 9, 22, 16)
+        // Caixilho em cruz e topo escalonado, como a coroa do prédio
+        P(wx + 12, 9, 2, 16, "#c9a46f")
+        P(wx + 12, 9, 1, 16, "#e8cf98")
+        P(wx + 2, 14, 22, 1, "#c9a46f")
+        P(wx + 7, 5, 12, 2, "#0d0e10")
+        P(wx + 8, 5, 10, 1, "#8a6d43")
+        P(wx + 8, 6, 10, 1, "#c9a46f")
+        P(wx + 11, 4, 4, 1, "#c9a46f")
+        // Reflexo no vidro
+        P(wx + 4, 16, 1, 1, "#ffffff30")
+        P(wx + 5, 15, 1, 1, "#ffffff30")
+        P(wx + 6, 14, 1, 1, "#ffffff22")
+        // Peitoril
+        P(wx - 2, 27, 30, 1, "#c9a46f")
+        P(wx - 2, 28, 30, 1, "#5a4630")
+        spill(wx + 1, 24)
+        rects.push([wx - 2, 5, 30, 24])
+      }
+    }
+    // O que a arte desenha sobre a janela (plantas, guirlanda) volta para a frente do vidro.
+    let front = this.roomFront?.get(img)
+    if (front === undefined) {
+      front = null
+      try {
+        const c = document.createElement("canvas")
+        c.width = img.naturalWidth
+        c.height = img.naturalHeight
+        const pen = c.getContext("2d", { willReadFrequently: true })
+        pen.drawImage(img, 0, 0)
+        const data = pen.getImageData(0, 0, c.width, c.height)
+        const d = data.data
+        const at = (x, y) => (y * c.width + x) * 4
+        const same = (i, j) => d[i] === d[j] && d[i + 1] === d[j + 1] && d[i + 2] === d[j + 2]
+        const keep = new Uint8Array(c.width * c.height)
+        const plant = (i) => d[i + 1] > d[i] + 8 && d[i + 1] > d[i + 2] + 4
+        for (const [x0, y0, w2, h2] of rects)
+          for (let y = y0; y < y0 + h2; y++)
+            for (let x = x0; x < x0 + w2; x++) {
+              const i = at(x, y)
+              if (isPenthouse ? plant(i) : !same(i, at(118, 8)) && !same(i, at(123, 8))) keep[y * c.width + x] = 1
+            }
+        for (let k = 0; k < keep.length; k++) if (!keep[k]) d[k * 4 + 3] = 0
+        pen.putImageData(data, 0, 0)
+        front = c
+      } catch {
+        front = null
+      }
+      ;(this.roomFront ||= new Map()).set(img, front)
+    }
+    if (front) ctx.drawImage(front, left, top, Math.round(312 * n), Math.round(208 * n))
   }
 
   _thought(ctx, x, y, row, symbol) {

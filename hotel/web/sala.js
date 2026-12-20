@@ -366,7 +366,147 @@ function socialBadge(ctx, x, y, zoom, label) {
   ctx.fillText(label, 0, -3)
   ctx.restore()
 }
-window.hotelSocialFrame = (room, ctx, left, top, zoom, editing) => {
+// Janelas na parede do fundo: mostram o canal e a cidade do prédio, na hora certa do dia. Ficam nos
+// trechos de parede sem quadro, relógio ou estante. Móveis do chão e quem passa perto ficam na frente.
+let windowPlan = null
+function planWindows(room, view) {
+  const layout = room.getLayout()
+  if (
+    windowPlan &&
+    windowPlan.layout === layout &&
+    windowPlan.furniture === room.furniture &&
+    windowPlan.view === view.key
+  )
+    return windowPlan
+  const { cols, rows, tiles } = layout
+  const tile = (c, r) => (c < 0 || r < 0 || c >= cols || r >= rows ? 255 : tiles[r * cols + c])
+  const floor = (t) => t !== 0 && t !== 255
+  const items = room.furniture || []
+  const pixel = (f, x, y) => {
+    const row = f.sprite?.[y - f.y]
+    if (!row) return ""
+    const col = x - f.x
+    return col < 0 || col >= row.length ? "" : row[f.mirrored ? row.length - 1 - col : col]
+  }
+  const covers = (f, x0, y0, w, h) => {
+    const height = f.sprite?.length || 0,
+      width = f.sprite?.[0]?.length || 0
+    if (f.x >= x0 + w || f.x + width <= x0 || f.y >= y0 + h || f.y + height <= y0) return false
+    for (let y = Math.max(y0, f.y); y < Math.min(y0 + h, f.y + height); y++)
+      for (let x = Math.max(x0, f.x); x < Math.min(x0 + w, f.x + width); x++) if (pixel(f, x, y)) return true
+    return false
+  }
+  const windows = []
+  for (let r = 1; r < rows - 1; r++) {
+    // Cada parede contínua ganha até uma janela a cada 5 pisos, espaçadas por igual.
+    let run = [],
+      found = [],
+      length = 0
+    const place = () => {
+      if (run.length) {
+        const count = run.length === 1 ? 1 : Math.floor((run.length + 1) / 3)
+        const w = run.length === 1 ? 16 : 32
+        const used = count * w + (count - 1) * 16
+        let x = run[0] * 16 + Math.floor((run.length * 16 - used) / 2)
+        for (let k = 0; k < count; k++, x += w + 16) found.push({ x, y: (r - 1) * 16, w, r })
+      }
+      run = []
+    }
+    const close = () => {
+      place()
+      const max = Math.ceil(length / 5)
+      if (found.length <= max) windows.push(...found)
+      else
+        for (let k = 0; k < max; k++)
+          windows.push(found[Math.round(max === 1 ? (found.length - 1) / 2 : (k * (found.length - 1)) / (max - 1))])
+      found = []
+      length = 0
+    }
+    for (let c = 0; c <= cols; c++) {
+      // Parede do fundo: piso embaixo e parede (não piso) dos dois lados. Ponta de divisória não conta.
+      const wall =
+        c < cols && tile(c, r) === 0 && floor(tile(c, r + 1)) && !floor(tile(c - 1, r)) && !floor(tile(c + 1, r))
+      if (!wall) {
+        close()
+        continue
+      }
+      length++
+      // Quadro, relógio ou estante na parede ocupa o trecho; planta de chão não.
+      const free = !items.some((f) => f.zY <= (r + 1) * 16 + 0.5 && covers(f, c * 16, (r - 1) * 16, 16, 24))
+      if (free) run.push(c)
+      else place()
+    }
+  }
+  // Camada pronta em pixels da sala: janela, vista, peitoril e o que fica na frente do vidro.
+  const layer = document.createElement("canvas")
+  layer.width = cols * 16
+  layer.height = rows * 16
+  const pen = layer.getContext("2d")
+  const P = (x, y, w, h, c) => {
+    pen.fillStyle = c
+    pen.fillRect(x, y, w, h)
+  }
+  const glow = view.twilight ? "#ffb07a" : view.day ? "#fff4dc" : "#a9b8ff"
+  for (const { x, y, w, r } of windows) {
+    const g = pen.createLinearGradient(0, (r + 1) * 16, 0, (r + 4) * 16)
+    g.addColorStop(0, glow + (view.day ? "22" : "14"))
+    g.addColorStop(1, glow + "00")
+    pen.fillStyle = g
+    pen.beginPath()
+    pen.moveTo(x + 2, (r + 1) * 16)
+    pen.lineTo(x + w - 2, (r + 1) * 16)
+    pen.lineTo(x + w + 6, (r + 4) * 16)
+    pen.lineTo(x + 6, (r + 4) * 16)
+    pen.closePath()
+    pen.fill()
+    P(x + 1, y + 3, w - 2, 18, "#0d0e10")
+    P(x + 2, y + 4, w - 4, 16, "#8a6d43")
+    P(x + 2, y + 4, w - 4, 1, "#e8cf98")
+    pen.drawImage(view.canvas, x + 3, view.quay - 13, w - 6, 13, x + 3, y + 5, w - 6, 13)
+    // Caixilho e topo escalonado, como a coroa do prédio
+    P(x + 3, y + 9, w - 6, 1, "#c9a46f")
+    if (w > 16) (P(x + 15, y + 5, 2, 13, "#c9a46f"), P(x + 15, y + 5, 1, 13, "#e8cf98"))
+    P(x + w / 2 - 5, y + 1, 10, 2, "#0d0e10")
+    P(x + w / 2 - 4, y + 1, 8, 1, "#8a6d43")
+    P(x + w / 2 - 4, y + 2, 8, 1, "#c9a46f")
+    P(x + w / 2 - 2, y, 4, 1, "#c9a46f")
+    P(x + 5, y + 14, 1, 1, "#ffffff38")
+    P(x + 6, y + 13, 1, 1, "#ffffff38")
+    P(x + 7, y + 12, 1, 1, "#ffffff28")
+    P(x, y + 20, w, 1, "#c9a46f")
+    P(x, y + 21, w, 1, "#5a4630")
+    for (const f of items) {
+      if (f.zY <= (r + 1) * 16 + 0.5 || !covers(f, x, y, w, 22)) continue
+      for (let py = y; py < y + 22; py++)
+        for (let px = x; px < x + w; px++) {
+          const color = pixel(f, px, py)
+          if (color) P(px, py, 1, 1, color)
+        }
+    }
+  }
+  const work = document.createElement("canvas")
+  work.width = layer.width
+  work.height = layer.height
+  windowPlan = { layout, furniture: room.furniture, view: view.key, windows, layer, work }
+  return windowPlan
+}
+function drawWindows(room, ctx, left, top, zoom) {
+  const view = parent.hotelWindowView?.(room.getLayout().cols * 16)
+  if (!view) return
+  const plan = planWindows(room, view)
+  if (!plan.windows.length) return
+  const pen = plan.work.getContext("2d")
+  pen.clearRect(0, 0, plan.work.width, plan.work.height)
+  pen.drawImage(plan.layer, 0, 0)
+  // Quem está perto da parede continua na frente da janela, com balão e tudo.
+  for (const ch of room.characters.values()) pen.clearRect(Math.round(ch.x) - 9, Math.round(ch.y) - 46, 18, 56)
+  ctx.save()
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(plan.work, left, top, plan.work.width * zoom, plan.work.height * zoom)
+  ctx.restore()
+}
+
+const socialFrame = (room, ctx, left, top, zoom, editing) => {
   if (editing || document.hidden || reducedMotion.matches) {
     if (outing) pauseSocial()
     return
@@ -440,6 +580,15 @@ window.hotelSocialFrame = (room, ctx, left, top, zoom, editing) => {
       ctx.restore()
     }
   })
+}
+window.hotelSocialFrame = (room, ctx, left, top, zoom, editing) => {
+  if (!editing)
+    try {
+      drawWindows(room, ctx, left, top, zoom)
+    } catch {
+      // Sem a vista do prédio, a sala segue sem janelas.
+    }
+  socialFrame(room, ctx, left, top, zoom, editing)
 }
 
 // Ao abrir, a sala ganha o maior zoom inteiro que cabe na área visível. Depois

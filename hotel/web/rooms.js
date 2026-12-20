@@ -37,6 +37,7 @@ export function setupRooms(office, getState, send, select) {
     if (role !== office.role) throw Error("Sala alterada")
     return send(role, message)
   }
+  window.hotelWindowView = (width) => office.windowView?.(width)
   window.hotelSelect = (id) => {
     if (id) select(id)
   }

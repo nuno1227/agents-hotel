@@ -378,7 +378,7 @@ export function setupDistrict({ office, api, get, flush, apply, poll, selectTask
     lastKey = key
     for (const id in buttons) buttons[id].setAttribute("aria-pressed", String(tab === id))
     canvas.style.cursor = tab === "city" || (["rest", "cafe"].includes(tab) && people.length) ? "pointer" : "default"
-    q("header strong").textContent = tab === "city" ? "Vale dos hotéis" : labels[tab]
+    q("header strong").textContent = tab === "city" ? "Cais dos hotéis" : labels[tab]
     const focus = lots.contains(document.activeElement) ? document.activeElement.title : null
     main.replaceChildren()
     lots.replaceChildren()

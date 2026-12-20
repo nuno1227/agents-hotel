@@ -2,6 +2,10 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 2.9.0 · Janelas para o cais
+
+As salas interativas ganharam janelas com moldura dourada que mostram a paisagem do prédio na hora certa do dia. `sala.js` (função `planWindows`) acha os trechos de parede sem móvel de parede, desenha as janelas por cima da sala e põe na frente os móveis de chão e os personagens. A vista vem de `windowView` no `office_canvas.js`, a mesma `_paintLandscape` do prédio, em escala de sala.
+
 ## 2.8.0 · Hotel no cais
 
 A fachada Nanquim virou art déco (pilastras, cornijas, coroa com antena, neon "HOTEL" e marquise dourada) e o prédio fica num cais à beira de um canal, com a cidade e a ponte refletidas na água. A moldura é gerada por `arte/gen_art.py` (função `deco`) sobre os interiores de sempre. A paisagem é desenhada em `_paintLandscape`, e os brilhos da água e as luzes das antenas em `_drawSky`, no `office_canvas.js`.

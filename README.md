@@ -24,7 +24,7 @@ Para o VSIX no Windows, use Python 3.11+ com Tk e o lançador `py`, Bun e o CLI 
 3. Clique num andar para entrar na sala. Você vê os personagens trabalhando, o que cada um está fazendo e as últimas tarefas daquele andar, com resultado, tempo, testes e modelo.
 4. Abra **Tarefas** para conferir os arquivos alterados, as verificações e o parecer da equipe. O filtro **Pendentes** separa o que ainda precisa de você, e **Preparar continuação** monta um pedido focado no que faltou.
 
-![Sala do andar de Desenvolvimento com dois personagens trabalhando e o painel lateral com as últimas tarefas do andar](docs/hotel-sala.png)
+![Sala do andar de Desenvolvimento com janelas douradas para o canal, dois personagens trabalhando e o painel lateral com as últimas tarefas do andar](docs/hotel-sala.png)
 
 ![Aba Tarefas com a lista de pedidos e a conferência da entrega: bun test e tsc passaram](docs/hotel-tarefas.png)
 

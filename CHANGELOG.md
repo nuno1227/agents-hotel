@@ -1,5 +1,13 @@
 # Novidades do Agents Hotel
 
+## 2.9.0
+
+- As salas ganharam janelas art déco com moldura dourada. Elas mostram a mesma cidade, ponte e canal do prédio, na hora certa: claro de dia, janelas acesas à noite.
+- As janelas procuram sozinhas os trechos de parede livres, desviando de quadros, relógios e estantes. Plantas de chão ficam na frente do vidro, e quem passa perto da parede continua visível.
+- A luz da janela entra no piso: luz do dia de manhã e à tarde, luar à noite.
+- Na Cobertura, as janelas grandes passaram a mostrar a vista ao vivo.
+- A janela da Cidade se chama agora "Cais dos hotéis".
+
 ## 2.8.0
 
 - O prédio virou art déco: pilastras de pedra caneladas, cornijas entre os andares, platibanda com chevrons dourados, coroa escalonada com antena piscando, letreiro vertical "HOTEL" em neon na lateral e marquise dourada com lâmpadas na entrada.
