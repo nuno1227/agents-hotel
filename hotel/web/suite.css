@@ -1171,3 +1171,133 @@ html:root[data-theme] body #brain button.br-node:not(#_) {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* ── Acabamento ─────────────────────────────────────────────────────────
+   Janelas e barras que ainda traziam o roxo e o laranja antigos usam a mesma tinta das outras
+   telas. O pixel art da cidade continua com as próprias cores. */
+html:root[data-theme][data-hotel-kit]:not([data-theme="light"]) {
+  --muted: #a3a29d !important;
+  --hover: #1e1f24 !important;
+}
+html:root[data-theme] :is(#district, #director, #brain, #pilot, #hotel-settings)::backdrop {
+  background: #08090a8c;
+}
+html:root[data-theme] body :is(#district, #director, #brain, #pilot) button:not(.city-lot, .br-node):not(#_),
+html:root[data-theme] body #hotel-settings > :not(nav) button:not(#_),
+html:root[data-theme] body #district .city-lot > span:first-child {
+  border-radius: 999px;
+}
+html:root[data-theme] body :is(#district, #director, #brain) select:not(#_) {
+  border-radius: 999px;
+  padding-inline: 14px 34px;
+}
+html:root[data-theme] body #district nav button[aria-pressed="true"]:not(#_),
+html:root[data-theme] body #district main button:last-child:not(.city-lot):not(#_),
+html:root[data-theme] body #round-table button.primary:not(#_),
+html:root[data-theme] body #director :is(button[aria-pressed="true"], .primary):not(.dir-star):not(#_),
+html:root[data-theme] body #district-open.city-waiting:not(#_),
+html:root[data-theme] body #director-open.over:not(#_),
+html:root[data-theme] body #district .lots .city-lot:is([aria-current="true"], :hover) > span:first-child:not(#_) {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: transparent;
+}
+html:root[data-theme] body #director button:hover:not(#_) {
+  border-color: color-mix(in srgb, var(--text) 30%, transparent);
+}
+html:root[data-theme] body #director .dir-star:not(#_) {
+  color: var(--muted);
+}
+html:root[data-theme] body #director .dir-star[aria-pressed="true"]:not(#_) {
+  color: var(--text);
+  background: var(--hover);
+}
+html:root[data-theme] body #director article[data-state="active"]:not(#_) {
+  border-left-color: var(--accent);
+}
+html:root[data-theme] body #director article:is([data-state="error"], [data-state="wait"]):not(#_) {
+  border-left-color: var(--accent-2);
+}
+html:root[data-theme] body #district.at-table .skyline:not(#_) {
+  background: var(--bg);
+}
+html:root[data-theme]
+  body
+  :is(#round-table .score, #director .dir-summary, #city-alert, #district .city-decisions button):not(#_) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+}
+html:root[data-theme] body #district .city-decisions button:hover:not(#_) {
+  background: var(--hover);
+}
+html:root[data-theme] body #round-table .score span:not(#_) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+html:root[data-theme]
+  body
+  :is(#round-table .score :is(.vote-a, .vote-b), #district .city-decisions b, #district .city-signal small):not(#_) {
+  color: var(--text);
+}
+html:root[data-theme] body #round-table .speaking:not(#_) {
+  border-left-color: var(--border);
+}
+html:root[data-theme] body #pilot h2 button:not(#_) {
+  font-size: 16px;
+  width: 34px;
+  padding: 0;
+}
+html:root[data-theme] body #hotel-settings #smart:not(#_) {
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+html:root[data-theme] body #hotel-settings #smart:not(#_)::before {
+  background: var(--muted);
+}
+html:root[data-theme] body #hotel-settings #smart:checked:not(#_) {
+  background: var(--accent);
+}
+html:root[data-theme] body #hotel-settings #smart:checked:not(#_)::before {
+  background: var(--bg);
+}
+
+/* Cérebro: busca e filtros com respiro e todos à vista, sem rolagem escondida. */
+html:root[data-theme] body #brain input:not([type="checkbox"]):not(#_) {
+  border-radius: 999px;
+  padding-inline: 14px;
+}
+html:root[data-theme] body #brain aside > nav:not(#_) {
+  flex-wrap: wrap;
+  padding: 10px 14px 12px;
+}
+
+/* Painel: barra, abas e botões no arredondado do sistema. */
+html:root[data-theme] body #view-workspace :is(button, select):not(#_) {
+  border-radius: 999px;
+  padding-inline: 14px;
+}
+html:root[data-theme] body #view-workspace select:not(#_) {
+  padding-inline-end: 34px;
+}
+html:root[data-theme] body #view-workspace textarea:not(#_) {
+  border-radius: var(--r-sm);
+}
+html:root[data-theme] body #view-workspace button:is(:hover, [aria-pressed="true"]):not(#_) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+/* Tarefas: o cartão escolhido cabe dentro da coluna. */
+html:root[data-theme] body .tarefas-list .tarefa-item:not(#_) {
+  width: calc(100% - 20px);
+}
+
+/* Atividade: zero é neutro, a cor fica para quando há erro. */
+html:root[data-theme] body .metric-val:is(.green, #stat-errors:not([data-count])):not(#_) {
+  color: var(--text);
+}
+html:root[data-theme] body .metric-val#stat-errors[data-count]:not(#_) {
+  color: var(--accent-2);
+}
+html:root[data-theme] body #btn-clear-all-memory:not(#_) {
+  font: 500 12px/1 var(--font-ui);
+  letter-spacing: 0;
+}

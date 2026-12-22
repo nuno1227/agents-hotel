@@ -1112,6 +1112,7 @@ function renderAtividade() {
   $("stat-busy").textContent = String(busy)
   $("stat-floors").textContent = String(occupied)
   $("stat-errors").textContent = String(errors)
+  $("stat-errors").toggleAttribute("data-count", errors > 0)
 
   const recent = $("recent-list")
   recent.innerHTML = ""
