@@ -2,6 +2,12 @@
 
 Abra Agents Hotel.pyw na raiz de Pixel-Gambiarra ou use o atalho do Windows. Mantenha a janela de controle aberta enquanto os agentes trabalham. O monitor clássico continua disponível nessa janela.
 
+## 3.0.0 · Prédio em 3D
+
+O prédio e as salas são desenhados em 3D (WebGL 2). `office_3d.js` estende o `office_canvas.js`: o motor gráfico fica em `hotel3d.js`, já compilado com o three.js, e os modelos prontos em `web/3d/*.maquete`. O desenho 2D virou uma película transparente por cima, só com placas e balões. `sala_3d.js` cuida da barra de pedido do andar e do botão **Editar sala**, que abre a sala em pixel. Sem WebGL 2, ou se a placa de vídeo reiniciar, o prédio em pixel volta sozinho.
+
+Cafeteria e Descanso existem só na tela, o motor não os conhece: ao mexer em `app.js`, não feche esses andares por não estarem em `state.floors`.
+
 ## 2.9.0 · Janelas para o cais
 
 As salas interativas ganharam janelas com moldura dourada que mostram a paisagem do prédio na hora certa do dia. `sala.js` (função `planWindows`) acha os trechos de parede sem móvel de parede, desenha as janelas por cima da sala e põe na frente os móveis de chão e os personagens. A vista vem de `windowView` no `office_canvas.js`, a mesma `_paintLandscape` do prédio, em escala de sala.

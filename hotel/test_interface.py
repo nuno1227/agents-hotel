@@ -68,6 +68,15 @@ def check():
         for tab in ["tarefas", "atividade", "workspace", "predio"]:
             page.locator(f'.tab[data-tab="{tab}"]').click()
             assert page.locator("#view-" + tab).is_visible()
+        # O motor não conhece a Cafeteria: a atualização seguinte não pode fechar o andar.
+        # Sem WebGL 2 ela abre na janela da Cidade, então não há andar para conferir.
+        if page.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
+            page.locator("#hotel-floor").select_option("cafe")
+            page.wait_for_timeout(4500)
+            assert page.locator("#hotel-floor").input_value() == "cafe"
+            assert page.locator("#btn-sala-pixel").is_hidden() and page.locator(".fala-3d").is_hidden()
+            page.keyboard.press("Escape")
+            page.wait_for_function("document.getElementById('hotel-floor').value === ''")
         assert not errors, errors
         print("Interface, tamanhos, ajustes e pedido multilinha OK")
 

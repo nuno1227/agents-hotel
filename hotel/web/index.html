@@ -20,6 +20,9 @@
   <link rel="stylesheet" href="./studio.css">
   <link rel="stylesheet" href="./lobby.css">
   <link rel="stylesheet" href="./suite.css">
+  <link rel="stylesheet" href="./office_3d.css">
+  <link rel="preload" href="./3d/hotel.maquete" as="fetch" crossorigin>
+  <link rel="preload" href="./3d/gente.maquete" as="fetch" crossorigin>
 </head>
 <body>
   <div id="hotel-arrival" role="status" hidden><strong>Agents Hotel</strong></div>
@@ -57,6 +60,7 @@
     <section id="view-predio" class="view active">
       <div class="predio-topbar">
         <button id="btn-back-tower" class="btn-ghost hidden">‹ Todas as áreas</button>
+        <button id="btn-sala-pixel" class="btn-ghost" type="button" hidden>Editar sala</button>
         <button id="district-open" class="btn-ghost" aria-haspopup="dialog" title="Cidade, espaços comuns e fachada">Cidade</button>
         <span id="predio-status" class="predio-status" title="Clique em um andar para entrar. Arraste para navegar.">Carregando…</span>
         <select id="hotel-floor" class="btn-ghost" aria-label="Ir para um andar"></select><div class="office-zoom" role="group" aria-label="Zoom do cenário">

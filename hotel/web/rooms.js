@@ -1,3 +1,5 @@
+import { setupSala3D } from "./sala_3d.js"
+
 export function setupRooms(office, getState, send, select) {
   const room = document.getElementById("hotel-room"),
     selector = document.getElementById("hotel-floor")
@@ -98,16 +100,23 @@ export function setupRooms(office, getState, send, select) {
       { duration: 360, easing: "cubic-bezier(.2,.75,.25,1)" },
     )
   }
+  const sala3d = setupSala3D(office, getState)
   return (role) => {
     const state = getState()
-    const labels = JSON.stringify(state.floors)
+    // No prédio 3D a câmera entra no andar. A sala em pixel só abre quando o usuário quer mexer nos móveis.
+    const pixel = sala3d(role)
+    const floors = office.em3D
+      ? Object.fromEntries(office.order.map((id) => [id, office.floors[id]]))
+      : state.floors
+    const labels = JSON.stringify(floors)
     if (selector.dataset.labels !== labels) {
       selector.dataset.labels = labels
       selector.replaceChildren()
       selector.add(new Option("Prédio", ""))
-      for (const [id, [label]] of Object.entries(state.floors)) selector.add(new Option(label, id))
+      for (const [id, [label]] of Object.entries(floors)) selector.add(new Option(label, id))
     }
     selector.value = role || ""
+    if (!pixel) role = null
     const key = role ? JSON.stringify([state.project, role]) : ""
     if (room.dataset.key === key) return
     room.dataset.key = key
@@ -124,7 +133,7 @@ export function setupRooms(office, getState, send, select) {
       loading.hidden = true
       retry.onclick = null
       room.src = "about:blank"
-      if (from) reveal(canvas, "scale(1.1)", origin)
+      if (from && !office.em3D) reveal(canvas, "scale(1.1)", origin)
       return
     }
     openRoom(role, () => {

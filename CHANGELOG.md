@@ -1,5 +1,14 @@
 # Novidades do Agents Hotel
 
+## 3.0.0
+
+- O prédio agora é em 3D: dez andares mobiliados, elevador que anda de verdade, a cidade e a ponte refletidas no canal. No tema escuro é noite; no claro, dia.
+- Clicar num andar leva a câmera para dentro da sala. Ali dá para ver quem está trabalhando e pedir algo só para aquela função. Esc volta ao prédio.
+- **Editar sala** abre a sala em pixel de sempre, com os seus móveis no lugar.
+- A Cafeteria e o Descanso também abrem em 3D e mostram quem está em pausa.
+- Se a placa de vídeo não conseguir mostrar o 3D, o prédio em pixel aparece no lugar.
+- O 3D desenha menos quando ninguém está mexendo, para pesar pouco.
+
 ## 2.9.0
 
 - As salas ganharam janelas art déco com moldura dourada. Elas mostram a mesma cidade, ponte e canal do prédio, na hora certa: claro de dia, janelas acesas à noite.

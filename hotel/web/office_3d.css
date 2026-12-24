@@ -1,0 +1,131 @@
+/* Prédio 3D: a imagem embaixo, a película clicável em cima e, dentro de um andar, a barra de pedido. */
+.palco-3d {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.palco-3d > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.palco-3d .fundo-3d {
+  border-radius: var(--r-xl, 18px);
+  background: #04050b;
+}
+html[data-theme="light"] .palco-3d .fundo-3d {
+  background: #d9cfbf;
+}
+.palco-3d .fundo-3d[hidden],
+/* com a sala em pixel aberta, ela usa o espaço inteiro */
+.palco-3d:has(> #office-canvas[hidden]) {
+  display: none;
+}
+
+/* Estes painéis ficam sobre um fundo liso: o desfoque não aparece, mas obrigava a refazê-los a cada quadro do prédio. */
+html:root[data-theme] body .masthead .tabs,
+html:root[data-theme] body .predio-stage #service-lift,
+html:root[data-theme] body .room-drawer,
+html:root[data-theme] body .exec-row {
+  backdrop-filter: none;
+}
+
+/* Os dois pulsos que ficam ligados enquanto a equipe trabalha, em passos: sem isto eles seguem a taxa do monitor, e cada
+   quadro refaz a janela inteira. */
+html:root[data-theme]:not([data-oc-static]) body.team-live .masthead .brand-logo {
+  animation-timing-function: steps(16);
+}
+html:root[data-theme]:not([data-oc-static]) .lift-stop[data-status="running"] small:before {
+  animation-timing-function: steps(10);
+}
+
+html:root[data-theme] body .fala-3d {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(460px, calc(100% - 36px));
+  padding: 6px 6px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 10px 30px #0006;
+  transition:
+    opacity 200ms ease,
+    border-color 160ms ease;
+}
+html:root[data-theme] body .fala-3d[hidden] {
+  display: none;
+}
+html:root[data-theme] body .fala-3d:focus-within {
+  border-color: color-mix(in srgb, var(--text) 42%, transparent);
+}
+html:root[data-theme] body .fala-3d img {
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+html:root[data-theme] body .fala-3d input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text);
+  font:
+    400 14px/1.4 Inter,
+    system-ui,
+    sans-serif;
+}
+html:root[data-theme] body .fala-3d input::placeholder {
+  color: var(--muted);
+}
+html:root[data-theme] body .fala-3d span {
+  color: var(--muted);
+  font:
+    500 12px/1.3 Inter,
+    system-ui,
+    sans-serif;
+}
+html:root[data-theme] body .fala-3d span:empty {
+  display: none;
+}
+html:root[data-theme] body .fala-3d span.erro {
+  color: var(--danger, #e2574c);
+}
+html:root[data-theme] body .fala-3d button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  cursor: pointer;
+}
+html:root[data-theme] body .fala-3d button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+html:root[data-theme] body .fala-3d button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:root[data-theme] body .fala-3d {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}

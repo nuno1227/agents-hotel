@@ -8,7 +8,7 @@ import { mountUndo } from "./undo.js"
 import { setupHealth } from "./health.js"
 import { setupUpdate } from "./update.js"
 import { setupDistrict } from "./district.js"
-import { OfficeCanvas } from "./office_canvas.js"
+import { Office3D } from "./office_3d.js"
 import { sfx } from "./sfx.js"
 import { notifyRuns } from "./notify.js"
 
@@ -20,10 +20,10 @@ let selectedTaskId = null
 let taskFilter = "all"
 let selectedRoomAgentId = null
 
-const office = new OfficeCanvas($("office-canvas"), {
+const office = new Office3D($("office-canvas"), {
   onLiftChange: () => renderLift(),
   onEnterFloor: (role) => {
-    if (role === "cafe" || role === "rest") {
+    if ((role === "cafe" || role === "rest") && !office.em3D) {
       district.open(role)
       return
     }
@@ -535,7 +535,7 @@ function renderPredioUI() {
 
   $("btn-back-tower").classList.remove("hidden")
   $("room-drawer").classList.remove("hidden")
-  const [label, col] = state.floors[role] || [role, "#f3aa62"]
+  const [label, col] = state.floors[role] || office.floors[role] || [role, "#f3aa62"]
   const rows = office.sessions.filter((s) => office.groupOf(s) === role)
   const busyHere = rows.filter((s) => s.status === "trabalhando").length
 
@@ -547,7 +547,10 @@ function renderPredioUI() {
   ]
     .filter(Boolean)
     .join(" · ")
-  $("predio-status").title = "Mude os móveis em Editar sala ou abra um agente na lateral"
+  $("predio-status").title =
+    office.em3D && !office.salaAntiga
+      ? "Clique em alguém para ver o que está fazendo"
+      : "Mude os móveis em Editar sala ou abra um agente na lateral"
   $("drawer-floor-name").textContent = [label, window.hotelProfiles?.[role]?.name]
     .filter((v, i) => v && (!i || v !== label))
     .join(" · ")
@@ -613,6 +616,7 @@ function renderPredioUI() {
   }
 }
 
+office.onSala = office.on3D = () => renderPredioUI()
 office.onZoom = (zoom) => {
   $("office-zoom-reset").textContent = `${Math.round(zoom * 100)}%`
 }
@@ -1675,13 +1679,13 @@ function setLogOpen(open) {
 $("btn-toggle-log").addEventListener("click", () => setLogOpen($("exec-log-drawer").classList.contains("hidden")))
 $("btn-close-log").addEventListener("click", () => setLogOpen(false))
 window.addEventListener("keydown", (event) => {
-  if (
-    event.key === "Escape" &&
-    !event.defaultPrevented &&
-    !document.querySelector("dialog[open]") &&
-    !$("exec-log-drawer").classList.contains("hidden")
-  )
+  if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return
+  if (!$("exec-log-drawer").classList.contains("hidden")) {
     setLogOpen(false)
+    return
+  }
+  // Dentro de um andar do prédio 3D, Esc volta ao prédio.
+  if (office.em3D && office.role && $("view-predio").classList.contains("active")) office.onEnterFloor(null)
 })
 
 // Rebuilding an open select on every poll loses keyboard position on Windows.
@@ -2460,7 +2464,8 @@ function applyState(next) {
     office.selectAgent(null)
     selectedRoomAgentId = null
     selectedTaskId = null
-  } else if (office.role && !next.floors[office.role]) {
+  } else if (office.role && !next.floors[office.role] && !(office.em3D && ["cafe", "rest"].includes(office.role))) {
+    // O especialista deste andar foi removido. Cafeteria e Descanso só existem na tela, o motor não os conhece.
     office.enterFloor(null)
     selectedRoomAgentId = null
   }
@@ -2649,6 +2654,14 @@ function floorCard(role, label) {
   job.textContent = label
   const hint = document.createElement("p")
   hint.textContent = "Nenhuma tarefa aqui ainda. Peça algo na barra de baixo ou clique no personagem na sala."
+  if (office.floors[role] && !state.floors[role]) {
+    // Cafeteria e Descanso não recebem pedidos: só mostram quem está em pausa.
+    const pausa = (office.residents || []).filter((r) => r.room === role).map((r) => r.name)
+    name.textContent = pausa.length ? pausa.join(", ") : "Ninguém em pausa agora"
+    hint.textContent = "A equipe volta sozinha quando há trabalho."
+    card.append(name, job, hint)
+    return card
+  }
   card.append(face, name, job, hint)
   return card
 }
